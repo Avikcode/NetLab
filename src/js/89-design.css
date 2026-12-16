@@ -32,8 +32,8 @@ header button[id]::after { content: ''; order: -1; width: 20px; height: 20px; fl
 header button[id]::before { content: attr(data-lb); font-size: 11px; line-height: 1.1; white-space: nowrap; color: var(--muted) }
 header button[id].on::before { color: inherit }
 /* show the full words while arranging buttons, or while a button asks to confirm */
-header.arr button[id], header button[id][data-ok], #arr.on { font-size: 13px; flex-direction: row; height: 34px; padding: 4px 10px }
-header.arr button[id]::after, header button[id][data-ok]::after, #arr.on::after, header button[id][data-ok]::before, #arr.on::before { display: none }
+header button[id][data-ok], #arr.on { font-size: 13px; flex-direction: row; height: 34px; padding: 4px 10px }
+header button[id][data-ok]::after, #arr.on::after, header button[id][data-ok]::before, #arr.on::before { display: none }
 #undo, #cable, #demo, #arr { margin-inline-start: 12px }
 #settings { font-size: 0 !important; position: relative !important; inset: auto !important; bottom: auto !important; right: auto !important; width: auto !important; height: 46px !important; border-radius: 7px !important; box-shadow: none !important; z-index: auto !important }
 
@@ -76,4 +76,9 @@ aside { background: var(--side) }
 #tabs .tabpen { padding: 4px 6px; color: var(--muted); font-size: 13px }
 #tabs .tabpen:hover { color: var(--acc) }
 #tabs input { width: 130px; padding: 3px 8px; direction: rtl }
-header.arr #settings { font-size: 13px !important }
+/* customize toolbar: buttons keep their icon and word; a red − (hide) or green + (show) badge in the corner */
+header.arr button[id]:not(#arr) { outline: 1px dashed var(--line); outline-offset: -1px; cursor: move;
+  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, radial-gradient(circle at 9px 9px, #d12f2f 7px, transparent 7.5px) no-repeat }
+header.arr button[id].off:not(#arr) { display: inline-flex; opacity: .5;
+  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, linear-gradient(#fff, #fff) 8px 5px / 2px 8px no-repeat, radial-gradient(circle at 9px 9px, #23834f 7px, transparent 7.5px) no-repeat }
+header.arr button[id]:not(#arr)::before { content: attr(data-lb); display: block; width: auto; height: auto; line-height: 1.1; margin: 0; border-radius: 0; background: none; color: var(--muted); font-weight: 400; font-size: 11px }

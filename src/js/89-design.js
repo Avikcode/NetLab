@@ -15,8 +15,8 @@ const ICONS = {
   exp: 'M12 4v11M7 10l5 5 5-5M5 20h14',
   reset: 'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7',
   arr: 'M4 6h8M16 6h4M4 12h2M10 12h10M4 18h11M19 18h1M14 4a2 2 0 1 0 0 4a2 2 0 1 0 0-4M8 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4M17 16a2 2 0 1 0 0 4a2 2 0 1 0 0-4',
-  theme: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 4v16',
-  settings: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2'
+  theme: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',
+  settings: 'M10.3 4.3c.4-1.8 2.9-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.6c1.8.4 1.8 2.9 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.8 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-2.9 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.8-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-2.9 0-3.4a1.7 1.7 0 0 0 1-2.6c-.9-1.5.8-3.3 2.4-2.4c1 .6 2.3.1 2.6-1.1M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0'
 };
 const TIPS = { undo: 'ביטול (Ctrl+Z)', del: 'מחיקה', cable: 'כבלים', pdub: 'פינג מהיר', simb: 'סימולציה', audit: 'בדיקת מעבדה', write: 'כתיבה (N)', demo: 'רשת לדוגמה', open: 'פתיחת קובץ pkt', imp: 'ייבוא', exp: 'ייצוא', reset: 'איפוס מעבדה', arr: 'התאמת סרגל: סידור והסתרה של כפתורים', theme: 'מצב כהה / בהיר', settings: 'הגדרות' };
 const LABELS = { undo: 'ביטול', del: 'מחיקה', cable: 'כבלים', pdub: 'פינג', simb: 'סימולציה', audit: 'בדיקה', write: 'כתיבה', demo: 'רשת לדוגמה', open: 'פתיחה', imp: 'ייבוא', exp: 'ייצוא', reset: 'איפוס', arr: 'התאמת סרגל', theme: 'כהה / בהיר', settings: 'הגדרות' };
@@ -95,12 +95,13 @@ function designPalette() {
     ghost.remove();
     ghost = null;
     if (!document.elementFromPoint(e.clientX, e.clientY)?.closest('#net')) return;
-    const n = S.d.length;
+    const n = S.d.length, prev = [...sel];
     b.click();
     if (S.d.length == n) return;
     const d = S.d.at(-1), r = svg.getBoundingClientRect(), v = V();
     d.x = Math.round(v.x + (e.clientX - r.left) / v.z);
     d.y = Math.round(v.y + (e.clientY - r.top) / v.z);
+    sel = new Set(prev.filter(i => dev(i))); /* dragging in new equipment doesn't open the command panel */
     refresh()
   });
 }

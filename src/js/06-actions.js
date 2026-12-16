@@ -175,17 +175,16 @@ svg.onpointerdown = e => {
   }
   const d = dev(+g.dataset.id);
   if (cab) {
-    if (from == null) {
-      from = d.id
-    } else {
+    /* every cable is two clicks: start device, end device. Clicking the start again cancels it */
+    if (from == null) from = d.id;
+    else if (from == d.id) from = null;
+    else {
       snap();
       if (!connect(dev(from), d)) {
         hist.pop();
-        alertBar('אין פורט פנוי, או שבחרתם את אותו התקן')
+        alertBar('אין פורט פנוי ב-' + dev(from).name + ' או ב-' + d.name)
       }
-      const f = dev(from),
-        host = x => x.t == 'pc' || x.t == 'sv';
-      if (host(f)) from = host(d) ? null : d.id;
+      from = null;
       save()
     }
     draw();
@@ -198,8 +197,18 @@ svg.onpointerdown = e => {
     panel();
     return
   }
-  if (!sel.has(d.id)) pick([d.id]);
+  /* pressing an unselected device only selects it quietly: the command panel opens on a click, not on a drag */
+  let prev = null;
+  if (!sel.has(d.id)) {
+    stop();
+    prev = [...sel];
+    sel = new Set([d.id]);
+    selL = null;
+    draw()
+  }
   drag = {
+    prev,
+    id: d.id,
     x: e.clientX,
     y: e.clientY,
     start: [...sel].map(i => [dev(i), dev(i).x, dev(i).y]),
@@ -238,6 +247,12 @@ svg.onpointerup = svg.onpointercancel = () => {
     panel()
   }
   if (drag?.moved) save();
+  if (drag?.prev) {
+    if (drag.moved) {
+      sel = new Set(drag.prev.filter(i => dev(i)));
+      draw()
+    } else pick([drag.id])
+  }
   drag = null
 };
 
