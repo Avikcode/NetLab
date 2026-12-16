@@ -1,0 +1,5 @@
+desktop/NetLab.html
+desktop/node_modules/
+desktop/dist/
+tests/*.png
+__pycache__/

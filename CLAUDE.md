@@ -1,0 +1,41 @@
+# NetLab – סימולטור רשתות ל-CCNA (חלופה ל-Cisco Packet Tracer)
+
+האפליקציה שמגיעה למשתמש היא קובץ אחד: `NetLab.html` (HTML + JS + SVG, בלי תלויות). הקוד עצמו נכתב בתיקייה `src/` ו-`python3 build.py` מחבר אותו ל-`NetLab.html`. הכל בעברית עם פריסת RTL.
+המשתמש לומד CCNA, גר בתל אביב, ומדבר עברית. תענה לו בעברית, בפשטות, בלי ז'רגון מיותר. הוא לא מריץ טרמינל בעצמו.
+
+## כללי עבודה (הוראות קבועות מהמשתמש)
+1. **כל שינוי נכנס לקבצים ב-`src/`** (זה מקור האמת), ואז מריצים `python3 build.py` כדי לבנות מחדש את `NetLab.html`. לא לערוך את `NetLab.html` ישירות (השינוי יימחק בבנייה הבאה). אחרי כל שינוי לוודא שהקובץ נטען ב-`file://` ובלי שגיאות.
+2. **לעבוד שלב אחר שלב ולבדוק בדפדפן אמיתי** לפני שממשיכים: `cd tests && ./run_all.sh` (Playwright + Chromium). לפחות `reg.py`, `fz.py` (500 פעולות אקראיות, חייב 0 page errors), `ft.py`, `lay.py` (אסור חפיפת שמות/פורטים).
+3. **פקודות IOS ופלט חייבים להיראות כמו סיסקו אמיתי** (פורמט, הודעות שגיאה `% Invalid input detected at '^' marker.`, קיצורים כמו `sh ip int br`, `?` לפי מצב).
+4. **ping מ-PC/שרת ל-IP של עצמו מצליח** (loopback). IP כפול בין מכשירים חוסם ping.
+5. טקסט שמופיע למשתמש בעברית. שמות קבצים לשליחה: אותיות, ספרות, רווח, `. _ -` בלבד.
+6. לא לממש פענוח קבצי `.pkt` מוצפנים (דורש מפתח של סיסקו). אין התחברות Apple/Google. אלחוט, VPN, QoS, BGP לא נתמכים.
+
+## מבנה הקבצים
+- `src/index.html` – שלד הדף (head, סרגל הכפתורים, svg). `/*@@CSS@@*/` ו-`/*@@JS@@*/` מוחלפים בבנייה.
+- `src/styles.css` – העיצוב הבסיסי (עיצובים נוספים מוזרקים מתוך קבצי ה-JS של כל פיצ'ר).
+- `src/js/NN-name.js` – הקוד, קובץ לכל נושא. `build.py` מחבר אותם **לפי סדר המספרים** לתוך `<script>` אחד, כך שכולם חולקים scope גלובלי אחד בדיוק כמו קודם. הסדר חשוב: כל קובץ עוטף פונקציות (`extra`, `run`, `config`, `draw`, `panel`...) מהקבצים שלפניו.
+- פיצ'ר חדש = קובץ חדש עם המספר הבא, לפני `99-startup.js` (שמריץ את הציור הראשון).
+- `python3 build.py --check` בודק ש-`NetLab.html` תואם ל-`src/` (רץ גם בתחילת `tests/run_all.sh`).
+
+## ארכיטקטורה (מה צריך לדעת לפני עריכה)
+- **מצב:** `S={d:[],l:[],n:1,t:[],view}`. התקן: `{id,t:'pc'|'sw'|'rt'|'sv',name,x,y,if:[],routes:[],sw:{port:{mode,vlan,off,err,ps,allowed,native,strust,atrust,...}},vlans,sub:[{p,v,ip,mask}],svi,ospf,onets,rip,eigrp,hosts,...}`. הערות `S.t`. קישור `{a,ap,b,bp}`. לשוניות מעבדות ב-localStorage (`netlab`, `netlab-tabs`, `netlab-theme`, ...).
+- **רשת:** `peers(d,port,tag)` (שכנים ב-L2 לפי VLAN), `route(d,dst)` (מחזיר מכשיר היעד), `bestRoute/ribOf` (טבלת ניתוב אחת: static → AD, OSPF 110, RIP 120, EIGRP 90), `ips(d)`, `ping`, `arpChain`, `stpCalc(vlan)`, `learned(d)` (OSPF), `igpLearn(d,'rip'|'eigrp')`, `snoopBlock` (DHCP snooping), `resolve(d,name)`.
+- **CLI בשכבות:** הוספת פקודות נעשתה בעטיפות: `run` (מבחוץ פנימה: runPF פילטרים `|`, runRS טלנט/SSH, runXP ping מורחב, ...) ו-`extra` (כל בלוק עוטף את הקודם וקורא לו ב-`return baseX(...)` אם לא טיפל). בלוק חדש נכנס כקובץ חדש ב-`src/js/` לפני `99-startup.js`.
+- **ולידציה:** `CMDS` (מערכי תבניות, `*` = טוקן כלשהו) ו-`NOOP` (פקודות שנבלעות בלי השפעה). **שים לב:** `run2` בולע כל פקודה שמתאימה ל-`NOOP` לפני `extra`, אז כדי לטפל בפקודה צריך להסיר אותה מ-`NOOP`.
+- **עזרה `?`:** `helpModes(j)` (באיזה מצב הפקודה קיימת), `helpOK(j,d)` (איזה סוג מכשיר), `qhelp`.
+- **מצבי CLI:** `modes[d.id]={m,p,...}` כש-`m` הוא `>` `#` `c` `i` `r` `d` `l` `a` `v`; `m.p` פורט, `m.range`, `m.s` תת-ממשק, `m.proto` ('ospf'|'rip'|'eigrp') ב-router mode, `m.ask` סיסמה, `m.xp` ping מורחב, `m.rs/m.rem` סשן telnet/ssh.
+- **config:** `config(d)` בונה running-config; גם הוא עטוף בשכבות (כל בלוק מוסיף שורות).
+- פונקציות מוצהרות (`function x`) ניתנות להשמה מחדש (`draw=function…`); `const` לא (למשל `status`, `portOff`, `ips`, `area`).
+- בדיקות: `tests/h.py` נותן `session(body)` ו-`R(device,'cmd;cmd')`; הלוג של מכשיר ב-`logs[d.id]`.
+
+## מה כבר קיים (תקציר)
+מכשירים: PC, שרת, נתבים 1941/2911/4321, סוויצ' 2960, L3 3650. VLAN/trunk/native/allowed, DTP, STP לכל VLAN (PortFast, BPDU Guard, errdisable + recovery), EtherChannel, Port-security, DHCP (שרת/relay) + DHCP Snooping + DAI (הגדרות), ARP, ACL (standard/extended/named), NAT/PAT/pool/static + טבלת translations, OSPF (DR/BDR, priority, cost לפי bandwidth, redistribute, default originate), RIP v1/v2, EIGRP, ניתוב סטטי מלא (AD, floating, Null0), HSRP, IPv6 בסיסי, NTP, syslog, SSH/Telnet בין מכשירים, CDP/LLDP, `| include/section/begin/exclude`, ping מורחב, ping לפי שם, `ip host`, סימולציה עם חבילות, ping מהיר, הערות טקסט, לשוניות, עיצוב כהה/בהיר, ייבוא/ייצוא.
+
+## רעיונות לשלבים הבאים (לפי עדיפות)
+1. **סידור קוד (המשך):** הפיצול לקבצים ב-`src/` כבר נעשה. השלב הבא: לאחד את שכבות העטיפות של `extra`/`config` לפי נושא (למשל כל פקודות ה-OSPF במקום אחד). חובה שכל הבדיקות ימשיכו לעבור.
+2. **עיצוב חי יותר:** סרגל ציוד בצד עם אייקונים גדולים בצבע לפי סוג, כבלים עם נורות זוהרות ופעימת תעבורה, חבילה זזה בפינג, minimap, אזורי VLAN צבעוניים, טרמינל עם צבעים. מצב כהה כברירת מחדל.
+3. IPv6 מלא (OSPFv3, `ipv6 route`), LACP/PAgP מפורט, errdisable לסיבות נוספות, מעבר בין מכשירים ב-SSH בתוך סשן.
+
+## בניית אפליקציית דסקטופ (אופציונלי)
+`desktop/build.sh` (דורש Node.js). אפליקציות Mac לא חתומות; אחרי הורדה: `xattr -cr /Applications/NetLab.app` ואז `codesign --force --deep --sign - /Applications/NetLab.app`.

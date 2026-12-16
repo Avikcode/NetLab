@@ -1,0 +1,13 @@
+{
+  "name": "netlab",
+  "productName": "NetLab",
+  "version": "1.0.0",
+  "description": "NetLab - סימולטור רשתות ל-CCNA",
+  "main": "main.js",
+  "author": "NetLab",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.7.0"
+  }
+}

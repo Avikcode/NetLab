@@ -1,0 +1,15 @@
+from h import session
+def body(pg,errs):
+    pg.click('#demo');pg.keyboard.press('n');pg.mouse.click(600,450);pg.keyboard.type('hello');pg.keyboard.press('Enter');pg.wait_for_timeout(3500)
+    cs=lambda sel:pg.evaluate("s=>{const e=document.querySelector(s);const c=getComputedStyle(e);return [c.fontFamily.slice(0,28),c.fontSize]}",sel)
+    print('before',cs('#net g[data-id] text'),cs('#net>g>text:not([data-t])'),cs('#net text[data-t]'))
+    pg.click('#settings')
+    pg.select_option('select[data-k=dev]','Georgia,serif');pg.fill('input[data-k=dev]','20')
+    pg.select_option('select[data-k=port]','"Courier New",monospace');pg.fill('input[data-k=port]','15')
+    pg.select_option('select[data-k=note]','Tahoma,sans-serif');pg.fill('input[data-k=note]','26')
+    print('after ',cs('#net g[data-id] text'),cs('#net>g>text:not([data-t])'),cs('#net text[data-t]'))
+    pg.screenshot(path='set.png')
+    pg.click('#fsc');pg.reload();pg.wait_for_timeout(400)
+    print('reload',cs('#net g[data-id] text'),cs('#net text[data-t]') if pg.locator('#net text[data-t]').count() else 'no note',errs)
+    pg.click('#settings');pg.click('#fsr');print('reset',cs('#net g[data-id] text'))
+session(body)

@@ -1,0 +1,52 @@
+/* ping hints and lab check */
+const hasIp = (x, ip) => [...x.if, ...(x.sub || []), ...Object.values(x.svi || {})].some(f => f && f.ip == ip);
+
+function hint(d, dst) {
+  const my = ips(d);
+  if (!my.length) return 'למכשיר אין כתובת IP פעילה: בדקו שהכבל מחובר ושהפורט לא כבוי';
+  const dn = S.d.find(x => x.t == 'rt' && Object.keys(x.down || {}).some(p => x.if[+p]?.ip && linked(x, +p)));
+  if (dn) return 'בנתב ' + dn.name + ' יש פורט עם IP שכבוי. הריצו בו no shutdown';
+  const dd = S.d.find(x => hasIp(x, dst));
+  if (!dd) return 'אין התקן עם הכתובת ' + dst;
+  if (!my.some(f => same(f.ip, dst, f.mask)) && d.t != 'rt') {
+    if (!d.gw) return 'היעד ברשת אחרת ולא הוגדר Default Gateway';
+    if (!my.some(f => same(f.ip, d.gw, f.mask))) return 'ה-gateway לא באותה רשת של המכשיר';
+    if (!S.d.some(x => hasIp(x, d.gw))) return 'אין התקן עם כתובת ה-gateway ' + d.gw
+  }
+  if (dd.t != 'rt' && !dd.gw && !ips(dd).some(f => same(f.ip, my[0].ip, f.mask))) return 'ליעד (' + dd.name + ') אין Default Gateway, ולכן התשובה לא חוזרת';
+  return 'בדקו מסכות ו-VLAN, נתיבים בנתבים (show ip route), ו-ACL/NAT'
+}
+const run3 = run;
+run = function(d, line) {
+  run3(d, line);
+  const r = /^ping\s+(?:-t\s+)?(\S+?)(?:\s+-t)?$/i.exec(line.trim());
+  if (!r || r[1].includes(':') || (modes[d.id] || {}).ask) return;
+  const ip = resolve(d, r[1]) || r[1];
+  if (num(ip) != null && !ping(d, ip)) out(d, 'רמז: ' + hint(d, ip) + '\n')
+};
+
+function audit() {
+  const o = [];
+  S.d.forEach(d => {
+    const lk = [...Array(ports(d)).keys()].filter(p => linked(d, p));
+    if (!lk.length) return o.push(d.name + ': לא מחובר לשום דבר');
+    if (d.t == 'rt') lk.forEach(p => {
+      if (!d.if[p]?.ip) o.push(d.name + ' ' + pname(d, p) + ': מחובר בכבל אבל אין IP');
+      else if (d.down?.[p]) o.push(d.name + ' ' + pname(d, p) + ': כבוי, צריך no shutdown')
+    });
+    if (d.t == 'pc' || d.t == 'sv') {
+      const f = d.if[0];
+      if (!f?.ip) o.push(d.name + ': אין כתובת IP');
+      else if (!d.gw) o.push(d.name + ': אין Default Gateway (נדרש רק אם מתקשרים עם רשת אחרת)');
+      else if (!same(f.ip, d.gw, f.mask)) o.push(d.name + ': ה-gateway לא באותה רשת');
+      else if (!S.d.some(x => x != d && hasIp(x, d.gw))) o.push(d.name + ': אין התקן עם כתובת ה-gateway ' + d.gw);
+      if (dup(d)) o.push(d.name + ': כתובת IP כפולה')
+    }
+  });
+  return o.length ? o : ['לא נמצאו בעיות']
+}
+$('#reset').insertAdjacentHTML('beforebegin', '<button id="audit">בדיקת מעבדה</button>');
+$('#audit').onclick = () => {
+  pick([]);
+  $('#side').innerHTML = '<b>בדיקת מעבדה</b>' + audit().map(x => '<div>• ' + esc(x) + '</div>').join('')
+};
