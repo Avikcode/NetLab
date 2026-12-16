@@ -54,7 +54,7 @@ function runCore(d, line) {
     l: '(config-line)#',
     v: '(config-vlan)#',
     a: '(config-nacl)#'
-  })[m.m] : 'C:\\>') + ' ' + (m.ask ? '****' : c));
+  })[echoed(d) ? ECHO.mode : m.m] : 'C:\\>') + ' ' + (m.ask ? '****' : echoed(d) ? ECHO.line : c));
   if (!c) return;
   if (extra(d, c, m, say)) return;
   if (r = c.match(/^ping\s+(-t\s+)?(\S+?)(\s+-t)?$/i)) {

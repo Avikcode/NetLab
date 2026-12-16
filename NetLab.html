@@ -558,7 +558,7 @@ function runCore(d, line) {
     l: '(config-line)#',
     v: '(config-vlan)#',
     a: '(config-nacl)#'
-  })[m.m] : 'C:\\>') + ' ' + (m.ask ? '****' : c));
+  })[echoed(d) ? ECHO.mode : m.m] : 'C:\\>') + ' ' + (m.ask ? '****' : echoed(d) ? ECHO.line : c));
   if (!c) return;
   if (extra(d, c, m, say)) return;
   if (r = c.match(/^ping\s+(-t\s+)?(\S+?)(\s+-t)?$/i)) {
@@ -2589,6 +2589,29 @@ function runAbbrevPingStats(d, line, next) {
   if (back) m.m = back;
   if (isPing && !/\s-t\b/.test(c)) stats(d);
   prompt_()
+}
+
+/* echo what the user typed: abbreviations stay short on the screen (like real IOS);
+   they are only completed with Tab, and ? lists the options */
+let ECHO = null;
+const echoed = d => !!ECHO && ECHO.id == d.id;
+
+function runEcho(d, line, next) {
+  const m = modes[d.id] || (modes[d.id] = {
+      m: '>',
+      p: 0
+    }),
+    prev = ECHO;
+  ECHO = {
+    id: d.id,
+    line: line.trim(),
+    mode: m.m
+  };
+  try {
+    return next(d, line)
+  } finally {
+    ECHO = prev
+  }
 }
 /* terminal bar: language, live prompt, fast forward */
 let lang = 'EN';
@@ -8411,6 +8434,7 @@ var config = layers(cfgCore, [
 
 /* run: whole-line processing: filters, sessions, validation, ping */
 var run = layers(runCore, [
+  runEcho,
   runRemoteSessions,
   runFiltersCdpSnooping,
   runNatTableExtPing,

@@ -54,6 +54,7 @@ var config = layers(cfgCore, [
 
 /* run: whole-line processing: filters, sessions, validation, ping */
 var run = layers(runCore, [
+  runEcho,
   runRemoteSessions,
   runFiltersCdpSnooping,
   runNatTableExtPing,

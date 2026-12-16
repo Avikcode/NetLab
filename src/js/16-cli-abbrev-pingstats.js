@@ -67,3 +67,26 @@ function runAbbrevPingStats(d, line, next) {
   if (isPing && !/\s-t\b/.test(c)) stats(d);
   prompt_()
 }
+
+/* echo what the user typed: abbreviations stay short on the screen (like real IOS);
+   they are only completed with Tab, and ? lists the options */
+let ECHO = null;
+const echoed = d => !!ECHO && ECHO.id == d.id;
+
+function runEcho(d, line, next) {
+  const m = modes[d.id] || (modes[d.id] = {
+      m: '>',
+      p: 0
+    }),
+    prev = ECHO;
+  ECHO = {
+    id: d.id,
+    line: line.trim(),
+    mode: m.m
+  };
+  try {
+    return next(d, line)
+  } finally {
+    ECHO = prev
+  }
+}
