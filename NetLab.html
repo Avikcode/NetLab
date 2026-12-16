@@ -8858,7 +8858,33 @@ function vlanZones(g) {
     const y0 = Math.min(...ds.map(d => d.y)) - 52, y1 = Math.max(...ds.map(d => d.y)) + 68;
     h += `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="16" fill="${c}" fill-opacity=".12" stroke="${c}" stroke-opacity=".55" stroke-dasharray="6 4"/><text x="${x0 + 12}" y="${y0 + 17}" style="fill:${c}">VLAN ${v}</text>`
   });
-  g.insertAdjacentHTML('afterbegin', h + '</g>')
+  g.insertAdjacentHTML('afterbegin', h + '</g>');
+  placeVlanNames(g)
+}
+
+/* put each "VLAN N" name in a spot of its zone that no port label, device name or device covers */
+function placeVlanNames(g) {
+  const busy = [];
+  g.querySelectorAll(':scope>text, :scope>g[data-id]').forEach(el => {
+    try {
+      const b = el.getBBox(), t = el.getAttribute('transform')?.match(/translate\(([-\d.]+)[ ,]+([-\d.]+)/);
+      busy.push(t ? { x: b.x + +t[1], y: b.y + +t[2], width: b.width, height: b.height } : b)
+    } catch (e) {}
+  });
+  const hit = (a, b) => a.x < b.x + b.width + 3 && b.x < a.x + a.width + 3 && a.y < b.y + b.height + 2 && b.y < a.y + a.height + 2;
+  g.querySelectorAll('.vz text').forEach(t => {
+    const r = t.previousElementSibling, x0 = +r.getAttribute('x'), y0 = +r.getAttribute('y'), w = +r.getAttribute('width'), hh = +r.getAttribute('height');
+    let tb;
+    try { tb = t.getBBox() } catch (e) { return }
+    const tw = tb.width, th = tb.height, spots = [];
+    /* corners first, then along the top and bottom edges */
+    [[12, 17], [w - tw - 12, 17], [12, hh - 8], [w - tw - 12, hh - 8]].forEach(s => spots.push(s));
+    for (let k = 1; k < 6; k++) spots.push([12 + (w - tw - 24) * k / 6, 17], [12 + (w - tw - 24) * k / 6, hh - 8]);
+    const ok = spots.find(([dx, dy]) => !busy.some(b => hit({ x: x0 + dx, y: y0 + dy - th + 3, width: tw, height: th }, b))) || spots[0];
+    t.setAttribute('x', x0 + ok[0]);
+    t.setAttribute('y', y0 + ok[1]);
+    busy.push({ x: x0 + ok[0], y: y0 + ok[1] - th + 3, width: tw, height: th })
+  })
 }
 
 function designCanvas() {
