@@ -40,6 +40,12 @@ header button[id][data-ok]::after, #arr.on::after, header button[id][data-ok]::b
 /* equipment bar on the side of the canvas */
 #stage { flex: 1; display: flex; min-width: 0; min-height: 0; position: relative }
 #palette { flex: none; width: 92px; background: var(--side); border-inline-start: 1px solid var(--line); padding: 8px 6px; display: flex; flex-direction: column; gap: 6px; overflow: auto }
+#ipmode { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; margin: 2px 0 }
+#ipmode > span { color: var(--muted); min-width: 70px }
+#ipmode label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; margin: 0 }
+#ipmode input { accent-color: var(--acc); width: 15px; height: 15px; margin: 0 }
+#ipmode button { padding: 2px 10px; font-size: 12px }
+#side input.auto { opacity: .65; cursor: default }
 #palette .pt { font-size: 11px; color: var(--muted); text-align: center; display: flex; align-items: center; justify-content: center; gap: 4px }
 #palette .pt button { all: unset; cursor: pointer; font-size: 12px; padding: 1px 5px; border-radius: 5px; color: var(--muted) }
 #palette .pt button:hover { color: var(--acc) }

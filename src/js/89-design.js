@@ -205,6 +205,59 @@ function designCanvas() {
   vlanZones(g)
 }
 
+/* --- PC: Static / DHCP choice (like Packet Tracer's IP Configuration) --- */
+const APIPA = d => '169.254.' + (d.id % 254 + 1) + '.' + (d.id * 7 % 253 + 1);
+function dhcpAsk(d) {
+  const s = dhcp(d);
+  if (/^DHCP:/.test(s)) return s;
+  const f = iface(d, 0);
+  Object.assign(f, { ip: APIPA(d), mask: '255.255.0.0' });
+  d.gw = '';
+  d.dns = '';
+  save();
+  return 'DHCP failed. APIPA is being used: ' + f.ip + '\nרמז: אף שרת לא נתן כתובת. בדקו שהכבל מחובר ושבנתב מוגדר pool לרשת של המחשב:\n  ip dhcp pool LAN\n   network 192.168.1.0 255.255.255.0\n   default-router 192.168.1.1'
+}
+/* DHCP mode and still no real address: ask again (a cable or a pool may have been added since) */
+function dhcpRetry(d) {
+  const ip = d.if[0]?.ip;
+  if (ip && !/^169\.254\./.test(ip)) return null;
+  const s = dhcp(d);
+  return /^DHCP:/.test(s) ? s : null
+}
+function ipModeUI(d) {
+  const ipIn = $('#side input[data-k="ip"]'), dh = $('#dh');
+  if (dh) dh.hidden = true;
+  if (!ipIn) return;
+  ipIn.closest('label').insertAdjacentHTML('beforebegin', `<div id="ipmode" role="radiogroup" aria-label="הגדרת כתובת IP"><span>הגדרת IP</span>
+    <label><input type="radio" name="ipm" value="static" ${d.dhcpOn ? '' : 'checked'}> ידני (Static)</label>
+    <label><input type="radio" name="ipm" value="dhcp" ${d.dhcpOn ? 'checked' : ''}> DHCP</label>${d.dhcpOn ? '<button id="renew" title="לבקש כתובת מחדש מהשרת">חידוש</button>' : ''}</div>`);
+  if (d.dhcpOn) ['ip', 'mask', 'gw', 'dns'].forEach(k => {
+    const i = $('#side input[data-k="' + k + '"]');
+    if (i) { i.readOnly = true; i.classList.add('auto'); i.title = 'הכתובת מגיעה מ-DHCP' }
+  })
+}
+$('#side').addEventListener('change', e => {
+  if (e.target.name != 'ipm') return;
+  const d = cur();
+  if (!d) return;
+  snap();
+  d.dhcpOn = e.target.value == 'dhcp';
+  const s = d.dhcpOn ? dhcpAsk(d) : null;
+  save();
+  draw();
+  panel();
+  if (s) out(d, s + '\n')
+});
+$('#side').addEventListener('click', e => {
+  if (e.target.id != 'renew') return;
+  const d = cur();
+  if (!d) return;
+  const s = dhcpAsk(d);
+  draw();
+  panel();
+  out(d, s + '\n')
+});
+
 /* --- minimap --- */
 function minimap() {
   const box = $('#mini');
@@ -289,9 +342,12 @@ out = function(d, s) {
 };
 const panelDS = panel;
 panel = function() {
+  const d0 = cur(), renewed = d0?.t == 'pc' && d0.dhcpOn && dhcpRetry(d0);
   panelDS.apply(this, arguments);
   const d = cur();
   if (!d) return;
+  if (d.t == 'pc') ipModeUI(d);
+  if (renewed) { out(d, renewed + '\n'); setTimeout(draw) }
   const h = portSummary(d), at = $('#cfg') || $('#side');
   if (h) (at.querySelector(':scope>b,:scope>label') || at.firstChild)?.insertAdjacentHTML('afterend', h);
   termPaint(d)
