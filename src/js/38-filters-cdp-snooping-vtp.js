@@ -76,22 +76,7 @@ function runFiltersCdpSnooping(d, line, next) {
       prompt_();
       return
     }
-    if ((pm = c.match(/^sh\w*\s+run\w*(?:-config)?\s+int\w*\s+(\S+)$/i)) && (m0.m == '>' || m0.m == '#')) {
-      const nm = pm[1].toLowerCase().replace(/^(fastethernet|fa)/, 'f').replace(/^(gigabitethernet|gi)/, 'g'),
-        r = runCap(d, 'show running-config'),
-        i = r.body.findIndex(l => l.toLowerCase() == 'interface ' + nm);
-      if (i < 0) {
-        out(d, r.echo.replace(/show.*$/, c) + '\n% Invalid input detected at \'^\' marker.\n');
-        prompt_();
-        return
-      }
-      let j = i + 1;
-      while (j < r.body.length && /^\s/.test(r.body[j])) j++;
-      const blk = r.body.slice(i, j);
-      out(d, r.echo.replace(/show.*$/, c) + '\nBuilding configuration...\n\nCurrent configuration : ' + (blk.join('\n').length + 40) + ' bytes\n!\n' + blk.map(l => l + '\n').join('') + 'end\n');
-      prompt_();
-      return
-    }
+    /* show running-config interface X: cmdCcnaExtras (42-ccna-extras.js) */
   }
   return next(d, line)
 }

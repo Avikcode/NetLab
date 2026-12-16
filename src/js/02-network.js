@@ -94,6 +94,11 @@ const ips = d => d.if.map((f, p) => f && {
   ...s,
   p: 'v' + v,
   v: 1
+}))).concat(Object.entries(d.lo || {}).filter(([, s]) => num(s.ip) != null && !s.off).map(([n, s]) => ({
+  ip: s.ip,
+  mask: s.mask,
+  p: 'lo' + n,
+  v: 1
 })));
 
 function ospf(d, dst) {

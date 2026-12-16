@@ -95,14 +95,14 @@ function ospfExt(r, first, out, have, d) {
   if (R.static)(r.routes || []).forEach(x => {
     if (!(x.net == '0.0.0.0' && x.mask == '0.0.0.0')) add(x.net, x.mask)
   });
-  if (R.connected) ips(r).filter(f => typeof f.p == 'number' && area(r, f) == null).forEach(f => add(netOf(f.ip, f.mask), f.mask))
+  if (R.connected) ips(r).filter(f => (typeof f.p == 'number' || isLo(f.p)) && area(r, f) == null).forEach(f => add(netOf(f.ip, f.mask), f.mask))
 }
 /* RIP / EIGRP engine */
 const bwOf = (r, p) => r.bw?.[p] ?? (/^g/.test(pname(r, p)) ? 1000000 : 100000),
   dlOf = (r, p) => /^g/.test(pname(r, p)) ? 10 : 100;
 const igpIfs = (r, k) => {
   const c = r[k];
-  return c ? ips(r).filter(f => typeof f.p == 'number' && c.nets.some(n => wild(f.ip, n))) : []
+  return c ? ips(r).filter(f => (typeof f.p == 'number' || isLo(f.p)) && c.nets.some(n => wild(f.ip, n))) : []
 };
 
 function igpNbrs(r, k) {
@@ -143,7 +143,7 @@ function igpAdv(r, k) {
       ext: 1
     })
   });
-  if (R.connected) ips(r).filter(f => typeof f.p == 'number' && !inIf.includes(f)).forEach(f => o.push({
+  if (R.connected) ips(r).filter(f => (typeof f.p == 'number' || isLo(f.p)) && !inIf.includes(f)).forEach(f => o.push({
     net: netOf(f.ip, f.mask),
     mask: f.mask,
     ext: 1,
@@ -282,7 +282,7 @@ function ribSel(d) {
         proto: 'connected'
       })
     }
-    L.push({
+    if (f.mask != '255.255.255.255') L.push({
       code: 'L',
       net: f.ip,
       mask: '255.255.255.255',

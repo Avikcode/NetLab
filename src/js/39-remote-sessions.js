@@ -66,7 +66,7 @@ function runRemoteSessions(d, line, next) {
           kind: 'ssh',
           ip: st.ip,
           mode: {
-            m: '>',
+            m: loginMode(t, V, t.user?.name),
             p: 0
           }
         };
@@ -102,7 +102,7 @@ function runRemoteSessions(d, line, next) {
         kind: 'telnet',
         ip: st.ip,
         mode: {
-          m: '>',
+          m: loginMode(t, V, V.login == 'local' ? st.u : null),
           p: 0
         }
       };
@@ -164,6 +164,11 @@ function runRemoteSessions(d, line, next) {
         prompt_();
         return
       }
+      if (!vtyAllowed(t, d)) {
+        say('% Connection refused by remote host');
+        prompt_();
+        return
+      }
       if (!t.domain || !t.rsa || !t.user || t.user.name != user || v?.login != 'local' || !/ssh|all/.test(v.transport || '')) {
         say('% Connection refused by remote host');
         prompt_();
@@ -191,6 +196,11 @@ function runRemoteSessions(d, line, next) {
       say('Trying ' + ip + ' ... ');
       if (!t || !reachTcp(d, ip, 23)) {
         say('% Destination unreachable; gateway or host down');
+        prompt_();
+        return
+      }
+      if (!vtyAllowed(t, d)) {
+        say('% Connection refused by remote host');
         prompt_();
         return
       }

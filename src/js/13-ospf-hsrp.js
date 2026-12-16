@@ -21,7 +21,7 @@ function active(ip, g) {
   return cur
 }
 const wild = (a, n) => ((num(a) | n.w) >>> 0) == ((num(n.ip) | n.w) >>> 0);
-const area = (r, f) => r.oifa?.[f.p] != null && typeof f.p == 'number' ? r.oifa[f.p] : !r.onets ? '0' : r.onets.find(n => wild(f.ip, n))?.area;
+const area = (r, f) => isLo(f.p) && r.lo?.[f.p.slice(2)]?.area != null ? r.lo[f.p.slice(2)].area : r.oifa?.[f.p] != null && typeof f.p == 'number' ? r.oifa[f.p] : !r.onets ? '0' : r.onets.find(n => wild(f.ip, n))?.area;
 
 function nbrs(r) {
   const out = [];
@@ -56,8 +56,9 @@ function learned(d) {
     if (done.has(r.id)) continue;
     done.add(r.id);
     if (first) {
-      for (const f of ips(r)) {
-        if (area(r, f) == null) continue;
+      for (const f0 of ips(r)) {
+        if (area(r, f0) == null) continue;
+        const f = isLo(f0.p) && !r.lo?.[f0.p.slice(2)]?.p2p ? { ...f0, mask: '255.255.255.255' } : f0;
         const n = net(f),
           c = cost + ocostOf(r, f.p);
         if (have.some(x => same(x.ip, n, f.mask))) continue;

@@ -67,13 +67,14 @@ function stpCalc(v) {
     dist = {};
   sw.forEach(d => dist[d.id] = Infinity);
   roots.forEach(r => dist[r.id] = 0);
+  const pc = (d, p) => d.sw?.[p]?.stpCost ?? C;
   for (let i = 0; i <= sw.length; i++) sw.forEach(d => (adj[d.id] || []).forEach(e => {
-    if (dist[e.n.id] + C < dist[d.id]) dist[d.id] = dist[e.n.id] + C
+    if (dist[e.n.id] + pc(d, e.p) < dist[d.id]) dist[d.id] = dist[e.n.id] + pc(d, e.p)
   }));
   const rp = {};
   sw.forEach(d => {
     if (!dist[d.id] || dist[d.id] == Infinity) return;
-    const c = (adj[d.id] || []).filter(e => dist[e.n.id] + C == dist[d.id]).sort((x, y) => key(x.n) - key(y.n) || x.np - y.np || x.p - y.p)[0];
+    const c = (adj[d.id] || []).filter(e => dist[e.n.id] + pc(d, e.p) == dist[d.id]).sort((x, y) => key(x.n) - key(y.n) || (x.n.sw?.[x.np]?.stpPrio ?? 128) - (y.n.sw?.[y.np]?.stpPrio ?? 128) || x.np - y.np || x.p - y.p)[0];
     if (c) rp[d.id] = c
   });
   const res = {};
@@ -146,7 +147,7 @@ function showStp(d, v) {
     if (rp) o.push('             Port        ' + (rp.p + 1) + '(FastEthernet0/' + (rp.p + 1) + ')')
   }
   o.push('             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec', '', '  Bridge ID  Priority    ' + (bp + v) + '  (priority ' + bp + ' sys-id-ext ' + v + ')', '             Address     ' + macOf(d, 0), '             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec', '             Aging Time  300 sec', '', 'Interface           Role Sts Cost      Prio.Nbr Type', '------------------- ---- --- --------- -------- --------------------------------');
-  rows.forEach(r => o.push(('Fa0/' + (r.q + 1)).padEnd(20) + r.role.padEnd(5) + r.st.padEnd(4) + '19'.padEnd(10) + ('128.' + (r.q + 1)).padEnd(9) + 'P2p' + (r.edge ? ' Edge' : '')));
+  rows.forEach(r => o.push(('Fa0/' + (r.q + 1)).padEnd(20) + r.role.padEnd(5) + r.st.padEnd(4) + String(d.sw?.[r.q]?.stpCost ?? 19).padEnd(10) + ((d.sw?.[r.q]?.stpPrio ?? 128) + '.' + (r.q + 1)).padEnd(9) + 'P2p' + (r.edge ? ' Edge' : '')));
   return o.join('\n')
 }
 

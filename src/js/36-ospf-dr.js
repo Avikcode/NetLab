@@ -14,7 +14,8 @@ const oprioOf = (r, p) => r.oprio?.[p] ?? 1;
 function ridOf(r) {
   if (r.rid) return r.rid;
   let b = null;
-  ips(r).forEach(f => {
+  const lo = ips(r).filter(f => isLo(f.p));
+  (lo.length ? lo : ips(r)).forEach(f => {
     if (b == null || num(f.ip) > num(b)) b = f.ip
   });
   return b || '0.0.0.0'

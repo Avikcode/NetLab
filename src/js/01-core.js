@@ -100,4 +100,4 @@ function connect(a, b) {
   });
   return true
 }
-const pname = (d, p) => d.t == 'rt' ? (d.model == '4321' ? 'g0/0/' : 'g0/') + p : d.t == 'sw' ? 'f0/' + (p + 1) : 'fa0';
+const pname = (d, p) => isLo(p) ? 'lo' + p.slice(2) : d.t == 'rt' ? (d.model == '4321' ? 'g0/0/' : 'g0/') + p : d.t == 'sw' ? 'f0/' + (p + 1) : 'fa0';

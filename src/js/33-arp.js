@@ -1,9 +1,9 @@
 /* ===== ARP tables, Cisco-style router ping ===== */
-const portN = p => typeof p == 'string' ? 200 + (+p.slice(1)) : p,
+const portN = p => isLo(p) ? 300 + (+p.slice(2)) : typeof p == 'string' ? 200 + (+p.slice(1)) : p,
   macOf = (x, p) => mac(x, portN(p));
 
 function ifLong(d, p) {
-  return typeof p == 'string' ? 'Vlan' + p.slice(1) : d.t == 'rt' ? pname(d, p).replace(/^g/, 'GigabitEthernet') : 'FastEthernet0/' + (p + 1)
+  return isLo(p) ? 'Loopback' + p.slice(2) : typeof p == 'string' ? 'Vlan' + p.slice(1) : d.t == 'rt' ? pname(d, p).replace(/^g/, 'GigabitEthernet') : 'FastEthernet0/' + (p + 1)
 }
 
 function arpChain(d, ip) {
@@ -99,7 +99,7 @@ ping = function(d, dst, proto, port) {
 
 function arpRows(d) {
   const now = Date.now(),
-    own = ips(d).map(f => ({
+    own = ips(d).filter(f => !isLo(f.p)).map(f => ({
       ip: f.ip,
       m: macOf(d, f.p),
       age: '-',

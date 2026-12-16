@@ -13,6 +13,7 @@ function layers(core, outerFirst) {
 
 /* extra: commands that change state or print output, by topic */
 var extra = layers(cmdCore, [
+  cmdCcnaExtras,
   cmdNameResolution,
   cmdRoutingRib,
   cmdRemoteSessions,
@@ -36,6 +37,7 @@ var extra = layers(cmdCore, [
 
 /* config: running-config lines */
 var config = layers(cfgCore, [
+  cfgCcnaExtras,
   cfgNameResolution,
   cfgRoutingRib,
   cfgRemoteSessions,
@@ -67,6 +69,7 @@ var run = layers(runCore, [
 
 /* helpModes: which CLI mode a command belongs to (for ?) */
 var helpModes = layers(helpModesCore, [
+  helpModesCcnaExtras,
   helpModesNameResolution,
   helpModesRoutingRib,
   helpModesRemoteSessions,
@@ -75,6 +78,7 @@ var helpModes = layers(helpModesCore, [
 
 /* helpOK: which device type supports a command (for ?) */
 var helpOK = layers(helpOKCore, [
+  helpOKCcnaExtras,
   helpOKRoutingRib,
   helpOKRemoteSessions,
   helpOKFiltersCdpSnooping,
@@ -82,6 +86,7 @@ var helpOK = layers(helpOKCore, [
 
 /* promptText: the CLI prompt */
 var promptText = layers(promptCore, [
+  promptCcnaExtras,
   promptRemoteSessions,
   promptNatTableExtPing,
 ]);
