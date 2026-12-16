@@ -70,14 +70,14 @@ function qhelp(d, c) {
   if (cr && ends) o.add('<cr>');
   return o.size ? [...o].sort().map(x => '  ' + x).join('\n') : null
 }
-const run4 = run;
-run = function(d, line) {
+/* layer of run() - priority order: 90-layers.js */
+function runReviewRound(d, line, next) {
   const m = modes[d.id] || (modes[d.id] = {
       m: '>',
       p: 0
     }),
     c = line.trim();
-  if ((d.t != 'rt' && d.t != 'sw') || m.ask || !c) return run4(d, line);
+  if ((d.t != 'rt' && d.t != 'sw') || m.ask || !c) return next(d, line);
   const pr = promptText(d),
     say = s => out(d, s + '\n');
   if (/\?$/.test(c)) {
@@ -130,9 +130,9 @@ run = function(d, line) {
       return
     }
   }
-  run4(d, line);
+  next(d, line);
   if (m.m == '#' && /^(wr(ite)?(\s+me\w*)?|copy\s+run\w*\s+start\w*)$/i.test(c)) {
     d.startup = cfgSnap(d);
     save()
   }
-};
+}

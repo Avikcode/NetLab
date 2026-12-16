@@ -45,14 +45,14 @@ const isNoop = t => {
   const w = t.split(' ');
   return NOOP.some(p => p.length == w.length && p.every((x, i) => x == '*' || x == w[i]) || p.at(-1) == '*' && w.length >= p.length && p.slice(0, -1).every((x, i) => x == w[i]))
 };
-const run2 = run;
-run = function(d, line) {
+/* layer of run() - priority order: 90-layers.js */
+function runCiscoErrors(d, line, next) {
   const m = modes[d.id] || (modes[d.id] = {
       m: '>',
       p: 0
     }),
     c = line.trim();
-  if (d.t != 'rt' && d.t != 'sw' || m.ask || !c) return run2(d, line);
+  if (d.t != 'rt' && d.t != 'sw' || m.ask || !c) return next(d, line);
   const v = check(c.replace(/^do\s+/i, '')),
     say = s => out(d, s + '\n'),
     pr = promptText(d);
@@ -84,5 +84,5 @@ run = function(d, line) {
     prompt_();
     return
   }
-  return run2(d, v.t == 'write memory' ? 'write' : line)
-};
+  return next(d, v.t == 'write memory' ? 'write' : line)
+}

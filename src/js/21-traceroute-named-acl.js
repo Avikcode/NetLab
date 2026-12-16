@@ -19,8 +19,8 @@ function trace(d, dst, say, win) {
   if (!t) say('  ' + (hops.length + 1) + '  *  *  *  Request timed out.');
   else if (win) say('\nTrace complete.')
 }
-const base8 = extra;
-extra = function(d, c, m, say) {
+/* layer of extra() - priority order: 90-layers.js */
+function cmdTracerouteNamedAcl(d, c, m, say, next) {
   let r;
   if (d.t == 'pc' || d.t == 'sv') {
     if (r = c.match(/^tracert\s+(\S+)$/i)) {
@@ -43,9 +43,9 @@ extra = function(d, c, m, say) {
       say('IP released');
       return true
     }
-    return base8(d, c, m, say)
+    return next(d, c, m, say)
   }
-  if (m.ask || d.t != 'rt' && d.t != 'sw') return base8(d, c, m, say);
+  if (m.ask || d.t != 'rt' && d.t != 'sw') return next(d, c, m, say);
   const cfg = m.m != '>' && m.m != '#';
   if (r = c.match(/^trace\w*\s+(\S+)$/i)) {
     if (num(r[1]) == null) say('% Unrecognized host or address');
@@ -77,7 +77,7 @@ extra = function(d, c, m, say) {
   if (d.t == 'rt') {
     d.an = d.an || {};
     if (r = c.match(/^ip\s+access-list\s+(standard|extended)\s+(\S+)$/i)) {
-      if (!cfg) return base8(d, c, m, say);
+      if (!cfg) return next(d, c, m, say);
       const ext = /^e/i.test(r[1]);
       if (!d.an[r[2]]) {
         let i = ext ? 100 : 1;
@@ -105,5 +105,5 @@ extra = function(d, c, m, say) {
       return extra(d, 'ip access-group ' + id + ' ' + r[2], m, say)
     }
   }
-  return base8(d, c, m, say)
-};
+  return next(d, c, m, say)
+}

@@ -43,9 +43,9 @@ function dynGlobal(d, l) {
   return null
 }
 CMDS.push(['ip', 'nat', 'pool', '*', '*', '*', 'netmask', '*'], ['ip', 'nat', 'inside', 'source', 'list', '*', 'pool', '*'], ['ip', 'nat', 'inside', 'source', 'list', '*', 'pool', '*', 'overload'], ['clear', 'ip', 'nat', 'translation', '*'], ['ip', 'ospf', 'cost', '*'], ['ip', 'ospf', 'priority', '*'], ['default-information', 'originate'], ['show', 'ip', 'nat', 'statistics']);
-const base9 = extra;
-extra = function(d, c, m, say) {
-  if (d.t != 'rt' || m.ask) return base9(d, c, m, say);
+/* layer of extra() - priority order: 90-layers.js */
+function cmdNatPoolOspfCost(d, c, m, say, next) {
+  if (d.t != 'rt' || m.ask) return next(d, c, m, say);
   let r;
   const cfg = m.m != '>' && m.m != '#',
     done = () => {
@@ -103,11 +103,11 @@ extra = function(d, c, m, say) {
     d.defOrig = true;
     return done()
   }
-  return base9(d, c, m, say)
-};
-const cfg9 = config;
-config = function(d) {
-  const o = [cfg9(d)];
+  return next(d, c, m, say)
+}
+/* layer of config() - priority order: 90-layers.js */
+function cfgNatPoolOspfCost(d, next) {
+  const o = [next(d)];
   for (const n in d.npools || {}) {
     const p = d.npools[n];
     o.push('ip nat pool ' + n + ' ' + p.s + ' ' + p.e + ' netmask ' + p.mask)
@@ -117,4 +117,4 @@ config = function(d) {
   let s = o.join('\n');
   if (d.defOrig) s = s.replace(/(router ospf 1(?:\n network [^\n]*)*)/, '$1\n default-information originate');
   return s
-};
+}

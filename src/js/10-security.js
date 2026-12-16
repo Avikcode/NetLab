@@ -17,9 +17,9 @@ function secure(c, id) {
   return false
 }
 WORDS.push('secret', 'password', 'username', 'login', 'line', 'console', 'transport', 'input', 'crypto', 'key', 'generate', 'rsa', 'ip', 'domain-name', 'port-security', 'maximum', 'violation', 'mac-address', 'sticky', 'helper-address');
-const cfg1 = config;
-config = function(d) {
-  const o = [cfg1(d)];
+/* layer of config() - priority order: 90-layers.js */
+function cfgSecurity(d, next) {
+  const o = [next(d)];
   if (d.secret) o.push('enable secret ****');
   if (d.user) o.push('username ' + d.user.name + ' secret ****');
   if (d.domain) o.push('ip domain-name ' + d.domain);
@@ -34,9 +34,9 @@ config = function(d) {
     if (s) o.push('interface f0/' + (+p + 1), ' switchport port-security', ' switchport port-security maximum ' + (s.max || 1), ' switchport port-security violation ' + (s.viol || 'shutdown'))
   }
   return o.join('\n')
-};
-const base1 = extra;
-extra = function(d, c, m, say) {
+}
+/* layer of extra() - priority order: 90-layers.js */
+function cmdSecurity(d, c, m, say, next) {
   let r;
   const done = () => {
     save();
@@ -68,7 +68,7 @@ extra = function(d, c, m, say) {
       }
       return true
     }
-    return base1(d, c, m, say)
+    return next(d, c, m, say)
   }
   const cfg = m.m != '>' && m.m != '#';
   if (/^en(able)?$/i.test(c) && m.m == '>' && d.secret) {
@@ -164,5 +164,5 @@ extra = function(d, c, m, say) {
     }
   }
   if (/^(help|\?)$/.test(c)) say('enable secret, username X secret Y, ip domain-name, crypto key generate rsa,\nline vty 0 4, login local, transport input ssh, ip helper-address,\nswitchport port-security [maximum N|violation MODE], sh port-security');
-  return base1(d, c, m, say)
-};
+  return next(d, c, m, say)
+}

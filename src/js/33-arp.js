@@ -126,8 +126,8 @@ function showArp(d) {
   return o.join('\n')
 }
 CMDS.push(['show', 'ip', 'arp'], ['show', 'arp'], ['clear', 'arp-cache'], ['clear', 'ip', 'arp'], ['ping', '*'], ['ping', 'ip', '*'], ['arp', '*']);
-const baseA = extra;
-extra = function(d, c, m, say) {
+/* layer of extra() - priority order: 90-layers.js */
+function cmdArp(d, c, m, say, next) {
   if ((d.t == 'rt' || d.l3) && !m.ask) {
     if (/^sh\w*\s+(ip\s+)?arp$/i.test(c)) {
       say(showArp(d));
@@ -139,8 +139,8 @@ extra = function(d, c, m, say) {
       return true
     }
   }
-  return baseA(d, c, m, say)
-};
+  return next(d, c, m, say)
+}
 let xpO = {};
 
 function ciscoPing(d, c, r) {
@@ -185,8 +185,8 @@ function ciscoPing(d, c, r) {
   say('Success rate is ' + pct + ' percent (' + okc + '/' + n + ')' + (okc ? ', round-trip min/avg/max = ' + (1 + h) + '/' + (2 + h) + '/' + (4 + h) + ' ms' : ''));
   prompt_()
 }
-const runAR = run;
-run = function(d, line) {
+/* layer of run() - priority order: 90-layers.js */
+function runArp(d, line, next) {
   const m = modes[d.id] || (modes[d.id] = {
       m: '>',
       p: 0
@@ -199,7 +199,7 @@ run = function(d, line) {
         first: true
       };
       try {
-        return runAR(d, line)
+        return next(d, line)
       } finally {
         pingMode = null
       }
@@ -225,5 +225,5 @@ run = function(d, line) {
       return
     }
   }
-  return runAR(d, line)
-};
+  return next(d, line)
+}

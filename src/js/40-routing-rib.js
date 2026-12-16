@@ -513,9 +513,9 @@ const parseStatic = (d, txt) => {
   }
 };
 CMDS.push(['ip', 'route', '*', '*', '*', '*'], ['ip', 'route', '*', '*', '*', '*', '*'], ['ip', 'route', '*', '*', '*', '*', '*', '*'], ['ip', 'route', '*', '*', '*', '*', '*', '*', '*'], ['no', 'ip', 'route', '*', '*'], ['no', 'ip', 'route', '*', '*', '*'], ['no', 'ip', 'route', '*', '*', '*', '*'], ['ip', 'default-network', '*'], ['router', 'rip'], ['router', 'eigrp', '*'], ['no', 'router', 'rip'], ['no', 'router', 'eigrp', '*'], ['version', '*'], ['auto-summary'], ['no', 'auto-summary'], ['redistribute', '*'], ['redistribute', '*', '*'], ['redistribute', '*', 'subnets'], ['redistribute', '*', '*', 'subnets'], ['maximum-paths', '*'], ['distance', '*'], ['variance', '*'], ['eigrp', 'router-id', '*'], ['summary-address', '*', '*'], ['area', '*', 'range', '*', '*'], ['area', '*', 'stub'], ['area', '*', 'stub', 'no-summary'], ['log-adjacency-changes'], ['log-adjacency-changes', 'detail'], ['default-information', 'originate', 'always'], ['ip', 'ospf', '*', 'area', '*'], ['show', 'ip', 'route', '*'], ['show', 'ip', 'route', '*', '*'], ['show', 'ip', 'route', 'summary'], ['show', 'ip', 'route', 'rip'], ['show', 'ip', 'route', 'eigrp'], ['show', 'ip', 'route', 'local'], ['show', 'ip', 'protocols'], ['show', 'ip', 'rip', 'database'], ['show', 'ip', 'eigrp', 'neighbors'], ['show', 'ip', 'eigrp', 'topology'], ['show', 'ip', 'ospf'], ['show', 'ip', 'ospf', 'database'], ['timers', 'basic', '*', '*', '*', '*'], ['neighbor', '*'], ['network', '*'], ['passive-interface', '*']);
-const baseR = extra;
-extra = function(d, c, m, say) {
-  if (!(d.t == 'rt' || d.l3) || m.ask) return baseR(d, c, m, say);
+/* layer of extra() - priority order: 90-layers.js */
+function cmdRoutingRib(d, c, m, say, next) {
+  if (!(d.t == 'rt' || d.l3) || m.ask) return next(d, c, m, say);
   let r;
   const cfg = m.m == 'c',
     ok = () => {
@@ -626,7 +626,7 @@ extra = function(d, c, m, say) {
     return ok()
   }
   if (cfg && /^router\s+ospf\s+\d+$/i.test(c)) {
-    const x = baseR(d, c, m, say);
+    const x = next(d, c, m, say);
     m.proto = 'ospf';
     return x
   }
@@ -724,7 +724,7 @@ extra = function(d, c, m, say) {
       return ok()
     }
     if (/^(maximum-paths\s+\d+|timers\s+basic.*|log-adjacency-changes.*|neighbor\s+\S+|metric\s+.*|eigrp\s+(stub|log).*)$/i.test(c)) return true;
-    if (/^(exit|end)$/i.test(c)) return baseR(d, c, m, say);
+    if (/^(exit|end)$/i.test(c)) return next(d, c, m, say);
     say('% Invalid input detected at \'^\' marker.');
     return true
   }
@@ -746,7 +746,7 @@ extra = function(d, c, m, say) {
     if (/^default-information\s+originate$/i.test(c)) {
       snap();
       d.defAlways = false;
-      return baseR(d, c, m, say)
+      return next(d, c, m, say)
     }
     if ((r = c.match(/^distance\s+(\d+)$/i))) {
       snap();
@@ -778,11 +778,11 @@ extra = function(d, c, m, say) {
     if (d.oifa)(m.range || [m.p]).forEach(p => delete d.oifa[p]);
     return ok()
   }
-  return baseR(d, c, m, say)
-};
-const cfgR = config;
-config = function(d) {
-  let t = cfgR(d);
+  return next(d, c, m, say)
+}
+/* layer of config() - priority order: 90-layers.js */
+function cfgRoutingRib(d, next) {
+  let t = next(d);
   if (d.t != 'rt' && !d.l3) return t;
   let L = t.split('\n');
   /* regenerate static routes */
@@ -849,17 +849,17 @@ config = function(d) {
     if (per.length) ins(per, L.findIndex(l => /^(router|ip route)/.test(l)))
   }
   return L.join('\n')
-};
-const hmR = helpModes;
-helpModes = function(j) {
+}
+/* layer of helpModes() - priority order: 90-layers.js */
+function helpModesRoutingRib(j, next) {
   const t = j.replace(/^no /, '');
   if (/^(version|auto-summary|redistribute|maximum-paths|distance|variance|eigrp router-id|summary-address|area|log-adjacency-changes|timers basic|neighbor)/.test(t)) return ['r'];
   if (/^ip ospf \* area/.test(t)) return ['i'];
   if (/^router (rip|eigrp)/.test(t)) return ['c'];
-  return hmR(j)
-};
-const hokR = helpOK;
-helpOK = function(j, d) {
+  return next(j)
+}
+/* layer of helpOK() - priority order: 90-layers.js */
+function helpOKRoutingRib(j, d, next) {
   if (/^(no )?(router (rip|eigrp)|version|auto-summary|redistribute|variance|eigrp|distance|summary-address|area|maximum-paths|log-adjacency|timers basic|neighbor)/.test(j) || /^show ip (rip|eigrp)/.test(j)) return d.t == 'rt';
-  return hokR(j, d)
-};
+  return next(j, d)
+}

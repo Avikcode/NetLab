@@ -36,7 +36,7 @@ const stop = () => {
   timer = null
 };
 
-function run(d, line) {
+function runCore(d, line) {
   const c = line.trim(),
     m = modes[d.id] || (modes[d.id] = {
       m: '>',

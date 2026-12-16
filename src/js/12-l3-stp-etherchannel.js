@@ -64,9 +64,9 @@ function stp() {
     root: d => dist[d.id] == 0
   }
 }
-const base3 = extra;
-extra = function(d, c, m, say) {
-  if (d.t != 'sw' || m.ask) return base3(d, c, m, say);
+/* layer of extra() - priority order: 90-layers.js */
+function cmdL3StpEtherchannel(d, c, m, say, next) {
+  if (d.t != 'sw' || m.ask) return next(d, c, m, say);
   let r;
   const done = () => {
       save();
@@ -158,5 +158,5 @@ extra = function(d, c, m, say) {
     }
   }
   if (/^(help|\?)$/.test(c)) say('spanning-tree vlan 1 priority N, sh spanning-tree, channel-group 1 mode active, sh etherchannel,\n3650: ip routing, int vlan 10, ip address, ip route');
-  return base3(d, c, m, say)
-};
+  return next(d, c, m, say)
+}

@@ -15,8 +15,8 @@ resolve = function(d, n) {
   }
 };
 CMDS.push(['ip', 'host', '*', '*'], ['no', 'ip', 'host', '*'], ['show', 'hosts']);
-const baseH = extra;
-extra = function(d, c, m, say) {
+/* layer of extra() - priority order: 90-layers.js */
+function cmdNameResolution(d, c, m, say, next) {
   if ((d.t == 'rt' || d.t == 'sw') && !m.ask) {
     let r;
     if (m.m == 'c' && (r = c.match(/^ip\s+host\s+(\S+)\s+(\S+)$/i))) {
@@ -42,11 +42,11 @@ extra = function(d, c, m, say) {
       return true
     }
   }
-  return baseH(d, c, m, say)
-};
-const cfgH = config;
-config = function(d) {
-  let t = cfgH(d);
+  return next(d, c, m, say)
+}
+/* layer of config() - priority order: 90-layers.js */
+function cfgNameResolution(d, next) {
+  let t = next(d);
   if ((d.t != 'rt' && d.t != 'sw') || !d.hosts || !Object.keys(d.hosts).length) return t;
   const L = t.split('\n'),
     i = L.findIndex(l => /^interface /.test(l)),
@@ -54,9 +54,9 @@ config = function(d) {
   if (i < 0) L.push(...g);
   else L.splice(i, 0, ...g);
   return L.join('\n')
-};
-const hmH = helpModes;
-helpModes = function(j) {
+}
+/* layer of helpModes() - priority order: 90-layers.js */
+function helpModesNameResolution(j, next) {
   if (/^(no )?ip host/.test(j)) return ['c'];
-  return hmH(j)
-};
+  return next(j)
+}

@@ -14,8 +14,8 @@ const reachTcp = (d, ip, port) => {
   }
   return false
 };
-const promptRS = promptText;
-promptText = function(d) {
+/* layer of promptText() - priority order: 90-layers.js */
+function promptRemoteSessions(d, next) {
   const m = modes[d.id];
   if (m && m.rs) return m.rs.step == 'user' ? 'Username:' : 'Password:';
   if (m && m.rem) {
@@ -23,13 +23,13 @@ promptText = function(d) {
       sv = modes[t.id];
     modes[t.id] = m.rem.mode;
     try {
-      return promptRS(t)
+      return next(t)
     } finally {
       modes[t.id] = sv
     }
   }
-  return promptRS(d)
-};
+  return next(d)
+}
 
 function remStart(d, m, t, kind, ip) {
   m.rem = {
@@ -45,8 +45,8 @@ function remStart(d, m, t, kind, ip) {
   out(d, (kind == 'telnet' ? '' : '') + '\n');
   prompt_()
 }
-const runRS = run;
-run = function(d, line) {
+/* layer of run() - priority order: 90-layers.js */
+function runRemoteSessions(d, line, next) {
   const m = modes[d.id] || (modes[d.id] = {
       m: '>',
       p: 0
@@ -122,7 +122,7 @@ run = function(d, line) {
     const t = dev(m.rem.t);
     if (!t) {
       delete m.rem;
-      return runRS(d, line)
+      return next(d, line)
     }
     const rm = m.rem.mode;
     if (/^(exit|logout|quit)$/i.test(c) && (rm.m == '>' || rm.m == '#') && !rm.ask) {
@@ -215,8 +215,8 @@ run = function(d, line) {
       return
     }
   }
-  return runRS(d, line)
-};
+  return next(d, line)
+}
 CMDS.push(['telnet', '*'], ['ssh', '-l', '*', '*'], ['ssh', '*'], ['errdisable', 'recovery', 'cause', '*'], ['no', 'errdisable', 'recovery', 'cause', '*'], ['errdisable', 'recovery', 'interval', '*'], ['show', 'errdisable', 'recovery'], ['show', 'errdisable', 'detection']);
 /* errdisable recovery */
 const ERRC = ['arp-inspection', 'bpduguard', 'channel-misconfig (STP)', 'dhcp-rate-limit', 'dtp-flap', 'gbic-invalid', 'inline-power', 'l2ptguard', 'link-flap', 'mac-limit', 'link-monitor-failure', 'loopback', 'oam-remote-failure', 'pagp-flap', 'port-mode-failure', 'pppoe-ia-rate-limit', 'psecure-violation', 'security-violation', 'sfp-config-mismatch', 'storm-control', 'udld', 'unicast-flood', 'vmps'];
@@ -259,8 +259,8 @@ setInterval(() => {
     }
   } catch (e) {}
 }, 1000);
-const baseE = extra;
-extra = function(d, c, m, say) {
+/* layer of extra() - priority order: 90-layers.js */
+function cmdRemoteSessions(d, c, m, say, next) {
   if (d.t == 'sw' && !m.ask) {
     let r;
     if (/^sh\w*\s+errdisable\s+rec\w*$/i.test(c)) {
@@ -304,11 +304,11 @@ extra = function(d, c, m, say) {
       return true
     }
   }
-  return baseE(d, c, m, say)
-};
-const cfgE = config;
-config = function(d) {
-  let t = cfgE(d);
+  return next(d, c, m, say)
+}
+/* layer of config() - priority order: 90-layers.js */
+function cfgRemoteSessions(d, next) {
+  let t = next(d);
   if (d.t != 'sw' || !d.errrec) return t;
   const g = [];
   if (d.errrec.all) g.push('errdisable recovery cause all');
@@ -320,14 +320,14 @@ config = function(d) {
   if (i < 0) L.push(...g);
   else L.splice(i, 0, ...g);
   return L.join('\n')
-};
-const hmE = helpModes;
-helpModes = function(j) {
+}
+/* layer of helpModes() - priority order: 90-layers.js */
+function helpModesRemoteSessions(j, next) {
   if (/^(no )?errdisable/.test(j)) return ['c'];
-  return hmE(j)
-};
-const hokE = helpOK;
-helpOK = function(j, d) {
+  return next(j)
+}
+/* layer of helpOK() - priority order: 90-layers.js */
+function helpOKRemoteSessions(j, d, next) {
   if (/errdisable/.test(j)) return d.t == 'sw';
-  return hokE(j, d)
-};
+  return next(j, d)
+}

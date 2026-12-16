@@ -7,20 +7,20 @@ function logmsg(d, text) {
   d.log = d.log.slice(-30)
 }
 const synced = d => d.ntpMaster || !!d.ntp && ping(d, d.ntp) && S.d.some(x => x.ntpMaster && ips(x).some(f => f.ip == d.ntp));
-const base6 = extra;
-extra = function(d, c, m, say) {
+/* layer of extra() - priority order: 90-layers.js */
+function cmdNtpSyslog(d, c, m, say, next) {
   let r;
   const cfg = m.m != '>' && m.m != '#',
     done = () => {
       save();
       return true
     };
-  if (m.ask) return base6(d, c, m, say);
+  if (m.ask) return next(d, c, m, say);
   if (d.t == 'sv' && /^(sh\w*\s+log\w*|syslog)$/i.test(c)) {
     say((d.log || []).join('\n') || '(ריק)');
     return true
   }
-  if (d.t != 'rt') return base6(d, c, m, say);
+  if (d.t != 'rt') return next(d, c, m, say);
   if (/^ntp\s+master/i.test(c) && cfg) {
     d.ntpMaster = true;
     return done()
@@ -45,13 +45,13 @@ extra = function(d, c, m, say) {
     say((d.log || []).join('\n') || '(ריק)');
     return true
   }
-  const out = base6(d, c, m, say);
+  const out = next(d, c, m, say);
   if (m.m == 'i' && /^(no\s+)?shut(down)?$/i.test(c)) logmsg(d, '%LINK: ' + pname(d, m.p) + ' changed state to ' + (/^no/i.test(c) ? 'up' : 'administratively down'));
   return out
-};
-const cfg5 = config;
-config = function(d) {
-  const o = [cfg5(d)];
+}
+/* layer of config() - priority order: 90-layers.js */
+function cfgNtpSyslog(d, next) {
+  const o = [next(d)];
   if (d.uni) o.push('ipv6 unicast-routing');
   for (const p in d.v6 || {}) {
     const f = d.v6[p];
@@ -61,4 +61,4 @@ config = function(d) {
   if (d.ntp) o.push('ntp server ' + d.ntp);
   if (d.logHost) o.push('logging host ' + d.logHost);
   return o.join('\n')
-};
+}

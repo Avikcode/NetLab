@@ -106,8 +106,8 @@ function statusRows(d) {
 CMDS.push(['no', 'ip', 'nat', 'inside', 'source', 'static', '*', '*'], ['no', 'ip', 'nat', 'inside', 'source', 'list', '*', 'interface', '*', 'overload'], ['no', 'ip', 'nat', 'inside', 'source', 'list', '*', 'pool', '*'], ['no', 'ip', 'nat', 'inside', 'source', 'list', '*', 'pool', '*', 'overload'], ['description', '*'], ['no', 'description'], ['duplex', '*'], ['no', 'duplex'], ['speed', '*'], ['no', 'speed'], ['show', 'interfaces', 'description'], ['show', 'interfaces', 'status'], ['show', 'ip', 'nat', 'statistics']);
 for (let i = NOOP.length - 1; i >= 0; i--)
   if (/^(description|duplex|speed)\b/.test(NOOP[i].join(' '))) NOOP.splice(i, 1);
-const baseX = extra;
-extra = function(d, c, m, say) {
+/* layer of extra() - priority order: 90-layers.js */
+function cmdNatTableExtPing(d, c, m, say, next) {
   if ((d.t == 'rt' || d.t == 'sw') && !m.ask) {
     let r;
     if (/^sh\w*\s+ip\s+nat\s+tr\w*$/i.test(c) && d.t == 'rt') {
@@ -202,11 +202,11 @@ extra = function(d, c, m, say) {
       }
     }
   }
-  return baseX(d, c, m, say)
-};
-const cfgX = config;
-config = function(d) {
-  let t = cfgX(d);
+  return next(d, c, m, say)
+}
+/* layer of config() - priority order: 90-layers.js */
+function cfgNatTableExtPing(d, next) {
+  let t = next(d);
   if (d.t != 'rt' && d.t != 'sw') return t;
   const L = t.split('\n'),
     out = [];
@@ -244,14 +244,14 @@ config = function(d) {
     out.splice(at, 0, ...miss)
   }
   return out.join('\n')
-};
+}
 /* extended ping */
-const promptX = promptText;
-promptText = function(d) {
+/* layer of promptText() - priority order: 90-layers.js */
+function promptNatTableExtPing(d, next) {
   const m = modes[d.id];
   if (m && m.xp) return m.xp.q;
-  return promptX(d)
-};
+  return next(d)
+}
 const XP = [{
     k: 'proto',
     q: 'Protocol [ip]: ',
@@ -340,8 +340,8 @@ function xpFinish(d, m) {
     xpO = {}
   }
 }
-const runXP = run;
-run = function(d, line) {
+/* layer of run() - priority order: 90-layers.js */
+function runNatTableExtPing(d, line, next) {
   const m = modes[d.id] || (modes[d.id] = {
       m: '>',
       p: 0
@@ -399,5 +399,5 @@ run = function(d, line) {
     prompt_();
     return
   }
-  return runXP(d, line)
-};
+  return next(d, line)
+}

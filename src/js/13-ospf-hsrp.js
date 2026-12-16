@@ -96,9 +96,9 @@ function learned(d) {
   return out
 }
 ospf = (d, dst) => learned(d).filter(r => same(r.net, dst, r.mask)).sort((a, b) => num(b.mask) - num(a.mask))[0]?.nh;
-const base4 = extra;
-extra = function(d, c, m, say) {
-  if (d.t != 'rt' || m.ask) return base4(d, c, m, say);
+/* layer of extra() - priority order: 90-layers.js */
+function cmdOspfHsrp(d, c, m, say, next) {
+  if (d.t != 'rt' || m.ask) return next(d, c, m, say);
   let r;
   const done = () => {
       save();
@@ -167,21 +167,21 @@ extra = function(d, c, m, say) {
     return true
   }
   if (/^sh\w*\s+ip\s+ro/i.test(c)) {
-    base4(d, c, m, say);
+    next(d, c, m, say);
     const o = d.ospf ? learned(d) : [];
     if (o.length) say(o.map(x => 'O ' + x.net + ' ' + x.mask + ' [110/' + x.cost + '] via ' + x.nh).join('\n'));
     return false
   }
   if (/^(help|\?)$/.test(c)) say('router ospf 1, network IP WILDCARD area 0, router-id, passive-interface g0/0, sh ip ospf neighbor,\nstandby 1 ip VIP, standby 1 priority N, standby 1 preempt, sh standby');
-  return base4(d, c, m, say)
-};
-const cfg4 = config;
-config = function(d) {
-  const o = [cfg4(d).replace(/\n?router ospf 1/, '')];
+  return next(d, c, m, say)
+}
+/* layer of config() - priority order: 90-layers.js */
+function cfgOspfHsrp(d, next) {
+  const o = [next(d).replace(/\n?router ospf 1/, '')];
   for (const p in d.hsrp || {}) {
     const h = d.hsrp[p];
     o.push('interface ' + pname(d, +p), ...[h.ip && ' standby ' + h.g + ' ip ' + h.ip, h.pri != null && ' standby ' + h.g + ' priority ' + h.pri, h.pre && ' standby ' + h.g + ' preempt'].filter(Boolean))
   }
   if (d.ospf) o.push('router ospf 1', ...(d.onets || []).map(n => ' network ' + n.ip + ' ' + [24, 16, 8, 0].map(s => n.w >>> s & 255).join('.') + ' area ' + n.area));
   return o.join('\n')
-};
+}

@@ -218,8 +218,8 @@ CMDS.push(...CM2);
   const i = NOOP.findIndex(q => q.join(' ') == x.join(' '));
   if (i >= 0) NOOP.splice(i, 1)
 });
-const baseS = extra;
-extra = function(d, c, m, say) {
+/* layer of extra() - priority order: 90-layers.js */
+function cmdPvst(d, c, m, say, next) {
   if (d.t == 'sw' && !m.ask) {
     const cfg = m.m != '>' && m.m != '#',
       done = () => {
@@ -344,11 +344,11 @@ extra = function(d, c, m, say) {
       return true
     }
   }
-  return baseS(d, c, m, say)
-};
-const cfgS = config;
-config = function(d) {
-  let t = cfgS(d);
+  return next(d, c, m, say)
+}
+/* layer of config() - priority order: 90-layers.js */
+function cfgPvst(d, next) {
+  let t = next(d);
   if (d.t != 'sw') return t;
   const L = t.split('\n'),
     g = [];
@@ -370,7 +370,7 @@ config = function(d) {
   }
   if (g.length) L.splice(1, 0, ...g);
   return L.join('\n')
-};
+}
 const drawSG = draw;
 draw = function() {
   stpGuardScan();

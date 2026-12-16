@@ -16,14 +16,14 @@ function hint(d, dst) {
   if (dd.t != 'rt' && !dd.gw && !ips(dd).some(f => same(f.ip, my[0].ip, f.mask))) return 'ליעד (' + dd.name + ') אין Default Gateway, ולכן התשובה לא חוזרת';
   return 'בדקו מסכות ו-VLAN, נתיבים בנתבים (show ip route), ו-ACL/NAT'
 }
-const run3 = run;
-run = function(d, line) {
-  run3(d, line);
+/* layer of run() - priority order: 90-layers.js */
+function runPingHints(d, line, next) {
+  next(d, line);
   const r = /^ping\s+(?:-t\s+)?(\S+?)(?:\s+-t)?$/i.exec(line.trim());
   if (!r || r[1].includes(':') || (modes[d.id] || {}).ask) return;
   const ip = resolve(d, r[1]) || r[1];
   if (num(ip) != null && !ping(d, ip)) out(d, 'רמז: ' + hint(d, ip) + '\n')
-};
+}
 
 function audit() {
   const o = [];

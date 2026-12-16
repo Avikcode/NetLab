@@ -123,8 +123,8 @@ CMDS.push(...CM1);
   const i = NOOP.findIndex(q => q.join(' ') == x.join(' '));
   if (i >= 0) NOOP.splice(i, 1)
 });
-const baseT1 = extra;
-extra = function(d, c, m, say) {
+/* layer of extra() - priority order: 90-layers.js */
+function cmdVlan(d, c, m, say, next) {
   if (d.t == 'sw' && !m.ask) {
     const cfg = m.m != '>' && m.m != '#',
       done = () => {
@@ -260,11 +260,11 @@ extra = function(d, c, m, say) {
       return true
     }
   }
-  return baseT1(d, c, m, say)
-};
-const cfgT1 = config;
-config = function(d) {
-  let t = cfgT1(d);
+  return next(d, c, m, say)
+}
+/* layer of config() - priority order: 90-layers.js */
+function cfgVlan(d, next) {
+  let t = next(d);
   if (d.t == 'sw') {
     for (let q = 0; q < ports(d); q++) {
       const c = d.sw?.[q];
@@ -284,4 +284,4 @@ config = function(d) {
     t = t.replace(' encapsulation dot1q ' + x.v, ' encapsulation dot1q ' + x.v + ' native')
   });
   return t
-};
+}

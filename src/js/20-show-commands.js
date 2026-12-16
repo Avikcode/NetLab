@@ -5,9 +5,9 @@ const mac = (x, p) => {
   return '00a0.c9' + h.slice(0, 2) + '.' + h.slice(2)
 };
 const status = (d, p) => !linked(d, p) ? 'notconnect' : d.t == 'sw' ? (d.sw?.[p]?.off ? (d.sw[p].err ? 'err-disabled' : 'disabled') : 'connected') : (d.down?.[p] ? 'administratively down' : 'up');
-const base7 = extra;
-extra = function(d, c, m, say) {
-  if (m.ask || d.t != 'rt' && d.t != 'sw') return base7(d, c, m, say);
+/* layer of extra() - priority order: 90-layers.js */
+function cmdShowCommands(d, c, m, say, next) {
+  if (m.ask || d.t != 'rt' && d.t != 'sw') return next(d, c, m, say);
   let r;
   const cfg = m.m != '>' && m.m != '#',
     all = Object.keys;
@@ -24,7 +24,7 @@ extra = function(d, c, m, say) {
     save();
     return true
   }
-  if (!/^sh/i.test(c)) return base7(d, c, m, say);
+  if (!/^sh/i.test(c)) return next(d, c, m, say);
   if (d.t == 'rt' && /^sh\w*\s+ip\s+dhcp\s+bind/i.test(c)) {
     say('IP address      Client        \n' + (d.binds || []).map(b => b.ip.padEnd(16) + b.name).join('\n'));
     return true
@@ -79,11 +79,11 @@ extra = function(d, c, m, say) {
     say(d.rsa && d.domain ? 'SSH Enabled - version 2.0' : 'SSH Disabled');
     return true
   }
-  return base7(d, c, m, say)
-};
-const cfg7 = config;
-config = function(d) {
-  const o = [cfg7(d)];
+  return next(d, c, m, say)
+}
+/* layer of config() - priority order: 90-layers.js */
+function cfgShowCommands(d, next) {
+  const o = [next(d)];
   (d.excl || []).forEach(x => o.push('ip dhcp excluded-address ' + x.a + (x.a == x.b ? '' : ' ' + x.b)));
   return o.join('\n')
-};
+}

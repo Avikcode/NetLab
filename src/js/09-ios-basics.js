@@ -2,7 +2,7 @@ logs = S.logs || {};
 modes = S.modes || {}; /* more IOS commands */
 WORDS.push('hostname', 'access-list', 'access-group', 'range', 'permit', 'deny', 'copy', 'startup-config');
 
-function config(d) {
+function cfgCore(d) {
   const o = ['hostname ' + d.name];
   if (d.t == 'sw') {
     for (let p = 0; p < 24; p++) {
@@ -26,9 +26,9 @@ function config(d) {
   if (d.ospf) o.push('router ospf 1');
   return o.join('\n')
 }
-const base = extra;
-extra = function(d, c, m, say) {
-  if (d.t != 'rt' && d.t != 'sw') return base(d, c, m, say);
+/* layer of extra() - priority order: 90-layers.js */
+function cmdIosBasics(d, c, m, say, next) {
+  if (d.t != 'rt' && d.t != 'sw') return next(d, c, m, say);
   let r;
   const done = () => {
       save();
@@ -126,8 +126,8 @@ extra = function(d, c, m, say) {
     }
   }
   if (/^(help|\?)$/.test(c)) say('hostname, [no] shutdown, sh run, wr, int range f0/1 - 5 (switch),\naccess-list 1 permit|deny, ip access-group 1 in|out (router)');
-  return base(d, c, m, say)
-};
+  return next(d, c, m, say)
+}
 /* choose where to open a file */
 function choose(doc) {
   if (!doc.querySelector('DEVICES > DEVICE')) throw 0;

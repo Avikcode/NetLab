@@ -355,7 +355,7 @@ function resolve(d, n) {
   if (!s || !ping(d, d.dns, 'udp', 53)) return;
   return (s.rec || '').split(/[ ,]+/).map(r => r.split('=')).find(r => r[0] == n)?.[1]
 }
-function extra(d, c, m, say) {
+function cmdCore(d, c, m, say) {
   let r;
   const done = () => {
     save();
@@ -540,7 +540,7 @@ const stop = () => {
   timer = null
 };
 
-function run(d, line) {
+function runCore(d, line) {
   const c = line.trim(),
     m = modes[d.id] || (modes[d.id] = {
       m: '>',
@@ -1439,7 +1439,7 @@ logs = S.logs || {};
 modes = S.modes || {}; /* more IOS commands */
 WORDS.push('hostname', 'access-list', 'access-group', 'range', 'permit', 'deny', 'copy', 'startup-config');
 
-function config(d) {
+function cfgCore(d) {
   const o = ['hostname ' + d.name];
   if (d.t == 'sw') {
     for (let p = 0; p < 24; p++) {
@@ -1463,9 +1463,9 @@ function config(d) {
   if (d.ospf) o.push('router ospf 1');
   return o.join('\n')
 }
-const base = extra;
-extra = function(d, c, m, say) {
-  if (d.t != 'rt' && d.t != 'sw') return base(d, c, m, say);
+/* layer of extra() - priority order: 90-layers.js */
+function cmdIosBasics(d, c, m, say, next) {
+  if (d.t != 'rt' && d.t != 'sw') return next(d, c, m, say);
   let r;
   const done = () => {
       save();
@@ -1563,8 +1563,8 @@ extra = function(d, c, m, say) {
     }
   }
   if (/^(help|\?)$/.test(c)) say('hostname, [no] shutdown, sh run, wr, int range f0/1 - 5 (switch),\naccess-list 1 permit|deny, ip access-group 1 in|out (router)');
-  return base(d, c, m, say)
-};
+  return next(d, c, m, say)
+}
 /* choose where to open a file */
 function choose(doc) {
   if (!doc.querySelector('DEVICES > DEVICE')) throw 0;
@@ -1621,9 +1621,9 @@ function secure(c, id) {
   return false
 }
 WORDS.push('secret', 'password', 'username', 'login', 'line', 'console', 'transport', 'input', 'crypto', 'key', 'generate', 'rsa', 'ip', 'domain-name', 'port-security', 'maximum', 'violation', 'mac-address', 'sticky', 'helper-address');
-const cfg1 = config;
-config = function(d) {
-  const o = [cfg1(d)];
+/* layer of config() - priority order: 90-layers.js */
+function cfgSecurity(d, next) {
+  const o = [next(d)];
   if (d.secret) o.push('enable secret ****');
   if (d.user) o.push('username ' + d.user.name + ' secret ****');
   if (d.domain) o.push('ip domain-name ' + d.domain);
@@ -1638,9 +1638,9 @@ config = function(d) {
     if (s) o.push('interface f0/' + (+p + 1), ' switchport port-security', ' switchport port-security maximum ' + (s.max || 1), ' switchport port-security violation ' + (s.viol || 'shutdown'))
   }
   return o.join('\n')
-};
-const base1 = extra;
-extra = function(d, c, m, say) {
+}
+/* layer of extra() - priority order: 90-layers.js */
+function cmdSecurity(d, c, m, say, next) {
   let r;
   const done = () => {
     save();
@@ -1672,7 +1672,7 @@ extra = function(d, c, m, say) {
       }
       return true
     }
-    return base1(d, c, m, say)
+    return next(d, c, m, say)
   }
   const cfg = m.m != '>' && m.m != '#';
   if (/^en(able)?$/i.test(c) && m.m == '>' && d.secret) {
@@ -1768,8 +1768,8 @@ extra = function(d, c, m, say) {
     }
   }
   if (/^(help|\?)$/.test(c)) say('enable secret, username X secret Y, ip domain-name, crypto key generate rsa,\nline vty 0 4, login local, transport input ssh, ip helper-address,\nswitchport port-security [maximum N|violation MODE], sh port-security');
-  return base1(d, c, m, say)
-};
+  return next(d, c, m, say)
+}
 /* step 2: extended ACL and NAT */
 let NAT = [],
   DST, PROTO, PORT;
@@ -1833,14 +1833,14 @@ ping = function(d, dst, proto = 'icmp', port) {
   })
 };
 WORDS.push('nat', 'inside', 'outside', 'source', 'static', 'list', 'overload', 'translations', 'icmp', 'tcp', 'udp', 'host', 'any');
-const cfg2 = config;
-config = function(d) {
-  const o = [cfg2(d)];
+/* layer of config() - priority order: 90-layers.js */
+function cfgAclNat(d, next) {
+  const o = [next(d)];
   for (const p in d.nat || {}) o.push('interface ' + pname(d, +p), ' ip nat ' + d.nat[p]);
   (d.statics || []).forEach(s => o.push('ip nat inside source static ' + s.local + ' ' + s.global));
   if (d.pat) o.push('ip nat inside source list ' + d.pat.list + ' interface ' + pname(d, d.pat.port) + ' overload');
   return o.join('\n')
-};
+}
 const addr = a => {
   const x = a.shift();
   if (x == 'any') return {
@@ -1856,9 +1856,9 @@ const addr = a => {
   };
   return num(e.ip) == null || e.w == null ? null : e
 };
-const base2 = extra;
-extra = function(d, c, m, say) {
-  if (d.t != 'rt') return base2(d, c, m, say);
+/* layer of extra() - priority order: 90-layers.js */
+function cmdAclNat(d, c, m, say, next) {
+  if (d.t != 'rt') return next(d, c, m, say);
   let r;
   const done = () => {
       save();
@@ -1927,8 +1927,8 @@ extra = function(d, c, m, say) {
     return true
   }
   if (/^(help|\?)$/.test(c)) say('access-list 100 permit|deny ip|icmp|tcp|udp SRC DST [eq N], ip nat inside|outside,\nip nat inside source static LOCAL GLOBAL, ... list 1 interface g0/1 overload, sh ip nat translations');
-  return base2(d, c, m, say)
-};
+  return next(d, c, m, say)
+}
 /* step 3: L3 switch, STP, EtherChannel */
 WORDS.push('routing', 'spanning-tree', 'priority', 'channel-group', 'etherchannel', 'summary', 'active', 'passive', 'desirable', 'auto');
 const ends = l => [
@@ -1995,9 +1995,9 @@ function stp() {
     root: d => dist[d.id] == 0
   }
 }
-const base3 = extra;
-extra = function(d, c, m, say) {
-  if (d.t != 'sw' || m.ask) return base3(d, c, m, say);
+/* layer of extra() - priority order: 90-layers.js */
+function cmdL3StpEtherchannel(d, c, m, say, next) {
+  if (d.t != 'sw' || m.ask) return next(d, c, m, say);
   let r;
   const done = () => {
       save();
@@ -2089,8 +2089,8 @@ extra = function(d, c, m, say) {
     }
   }
   if (/^(help|\?)$/.test(c)) say('spanning-tree vlan 1 priority N, sh spanning-tree, channel-group 1 mode active, sh etherchannel,\n3650: ip routing, int vlan 10, ip address, ip route');
-  return base3(d, c, m, say)
-};
+  return next(d, c, m, say)
+}
 /* step 4: OSPF and HSRP */
 WORDS.push('standby', 'priority', 'preempt', 'area', 'router-id', 'passive-interface', 'neighbor');
 
@@ -2189,9 +2189,9 @@ function learned(d) {
   return out
 }
 ospf = (d, dst) => learned(d).filter(r => same(r.net, dst, r.mask)).sort((a, b) => num(b.mask) - num(a.mask))[0]?.nh;
-const base4 = extra;
-extra = function(d, c, m, say) {
-  if (d.t != 'rt' || m.ask) return base4(d, c, m, say);
+/* layer of extra() - priority order: 90-layers.js */
+function cmdOspfHsrp(d, c, m, say, next) {
+  if (d.t != 'rt' || m.ask) return next(d, c, m, say);
   let r;
   const done = () => {
       save();
@@ -2260,24 +2260,24 @@ extra = function(d, c, m, say) {
     return true
   }
   if (/^sh\w*\s+ip\s+ro/i.test(c)) {
-    base4(d, c, m, say);
+    next(d, c, m, say);
     const o = d.ospf ? learned(d) : [];
     if (o.length) say(o.map(x => 'O ' + x.net + ' ' + x.mask + ' [110/' + x.cost + '] via ' + x.nh).join('\n'));
     return false
   }
   if (/^(help|\?)$/.test(c)) say('router ospf 1, network IP WILDCARD area 0, router-id, passive-interface g0/0, sh ip ospf neighbor,\nstandby 1 ip VIP, standby 1 priority N, standby 1 preempt, sh standby');
-  return base4(d, c, m, say)
-};
-const cfg4 = config;
-config = function(d) {
-  const o = [cfg4(d).replace(/\n?router ospf 1/, '')];
+  return next(d, c, m, say)
+}
+/* layer of config() - priority order: 90-layers.js */
+function cfgOspfHsrp(d, next) {
+  const o = [next(d).replace(/\n?router ospf 1/, '')];
   for (const p in d.hsrp || {}) {
     const h = d.hsrp[p];
     o.push('interface ' + pname(d, +p), ...[h.ip && ' standby ' + h.g + ' ip ' + h.ip, h.pri != null && ' standby ' + h.g + ' priority ' + h.pri, h.pre && ' standby ' + h.g + ' preempt'].filter(Boolean))
   }
   if (d.ospf) o.push('router ospf 1', ...(d.onets || []).map(n => ' network ' + n.ip + ' ' + [24, 16, 8, 0].map(s => n.w >>> s & 255).join('.') + ' area ' + n.area));
   return o.join('\n')
-};
+}
 /* step 5: IPv6 and OSPFv3 */
 WORDS.push('ipv6', 'unicast-routing', 'ospf', 'ntp', 'server', 'master', 'logging', 'clock');
 
@@ -2368,8 +2368,8 @@ const ping6 = (d, a) => ifs6(d).some(f => {
   const t = route6(d, a);
   return !!t && (t == d || !!route6(t, f.a))
 });
-const base5 = extra;
-extra = function(d, c, m, say) {
+/* layer of extra() - priority order: 90-layers.js */
+function cmdIpv6(d, c, m, say, next) {
   let r;
   const done = () => {
       save();
@@ -2377,7 +2377,7 @@ extra = function(d, c, m, say) {
       return true
     },
     cfg = m.m != '>' && m.m != '#';
-  if (m.ask) return base5(d, c, m, say);
+  if (m.ask) return next(d, c, m, say);
   if (r = c.match(/^ping\s+(?:ipv6\s+)?(\S*:\S*)$/i)) {
     const ok = ping6(d, r[1]);
     for (let i = 0; i < 4; i++) say(ok ? 'Reply from ' + r[1] : 'Request timed out.');
@@ -2396,7 +2396,7 @@ extra = function(d, c, m, say) {
     say('No router advertisement');
     return true
   }
-  if (d.t != 'rt') return base5(d, c, m, say);
+  if (d.t != 'rt') return next(d, c, m, say);
   if (/^ipv6\s+unicast-routing$/i.test(c) && cfg) {
     d.uni = true;
     return done()
@@ -2455,8 +2455,8 @@ extra = function(d, c, m, say) {
     say(nbr6(d).map(n => 'FULL  ' + n.a + '  ' + pname(d, n.p)).join('\n') || '(אין שכנים)');
     return true
   }
-  return base5(d, c, m, say)
-};
+  return next(d, c, m, say)
+}
 /* step 6: NTP and syslog */
 function logmsg(d, text) {
   const line = new Date().toLocaleTimeString('en-GB') + ' ' + d.name + ': ' + text;
@@ -2466,20 +2466,20 @@ function logmsg(d, text) {
   d.log = d.log.slice(-30)
 }
 const synced = d => d.ntpMaster || !!d.ntp && ping(d, d.ntp) && S.d.some(x => x.ntpMaster && ips(x).some(f => f.ip == d.ntp));
-const base6 = extra;
-extra = function(d, c, m, say) {
+/* layer of extra() - priority order: 90-layers.js */
+function cmdNtpSyslog(d, c, m, say, next) {
   let r;
   const cfg = m.m != '>' && m.m != '#',
     done = () => {
       save();
       return true
     };
-  if (m.ask) return base6(d, c, m, say);
+  if (m.ask) return next(d, c, m, say);
   if (d.t == 'sv' && /^(sh\w*\s+log\w*|syslog)$/i.test(c)) {
     say((d.log || []).join('\n') || '(ריק)');
     return true
   }
-  if (d.t != 'rt') return base6(d, c, m, say);
+  if (d.t != 'rt') return next(d, c, m, say);
   if (/^ntp\s+master/i.test(c) && cfg) {
     d.ntpMaster = true;
     return done()
@@ -2504,13 +2504,13 @@ extra = function(d, c, m, say) {
     say((d.log || []).join('\n') || '(ריק)');
     return true
   }
-  const out = base6(d, c, m, say);
+  const out = next(d, c, m, say);
   if (m.m == 'i' && /^(no\s+)?shut(down)?$/i.test(c)) logmsg(d, '%LINK: ' + pname(d, m.p) + ' changed state to ' + (/^no/i.test(c) ? 'up' : 'administratively down'));
   return out
-};
-const cfg5 = config;
-config = function(d) {
-  const o = [cfg5(d)];
+}
+/* layer of config() - priority order: 90-layers.js */
+function cfgNtpSyslog(d, next) {
+  const o = [next(d)];
   if (d.uni) o.push('ipv6 unicast-routing');
   for (const p in d.v6 || {}) {
     const f = d.v6[p];
@@ -2520,7 +2520,7 @@ config = function(d) {
   if (d.ntp) o.push('ntp server ' + d.ntp);
   if (d.logHost) o.push('logging host ' + d.logHost);
   return o.join('\n')
-};
+}
 /* usability round */
 document.head.insertAdjacentHTML('beforeend', '<style>svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px}</style>');
 /* IOS abbreviations */
@@ -2564,8 +2564,8 @@ function stats(d) {
   const n = p.ok + p.lost;
   if (n) out0(d, `\nPing statistics:\n    Packets: Sent = ${n}, Received = ${p.ok}, Lost = ${p.lost} (${Math.round(p.lost*100/n)}% loss)\n`)
 }
-const run0 = run;
-run = function(d, line) {
+/* layer of run() - priority order: 90-layers.js */
+function runAbbrevPingStats(d, line, next) {
   const m = modes[d.id] || (modes[d.id] = {
     m: '>',
     p: 0
@@ -2585,15 +2585,15 @@ run = function(d, line) {
     ok: 0,
     lost: 0
   };
-  run0(d, c);
+  next(d, c);
   if (back) m.m = back;
   if (isPing && !/\s-t\b/.test(c)) stats(d);
   prompt_()
-};
+}
 /* terminal bar: language, live prompt, fast forward */
 let lang = 'EN';
 
-function promptText(d) {
+function promptCore(d) {
   const m = modes[d.id] || {
     m: '>',
     p: 0
@@ -2847,14 +2847,14 @@ const isNoop = t => {
   const w = t.split(' ');
   return NOOP.some(p => p.length == w.length && p.every((x, i) => x == '*' || x == w[i]) || p.at(-1) == '*' && w.length >= p.length && p.slice(0, -1).every((x, i) => x == w[i]))
 };
-const run2 = run;
-run = function(d, line) {
+/* layer of run() - priority order: 90-layers.js */
+function runCiscoErrors(d, line, next) {
   const m = modes[d.id] || (modes[d.id] = {
       m: '>',
       p: 0
     }),
     c = line.trim();
-  if (d.t != 'rt' && d.t != 'sw' || m.ask || !c) return run2(d, line);
+  if (d.t != 'rt' && d.t != 'sw' || m.ask || !c) return next(d, line);
   const v = check(c.replace(/^do\s+/i, '')),
     say = s => out(d, s + '\n'),
     pr = promptText(d);
@@ -2886,8 +2886,8 @@ run = function(d, line) {
     prompt_();
     return
   }
-  return run2(d, v.t == 'write memory' ? 'write' : line)
-};
+  return next(d, v.t == 'write memory' ? 'write' : line)
+}
 /* DHCP exclusions and more show commands */
 CMDS.push(['ip', 'dhcp', 'excluded-address', '*'], ['show', 'ip', 'dhcp', 'binding'], ['show', 'ip', 'dhcp', 'pool'], ['show', 'mac', 'address-table'], ['show', 'interfaces'], ['show', 'interfaces', 'status'], ['show', 'interfaces', 'trunk'], ['show', 'interfaces', '*'], ['show', 'version'], ['show', 'ip', 'protocols'], ['show', 'cdp', 'neighbors'], ['show', 'history'], ['show', 'ip', 'ssh']);
 const mac = (x, p) => {
@@ -2895,9 +2895,9 @@ const mac = (x, p) => {
   return '00a0.c9' + h.slice(0, 2) + '.' + h.slice(2)
 };
 const status = (d, p) => !linked(d, p) ? 'notconnect' : d.t == 'sw' ? (d.sw?.[p]?.off ? (d.sw[p].err ? 'err-disabled' : 'disabled') : 'connected') : (d.down?.[p] ? 'administratively down' : 'up');
-const base7 = extra;
-extra = function(d, c, m, say) {
-  if (m.ask || d.t != 'rt' && d.t != 'sw') return base7(d, c, m, say);
+/* layer of extra() - priority order: 90-layers.js */
+function cmdShowCommands(d, c, m, say, next) {
+  if (m.ask || d.t != 'rt' && d.t != 'sw') return next(d, c, m, say);
   let r;
   const cfg = m.m != '>' && m.m != '#',
     all = Object.keys;
@@ -2914,7 +2914,7 @@ extra = function(d, c, m, say) {
     save();
     return true
   }
-  if (!/^sh/i.test(c)) return base7(d, c, m, say);
+  if (!/^sh/i.test(c)) return next(d, c, m, say);
   if (d.t == 'rt' && /^sh\w*\s+ip\s+dhcp\s+bind/i.test(c)) {
     say('IP address      Client        \n' + (d.binds || []).map(b => b.ip.padEnd(16) + b.name).join('\n'));
     return true
@@ -2969,14 +2969,14 @@ extra = function(d, c, m, say) {
     say(d.rsa && d.domain ? 'SSH Enabled - version 2.0' : 'SSH Disabled');
     return true
   }
-  return base7(d, c, m, say)
-};
-const cfg7 = config;
-config = function(d) {
-  const o = [cfg7(d)];
+  return next(d, c, m, say)
+}
+/* layer of config() - priority order: 90-layers.js */
+function cfgShowCommands(d, next) {
+  const o = [next(d)];
   (d.excl || []).forEach(x => o.push('ip dhcp excluded-address ' + x.a + (x.a == x.b ? '' : ' ' + x.b)));
   return o.join('\n')
-};
+}
 /* traceroute, switch management, port-channel, named ACL */
 CMDS.push(['traceroute', '*'], ['ip', 'default-gateway', '*'], ['ip', 'access-list', 'standard', '*'], ['ip', 'access-list', 'extended', '*'], ['remark', '*'], ['permit', '*'], ['deny', '*']);
 let TRON = null;
@@ -2998,8 +2998,8 @@ function trace(d, dst, say, win) {
   if (!t) say('  ' + (hops.length + 1) + '  *  *  *  Request timed out.');
   else if (win) say('\nTrace complete.')
 }
-const base8 = extra;
-extra = function(d, c, m, say) {
+/* layer of extra() - priority order: 90-layers.js */
+function cmdTracerouteNamedAcl(d, c, m, say, next) {
   let r;
   if (d.t == 'pc' || d.t == 'sv') {
     if (r = c.match(/^tracert\s+(\S+)$/i)) {
@@ -3022,9 +3022,9 @@ extra = function(d, c, m, say) {
       say('IP released');
       return true
     }
-    return base8(d, c, m, say)
+    return next(d, c, m, say)
   }
-  if (m.ask || d.t != 'rt' && d.t != 'sw') return base8(d, c, m, say);
+  if (m.ask || d.t != 'rt' && d.t != 'sw') return next(d, c, m, say);
   const cfg = m.m != '>' && m.m != '#';
   if (r = c.match(/^trace\w*\s+(\S+)$/i)) {
     if (num(r[1]) == null) say('% Unrecognized host or address');
@@ -3056,7 +3056,7 @@ extra = function(d, c, m, say) {
   if (d.t == 'rt') {
     d.an = d.an || {};
     if (r = c.match(/^ip\s+access-list\s+(standard|extended)\s+(\S+)$/i)) {
-      if (!cfg) return base8(d, c, m, say);
+      if (!cfg) return next(d, c, m, say);
       const ext = /^e/i.test(r[1]);
       if (!d.an[r[2]]) {
         let i = ext ? 100 : 1;
@@ -3084,8 +3084,8 @@ extra = function(d, c, m, say) {
       return extra(d, 'ip access-group ' + id + ' ' + r[2], m, say)
     }
   }
-  return base8(d, c, m, say)
-};
+  return next(d, c, m, say)
+}
 /* ping hints and lab check */
 const hasIp = (x, ip) => [...x.if, ...(x.sub || []), ...Object.values(x.svi || {})].some(f => f && f.ip == ip);
 
@@ -3104,14 +3104,14 @@ function hint(d, dst) {
   if (dd.t != 'rt' && !dd.gw && !ips(dd).some(f => same(f.ip, my[0].ip, f.mask))) return 'ליעד (' + dd.name + ') אין Default Gateway, ולכן התשובה לא חוזרת';
   return 'בדקו מסכות ו-VLAN, נתיבים בנתבים (show ip route), ו-ACL/NAT'
 }
-const run3 = run;
-run = function(d, line) {
-  run3(d, line);
+/* layer of run() - priority order: 90-layers.js */
+function runPingHints(d, line, next) {
+  next(d, line);
   const r = /^ping\s+(?:-t\s+)?(\S+?)(?:\s+-t)?$/i.exec(line.trim());
   if (!r || r[1].includes(':') || (modes[d.id] || {}).ask) return;
   const ip = resolve(d, r[1]) || r[1];
   if (num(ip) != null && !ping(d, ip)) out(d, 'רמז: ' + hint(d, ip) + '\n')
-};
+}
 
 function audit() {
   const o = [];
@@ -3412,14 +3412,14 @@ function qhelp(d, c) {
   if (cr && ends) o.add('<cr>');
   return o.size ? [...o].sort().map(x => '  ' + x).join('\n') : null
 }
-const run4 = run;
-run = function(d, line) {
+/* layer of run() - priority order: 90-layers.js */
+function runReviewRound(d, line, next) {
   const m = modes[d.id] || (modes[d.id] = {
       m: '>',
       p: 0
     }),
     c = line.trim();
-  if ((d.t != 'rt' && d.t != 'sw') || m.ask || !c) return run4(d, line);
+  if ((d.t != 'rt' && d.t != 'sw') || m.ask || !c) return next(d, line);
   const pr = promptText(d),
     say = s => out(d, s + '\n');
   if (/\?$/.test(c)) {
@@ -3472,12 +3472,12 @@ run = function(d, line) {
       return
     }
   }
-  run4(d, line);
+  next(d, line);
   if (m.m == '#' && /^(wr(ite)?(\s+me\w*)?|copy\s+run\w*\s+start\w*)$/i.test(c)) {
     d.startup = cfgSnap(d);
     save()
   }
-};
+}
 /* step 7: dynamic NAT pool, OSPF cost and default-information originate */
 function natg(x, a) {
   return !!x.statics?.some(s => s.global == a) || NAT.some(e => e.r == x.id && e.global == a)
@@ -3523,9 +3523,9 @@ function dynGlobal(d, l) {
   return null
 }
 CMDS.push(['ip', 'nat', 'pool', '*', '*', '*', 'netmask', '*'], ['ip', 'nat', 'inside', 'source', 'list', '*', 'pool', '*'], ['ip', 'nat', 'inside', 'source', 'list', '*', 'pool', '*', 'overload'], ['clear', 'ip', 'nat', 'translation', '*'], ['ip', 'ospf', 'cost', '*'], ['ip', 'ospf', 'priority', '*'], ['default-information', 'originate'], ['show', 'ip', 'nat', 'statistics']);
-const base9 = extra;
-extra = function(d, c, m, say) {
-  if (d.t != 'rt' || m.ask) return base9(d, c, m, say);
+/* layer of extra() - priority order: 90-layers.js */
+function cmdNatPoolOspfCost(d, c, m, say, next) {
+  if (d.t != 'rt' || m.ask) return next(d, c, m, say);
   let r;
   const cfg = m.m != '>' && m.m != '#',
     done = () => {
@@ -3583,11 +3583,11 @@ extra = function(d, c, m, say) {
     d.defOrig = true;
     return done()
   }
-  return base9(d, c, m, say)
-};
-const cfg9 = config;
-config = function(d) {
-  const o = [cfg9(d)];
+  return next(d, c, m, say)
+}
+/* layer of config() - priority order: 90-layers.js */
+function cfgNatPoolOspfCost(d, next) {
+  const o = [next(d)];
   for (const n in d.npools || {}) {
     const p = d.npools[n];
     o.push('ip nat pool ' + n + ' ' + p.s + ' ' + p.e + ' netmask ' + p.mask)
@@ -3597,7 +3597,7 @@ config = function(d) {
   let s = o.join('\n');
   if (d.defOrig) s = s.replace(/(router ospf 1(?:\n network [^\n]*)*)/, '$1\n default-information originate');
   return s
-};
+}
 /* settings: fonts */
 const FONTS = [
     ['ברירת מחדל', 'inherit'],
@@ -4544,8 +4544,8 @@ CMDS.push(...CM1);
   const i = NOOP.findIndex(q => q.join(' ') == x.join(' '));
   if (i >= 0) NOOP.splice(i, 1)
 });
-const baseT1 = extra;
-extra = function(d, c, m, say) {
+/* layer of extra() - priority order: 90-layers.js */
+function cmdVlan(d, c, m, say, next) {
   if (d.t == 'sw' && !m.ask) {
     const cfg = m.m != '>' && m.m != '#',
       done = () => {
@@ -4681,11 +4681,11 @@ extra = function(d, c, m, say) {
       return true
     }
   }
-  return baseT1(d, c, m, say)
-};
-const cfgT1 = config;
-config = function(d) {
-  let t = cfgT1(d);
+  return next(d, c, m, say)
+}
+/* layer of config() - priority order: 90-layers.js */
+function cfgVlan(d, next) {
+  let t = next(d);
   if (d.t == 'sw') {
     for (let q = 0; q < ports(d); q++) {
       const c = d.sw?.[q];
@@ -4705,7 +4705,7 @@ config = function(d) {
     t = t.replace(' encapsulation dot1q ' + x.v, ' encapsulation dot1q ' + x.v + ' native')
   });
   return t
-};
+}
 /* ===== ARP tables, Cisco-style router ping ===== */
 const portN = p => typeof p == 'string' ? 200 + (+p.slice(1)) : p,
   macOf = (x, p) => mac(x, portN(p));
@@ -4834,8 +4834,8 @@ function showArp(d) {
   return o.join('\n')
 }
 CMDS.push(['show', 'ip', 'arp'], ['show', 'arp'], ['clear', 'arp-cache'], ['clear', 'ip', 'arp'], ['ping', '*'], ['ping', 'ip', '*'], ['arp', '*']);
-const baseA = extra;
-extra = function(d, c, m, say) {
+/* layer of extra() - priority order: 90-layers.js */
+function cmdArp(d, c, m, say, next) {
   if ((d.t == 'rt' || d.l3) && !m.ask) {
     if (/^sh\w*\s+(ip\s+)?arp$/i.test(c)) {
       say(showArp(d));
@@ -4847,8 +4847,8 @@ extra = function(d, c, m, say) {
       return true
     }
   }
-  return baseA(d, c, m, say)
-};
+  return next(d, c, m, say)
+}
 let xpO = {};
 
 function ciscoPing(d, c, r) {
@@ -4893,8 +4893,8 @@ function ciscoPing(d, c, r) {
   say('Success rate is ' + pct + ' percent (' + okc + '/' + n + ')' + (okc ? ', round-trip min/avg/max = ' + (1 + h) + '/' + (2 + h) + '/' + (4 + h) + ' ms' : ''));
   prompt_()
 }
-const runAR = run;
-run = function(d, line) {
+/* layer of run() - priority order: 90-layers.js */
+function runArp(d, line, next) {
   const m = modes[d.id] || (modes[d.id] = {
       m: '>',
       p: 0
@@ -4907,7 +4907,7 @@ run = function(d, line) {
         first: true
       };
       try {
-        return runAR(d, line)
+        return next(d, line)
       } finally {
         pingMode = null
       }
@@ -4933,10 +4933,10 @@ run = function(d, line) {
       return
     }
   }
-  return runAR(d, line)
-};
+  return next(d, line)
+}
 /* ===== mode-aware ? help ===== */
-function helpModes(j) {
+function helpModesCore(j) {
   const ALL = ['>', '#', 'c', 'i', 'r', 'd', 'l', 'a', 'v'],
     CFG = ['c', 'i', 'r', 'd', 'l', 'a', 'v'],
     EX = ['>', '#'];
@@ -4967,7 +4967,7 @@ function helpModes(j) {
   return ['c']
 }
 
-function helpOK(j, d) {
+function helpOKCore(j, d) {
   const sw = d.t == 'sw' && !d.l3,
     swOnly = /^(switchport|spanning-tree|vlan|vtp|channel-group|mls|name|ip default-gateway|show (vlan|mac|spanning|etherchannel|port-sec|interfaces (status|trunk))|no (switchport|vlan)|interface vlan)/,
     rtOnly = /^(encapsulation|router |ip ospf|ip nat|ip dhcp pool|ip dhcp excluded|ipv6 |standby|network|router-id|passive-interface|default-information|ip route|ip routing|ip helper-address|clock rate|show ip (ospf|route|protocols|nat|arp)|show ipv6|show standby|show arp|show startup|clear ip|clear arp|no ip routing)/;
@@ -5220,8 +5220,8 @@ CMDS.push(...CM2);
   const i = NOOP.findIndex(q => q.join(' ') == x.join(' '));
   if (i >= 0) NOOP.splice(i, 1)
 });
-const baseS = extra;
-extra = function(d, c, m, say) {
+/* layer of extra() - priority order: 90-layers.js */
+function cmdPvst(d, c, m, say, next) {
   if (d.t == 'sw' && !m.ask) {
     const cfg = m.m != '>' && m.m != '#',
       done = () => {
@@ -5346,11 +5346,11 @@ extra = function(d, c, m, say) {
       return true
     }
   }
-  return baseS(d, c, m, say)
-};
-const cfgS = config;
-config = function(d) {
-  let t = cfgS(d);
+  return next(d, c, m, say)
+}
+/* layer of config() - priority order: 90-layers.js */
+function cfgPvst(d, next) {
+  let t = next(d);
   if (d.t != 'sw') return t;
   const L = t.split('\n'),
     g = [];
@@ -5372,7 +5372,7 @@ config = function(d) {
   }
   if (g.length) L.splice(1, 0, ...g);
   return L.join('\n')
-};
+}
 const drawSG = draw;
 draw = function() {
   stpGuardScan();
@@ -5615,8 +5615,8 @@ function showOspfIf(d, only) {
 CMDS.push(['show', 'ip', 'ospf', 'interface'], ['show', 'ip', 'ospf', 'interface', '*'], ['show', 'ip', 'ospf', 'interface', 'brief'], ['clear', 'ip', 'ospf', 'process'], ['clear', 'ip', 'ospf', '*'], ['auto-cost', 'reference-bandwidth', '*'], ['no', 'auto-cost', 'reference-bandwidth'], ['ip', 'ospf', 'hello-interval', '*'], ['ip', 'ospf', 'dead-interval', '*'], ['ip', 'ospf', 'network', '*'], ['ip', 'ospf', 'priority', '*'], ['bandwidth', '*'], ['no', 'bandwidth'], ['no', 'ip', 'ospf', '*']);
 for (let i = NOOP.length - 1; i >= 0; i--)
   if (/^(bandwidth|ip ospf priority)/.test(NOOP[i].join(' '))) NOOP.splice(i, 1);
-const baseO = extra;
-extra = function(d, c, m, say) {
+/* layer of extra() - priority order: 90-layers.js */
+function cmdOspfDr(d, c, m, say, next) {
   if (d.t == 'rt' && !m.ask) {
     const cfg = m.m != '>' && m.m != '#',
       done = () => {
@@ -5722,11 +5722,11 @@ extra = function(d, c, m, say) {
       if (/^no\s+ip\s+ospf\s+cost/i.test(c)) return del('ocost')
     }
   }
-  return baseO(d, c, m, say)
-};
-const cfgO = config;
-config = function(d) {
-  let t = cfgO(d);
+  return next(d, c, m, say)
+}
+/* layer of config() - priority order: 90-layers.js */
+function cfgOspfDr(d, next) {
+  let t = next(d);
   if (d.t == 'rt') {
     const L = t.split('\n'),
       add = [];
@@ -5739,7 +5739,7 @@ config = function(d) {
     t = L.concat(add).join('\n')
   }
   return mergeIfaces(t)
-};
+}
 
 function mergeIfaces(t) {
   const L = t.split('\n'),
@@ -5882,8 +5882,8 @@ function statusRows(d) {
 CMDS.push(['no', 'ip', 'nat', 'inside', 'source', 'static', '*', '*'], ['no', 'ip', 'nat', 'inside', 'source', 'list', '*', 'interface', '*', 'overload'], ['no', 'ip', 'nat', 'inside', 'source', 'list', '*', 'pool', '*'], ['no', 'ip', 'nat', 'inside', 'source', 'list', '*', 'pool', '*', 'overload'], ['description', '*'], ['no', 'description'], ['duplex', '*'], ['no', 'duplex'], ['speed', '*'], ['no', 'speed'], ['show', 'interfaces', 'description'], ['show', 'interfaces', 'status'], ['show', 'ip', 'nat', 'statistics']);
 for (let i = NOOP.length - 1; i >= 0; i--)
   if (/^(description|duplex|speed)\b/.test(NOOP[i].join(' '))) NOOP.splice(i, 1);
-const baseX = extra;
-extra = function(d, c, m, say) {
+/* layer of extra() - priority order: 90-layers.js */
+function cmdNatTableExtPing(d, c, m, say, next) {
   if ((d.t == 'rt' || d.t == 'sw') && !m.ask) {
     let r;
     if (/^sh\w*\s+ip\s+nat\s+tr\w*$/i.test(c) && d.t == 'rt') {
@@ -5978,11 +5978,11 @@ extra = function(d, c, m, say) {
       }
     }
   }
-  return baseX(d, c, m, say)
-};
-const cfgX = config;
-config = function(d) {
-  let t = cfgX(d);
+  return next(d, c, m, say)
+}
+/* layer of config() - priority order: 90-layers.js */
+function cfgNatTableExtPing(d, next) {
+  let t = next(d);
   if (d.t != 'rt' && d.t != 'sw') return t;
   const L = t.split('\n'),
     out = [];
@@ -6020,14 +6020,14 @@ config = function(d) {
     out.splice(at, 0, ...miss)
   }
   return out.join('\n')
-};
+}
 /* extended ping */
-const promptX = promptText;
-promptText = function(d) {
+/* layer of promptText() - priority order: 90-layers.js */
+function promptNatTableExtPing(d, next) {
   const m = modes[d.id];
   if (m && m.xp) return m.xp.q;
-  return promptX(d)
-};
+  return next(d)
+}
 const XP = [{
     k: 'proto',
     q: 'Protocol [ip]: ',
@@ -6116,8 +6116,8 @@ function xpFinish(d, m) {
     xpO = {}
   }
 }
-const runXP = run;
-run = function(d, line) {
+/* layer of run() - priority order: 90-layers.js */
+function runNatTableExtPing(d, line, next) {
   const m = modes[d.id] || (modes[d.id] = {
       m: '>',
       p: 0
@@ -6175,8 +6175,8 @@ run = function(d, line) {
     prompt_();
     return
   }
-  return runXP(d, line)
-};
+  return next(d, line)
+}
 /* ===== output filters, extra show commands, CDP/LLDP, DHCP snooping, DAI, VTP ===== */
 let capId = null,
   capBuf = [];
@@ -6231,8 +6231,8 @@ function pipeFilter(lines, kind, pat) {
   return blocks.filter(b => b.some(l => re.test(l))).flat()
 }
 const portUp = (d, p) => d.t == 'sw' ? !d.sw?.[p]?.off : !d.down?.[p];
-const runPF = run;
-run = function(d, line) {
+/* layer of run() - priority order: 90-layers.js */
+function runFiltersCdpSnooping(d, line, next) {
   const m0 = modes[d.id],
     c = line.trim();
   if ((d.t == 'rt' || d.t == 'sw') && !(m0 && (m0.ask || m0.xp)) && c && !/\?$/.test(c)) {
@@ -6272,8 +6272,8 @@ run = function(d, line) {
       return
     }
   }
-  return runPF(d, line)
-};
+  return next(d, line)
+}
 /* CDP / LLDP */
 const cdpP = (d, p) => shP(d, p).replace(/^Gi/, 'Gig ').replace(/^Fa/, 'Fas '),
   plat = d => d.t == 'rt' ? 'CISCO' + (d.model || 2911) : 'WS-C' + (d.model || 2960);
@@ -6538,8 +6538,8 @@ function showVtp(d) {
 CMDS.push(['show', 'cdp', 'neighbors', 'detail'], ['show', 'cdp'], ['show', 'lldp', 'neighbors'], ['show', 'lldp', 'neighbors', 'detail'], ['show', 'lldp'], ['lldp', 'run'], ['no', 'lldp', 'run'], ['cdp', 'run'], ['no', 'cdp', 'run'], ['cdp', 'enable'], ['no', 'cdp', 'enable'], ['lldp', 'transmit'], ['lldp', 'receive'], ['show', 'mac', 'address-table', '*'], ['show', 'mac-address-table'], ['mac', 'address-table', 'static', '*', 'vlan', '*', 'interface', '*'], ['no', 'mac', 'address-table', 'static', '*', 'vlan', '*', 'interface', '*'], ['show', 'spanning-tree', 'root'], ['show', 'spanning-tree', 'interface', '*'], ['show', 'spanning-tree', 'blockedports'], ['show', 'interfaces', 'status', 'err-disabled'], ['show', 'vtp', 'status'], ['show', 'ip', 'default-gateway'], ['show', 'ip', 'dhcp', 'snooping'], ['show', 'ip', 'dhcp', 'snooping', 'binding'], ['show', 'ip', 'arp', 'inspection'], ['show', 'ip', 'arp', 'inspection', 'interfaces'], ['show', 'ip', 'arp', 'inspection', 'vlan', '*'], ['ip', 'dhcp', 'snooping'], ['no', 'ip', 'dhcp', 'snooping'], ['ip', 'dhcp', 'snooping', 'vlan', '*'], ['no', 'ip', 'dhcp', 'snooping', 'vlan', '*'], ['ip', 'dhcp', 'snooping', 'trust'], ['no', 'ip', 'dhcp', 'snooping', 'trust'], ['ip', 'dhcp', 'snooping', 'limit', 'rate', '*'], ['ip', 'dhcp', 'snooping', 'verify', 'mac-address'], ['ip', 'arp', 'inspection', 'vlan', '*'], ['no', 'ip', 'arp', 'inspection', 'vlan', '*'], ['ip', 'arp', 'inspection', 'trust'], ['no', 'ip', 'arp', 'inspection', 'trust'], ['ip', 'arp', 'inspection', 'validate', '*'], ['ip', 'arp', 'inspection', 'limit', 'rate', '*'], ['vtp', 'mode', '*'], ['vtp', 'domain', '*'], ['vtp', 'version', '*'], ['vtp', 'password', '*'], ['vtp', 'pruning'], ['show', 'users'], ['show', 'ip', 'access-lists'], ['show', 'ip', 'access-lists', '*'], ['show', 'ip', 'route', 'ospf'], ['show', 'ip', 'route', 'static'], ['show', 'ip', 'route', 'connected'], ['show', 'running-config', 'interface', '*']);
 for (let i = NOOP.length - 1; i >= 0; i--)
   if (/^(lldp run|no lldp run|vtp |cdp run|no cdp run)/.test(NOOP[i].join(' '))) NOOP.splice(i, 1);
-const baseN = extra;
-extra = function(d, c, m, say) {
+/* layer of extra() - priority order: 90-layers.js */
+function cmdFiltersCdpSnooping(d, c, m, say, next) {
   if ((d.t == 'rt' || d.t == 'sw') && !m.ask) {
     let r;
     const cfg = m.m == 'c',
@@ -6765,11 +6765,11 @@ extra = function(d, c, m, say) {
       return true
     }
   }
-  return baseN(d, c, m, say)
-};
-const cfgN = config;
-config = function(d) {
-  let t = cfgN(d);
+  return next(d, c, m, say)
+}
+/* layer of config() - priority order: 90-layers.js */
+function cfgFiltersCdpSnooping(d, next) {
+  let t = next(d);
   if (d.t != 'rt' && d.t != 'sw') return t;
   const L = t.split('\n'),
     g = [];
@@ -6819,19 +6819,19 @@ config = function(d) {
     out.splice(at, 0, ...miss)
   }
   return out.join('\n')
-};
-const hmN = helpModes;
-helpModes = function(j) {
+}
+/* layer of helpModes() - priority order: 90-layers.js */
+function helpModesFiltersCdpSnooping(j, next) {
   const t = j.replace(/^no /, '');
   if (/^(ip dhcp snooping (trust|limit)|ip arp inspection (trust|limit)|cdp enable|lldp (transmit|receive))/.test(t)) return ['i'];
-  return hmN(j)
-};
-const hokN = helpOK;
-helpOK = function(j, d) {
+  return next(j)
+}
+/* layer of helpOK() - priority order: 90-layers.js */
+function helpOKFiltersCdpSnooping(j, d, next) {
   if (/^(no )?(ip dhcp snooping|ip arp inspection|mac address-table|show (ip dhcp snooping|ip arp inspection|mac|vtp|interfaces status err|spanning-tree (root|interface|blockedports)))/.test(j)) return d.t == 'sw';
   if (/^show ip (route (ospf|static|connected)|nat)/.test(j)) return d.t == 'rt';
-  return hokN(j, d)
-};
+  return next(j, d)
+}
 /* ===== remote sessions (telnet/ssh), errdisable recovery ===== */
 const mgmtIps = x => ips(x).map(f => f.ip).concat(Object.values(x.svi || {}).map(v => v && v.ip).filter(Boolean));
 const findTarget = ip => S.d.find(x => (x.t == 'rt' || x.t == 'sw') && mgmtIps(x).includes(ip));
@@ -6848,8 +6848,8 @@ const reachTcp = (d, ip, port) => {
   }
   return false
 };
-const promptRS = promptText;
-promptText = function(d) {
+/* layer of promptText() - priority order: 90-layers.js */
+function promptRemoteSessions(d, next) {
   const m = modes[d.id];
   if (m && m.rs) return m.rs.step == 'user' ? 'Username:' : 'Password:';
   if (m && m.rem) {
@@ -6857,13 +6857,13 @@ promptText = function(d) {
       sv = modes[t.id];
     modes[t.id] = m.rem.mode;
     try {
-      return promptRS(t)
+      return next(t)
     } finally {
       modes[t.id] = sv
     }
   }
-  return promptRS(d)
-};
+  return next(d)
+}
 
 function remStart(d, m, t, kind, ip) {
   m.rem = {
@@ -6879,8 +6879,8 @@ function remStart(d, m, t, kind, ip) {
   out(d, (kind == 'telnet' ? '' : '') + '\n');
   prompt_()
 }
-const runRS = run;
-run = function(d, line) {
+/* layer of run() - priority order: 90-layers.js */
+function runRemoteSessions(d, line, next) {
   const m = modes[d.id] || (modes[d.id] = {
       m: '>',
       p: 0
@@ -6956,7 +6956,7 @@ run = function(d, line) {
     const t = dev(m.rem.t);
     if (!t) {
       delete m.rem;
-      return runRS(d, line)
+      return next(d, line)
     }
     const rm = m.rem.mode;
     if (/^(exit|logout|quit)$/i.test(c) && (rm.m == '>' || rm.m == '#') && !rm.ask) {
@@ -7049,8 +7049,8 @@ run = function(d, line) {
       return
     }
   }
-  return runRS(d, line)
-};
+  return next(d, line)
+}
 CMDS.push(['telnet', '*'], ['ssh', '-l', '*', '*'], ['ssh', '*'], ['errdisable', 'recovery', 'cause', '*'], ['no', 'errdisable', 'recovery', 'cause', '*'], ['errdisable', 'recovery', 'interval', '*'], ['show', 'errdisable', 'recovery'], ['show', 'errdisable', 'detection']);
 /* errdisable recovery */
 const ERRC = ['arp-inspection', 'bpduguard', 'channel-misconfig (STP)', 'dhcp-rate-limit', 'dtp-flap', 'gbic-invalid', 'inline-power', 'l2ptguard', 'link-flap', 'mac-limit', 'link-monitor-failure', 'loopback', 'oam-remote-failure', 'pagp-flap', 'port-mode-failure', 'pppoe-ia-rate-limit', 'psecure-violation', 'security-violation', 'sfp-config-mismatch', 'storm-control', 'udld', 'unicast-flood', 'vmps'];
@@ -7093,8 +7093,8 @@ setInterval(() => {
     }
   } catch (e) {}
 }, 1000);
-const baseE = extra;
-extra = function(d, c, m, say) {
+/* layer of extra() - priority order: 90-layers.js */
+function cmdRemoteSessions(d, c, m, say, next) {
   if (d.t == 'sw' && !m.ask) {
     let r;
     if (/^sh\w*\s+errdisable\s+rec\w*$/i.test(c)) {
@@ -7138,11 +7138,11 @@ extra = function(d, c, m, say) {
       return true
     }
   }
-  return baseE(d, c, m, say)
-};
-const cfgE = config;
-config = function(d) {
-  let t = cfgE(d);
+  return next(d, c, m, say)
+}
+/* layer of config() - priority order: 90-layers.js */
+function cfgRemoteSessions(d, next) {
+  let t = next(d);
   if (d.t != 'sw' || !d.errrec) return t;
   const g = [];
   if (d.errrec.all) g.push('errdisable recovery cause all');
@@ -7154,17 +7154,17 @@ config = function(d) {
   if (i < 0) L.push(...g);
   else L.splice(i, 0, ...g);
   return L.join('\n')
-};
-const hmE = helpModes;
-helpModes = function(j) {
+}
+/* layer of helpModes() - priority order: 90-layers.js */
+function helpModesRemoteSessions(j, next) {
   if (/^(no )?errdisable/.test(j)) return ['c'];
-  return hmE(j)
-};
-const hokE = helpOK;
-helpOK = function(j, d) {
+  return next(j)
+}
+/* layer of helpOK() - priority order: 90-layers.js */
+function helpOKRemoteSessions(j, d, next) {
   if (/errdisable/.test(j)) return d.t == 'sw';
-  return hokE(j, d)
-};
+  return next(j, d)
+}
 /* ===== routing: unified RIB, static options, RIP, EIGRP, OSPF extras ===== */
 const netOf = (ip, mask) => [24, 16, 8, 0].map(sh => (num(ip) & num(mask)) >>> sh & 255).join('.');
 const maskBits = m => {
@@ -7680,9 +7680,9 @@ const parseStatic = (d, txt) => {
   }
 };
 CMDS.push(['ip', 'route', '*', '*', '*', '*'], ['ip', 'route', '*', '*', '*', '*', '*'], ['ip', 'route', '*', '*', '*', '*', '*', '*'], ['ip', 'route', '*', '*', '*', '*', '*', '*', '*'], ['no', 'ip', 'route', '*', '*'], ['no', 'ip', 'route', '*', '*', '*'], ['no', 'ip', 'route', '*', '*', '*', '*'], ['ip', 'default-network', '*'], ['router', 'rip'], ['router', 'eigrp', '*'], ['no', 'router', 'rip'], ['no', 'router', 'eigrp', '*'], ['version', '*'], ['auto-summary'], ['no', 'auto-summary'], ['redistribute', '*'], ['redistribute', '*', '*'], ['redistribute', '*', 'subnets'], ['redistribute', '*', '*', 'subnets'], ['maximum-paths', '*'], ['distance', '*'], ['variance', '*'], ['eigrp', 'router-id', '*'], ['summary-address', '*', '*'], ['area', '*', 'range', '*', '*'], ['area', '*', 'stub'], ['area', '*', 'stub', 'no-summary'], ['log-adjacency-changes'], ['log-adjacency-changes', 'detail'], ['default-information', 'originate', 'always'], ['ip', 'ospf', '*', 'area', '*'], ['show', 'ip', 'route', '*'], ['show', 'ip', 'route', '*', '*'], ['show', 'ip', 'route', 'summary'], ['show', 'ip', 'route', 'rip'], ['show', 'ip', 'route', 'eigrp'], ['show', 'ip', 'route', 'local'], ['show', 'ip', 'protocols'], ['show', 'ip', 'rip', 'database'], ['show', 'ip', 'eigrp', 'neighbors'], ['show', 'ip', 'eigrp', 'topology'], ['show', 'ip', 'ospf'], ['show', 'ip', 'ospf', 'database'], ['timers', 'basic', '*', '*', '*', '*'], ['neighbor', '*'], ['network', '*'], ['passive-interface', '*']);
-const baseR = extra;
-extra = function(d, c, m, say) {
-  if (!(d.t == 'rt' || d.l3) || m.ask) return baseR(d, c, m, say);
+/* layer of extra() - priority order: 90-layers.js */
+function cmdRoutingRib(d, c, m, say, next) {
+  if (!(d.t == 'rt' || d.l3) || m.ask) return next(d, c, m, say);
   let r;
   const cfg = m.m == 'c',
     ok = () => {
@@ -7793,7 +7793,7 @@ extra = function(d, c, m, say) {
     return ok()
   }
   if (cfg && /^router\s+ospf\s+\d+$/i.test(c)) {
-    const x = baseR(d, c, m, say);
+    const x = next(d, c, m, say);
     m.proto = 'ospf';
     return x
   }
@@ -7891,7 +7891,7 @@ extra = function(d, c, m, say) {
       return ok()
     }
     if (/^(maximum-paths\s+\d+|timers\s+basic.*|log-adjacency-changes.*|neighbor\s+\S+|metric\s+.*|eigrp\s+(stub|log).*)$/i.test(c)) return true;
-    if (/^(exit|end)$/i.test(c)) return baseR(d, c, m, say);
+    if (/^(exit|end)$/i.test(c)) return next(d, c, m, say);
     say('% Invalid input detected at \'^\' marker.');
     return true
   }
@@ -7913,7 +7913,7 @@ extra = function(d, c, m, say) {
     if (/^default-information\s+originate$/i.test(c)) {
       snap();
       d.defAlways = false;
-      return baseR(d, c, m, say)
+      return next(d, c, m, say)
     }
     if ((r = c.match(/^distance\s+(\d+)$/i))) {
       snap();
@@ -7945,11 +7945,11 @@ extra = function(d, c, m, say) {
     if (d.oifa)(m.range || [m.p]).forEach(p => delete d.oifa[p]);
     return ok()
   }
-  return baseR(d, c, m, say)
-};
-const cfgR = config;
-config = function(d) {
-  let t = cfgR(d);
+  return next(d, c, m, say)
+}
+/* layer of config() - priority order: 90-layers.js */
+function cfgRoutingRib(d, next) {
+  let t = next(d);
   if (d.t != 'rt' && !d.l3) return t;
   let L = t.split('\n');
   /* regenerate static routes */
@@ -8016,20 +8016,20 @@ config = function(d) {
     if (per.length) ins(per, L.findIndex(l => /^(router|ip route)/.test(l)))
   }
   return L.join('\n')
-};
-const hmR = helpModes;
-helpModes = function(j) {
+}
+/* layer of helpModes() - priority order: 90-layers.js */
+function helpModesRoutingRib(j, next) {
   const t = j.replace(/^no /, '');
   if (/^(version|auto-summary|redistribute|maximum-paths|distance|variance|eigrp router-id|summary-address|area|log-adjacency-changes|timers basic|neighbor)/.test(t)) return ['r'];
   if (/^ip ospf \* area/.test(t)) return ['i'];
   if (/^router (rip|eigrp)/.test(t)) return ['c'];
-  return hmR(j)
-};
-const hokR = helpOK;
-helpOK = function(j, d) {
+  return next(j)
+}
+/* layer of helpOK() - priority order: 90-layers.js */
+function helpOKRoutingRib(j, d, next) {
   if (/^(no )?(router (rip|eigrp)|version|auto-summary|redistribute|variance|eigrp|distance|summary-address|area|maximum-paths|log-adjacency|timers basic|neighbor)/.test(j) || /^show ip (rip|eigrp)/.test(j)) return d.t == 'rt';
-  return hokR(j, d)
-};
+  return next(j, d)
+}
 /* ===== name resolution: lab device names, ip host table ===== */
 const resolveNm = resolve;
 resolve = function(d, n) {
@@ -8047,8 +8047,8 @@ resolve = function(d, n) {
   }
 };
 CMDS.push(['ip', 'host', '*', '*'], ['no', 'ip', 'host', '*'], ['show', 'hosts']);
-const baseH = extra;
-extra = function(d, c, m, say) {
+/* layer of extra() - priority order: 90-layers.js */
+function cmdNameResolution(d, c, m, say, next) {
   if ((d.t == 'rt' || d.t == 'sw') && !m.ask) {
     let r;
     if (m.m == 'c' && (r = c.match(/^ip\s+host\s+(\S+)\s+(\S+)$/i))) {
@@ -8074,11 +8074,11 @@ extra = function(d, c, m, say) {
       return true
     }
   }
-  return baseH(d, c, m, say)
-};
-const cfgH = config;
-config = function(d) {
-  let t = cfgH(d);
+  return next(d, c, m, say)
+}
+/* layer of config() - priority order: 90-layers.js */
+function cfgNameResolution(d, next) {
+  let t = next(d);
   if ((d.t != 'rt' && d.t != 'sw') || !d.hosts || !Object.keys(d.hosts).length) return t;
   const L = t.split('\n'),
     i = L.findIndex(l => /^interface /.test(l)),
@@ -8086,12 +8086,98 @@ config = function(d) {
   if (i < 0) L.push(...g);
   else L.splice(i, 0, ...g);
   return L.join('\n')
-};
-const hmH = helpModes;
-helpModes = function(j) {
+}
+/* layer of helpModes() - priority order: 90-layers.js */
+function helpModesNameResolution(j, next) {
   if (/^(no )?ip host/.test(j)) return ['c'];
-  return hmH(j)
-};
+  return next(j)
+}
+/* ===== CLI layers =====
+ * Each CLI function is built from a core function plus a list of layers.
+ * A layer is function(...args, next): it handles what it knows and passes
+ * everything else on with next(...args).
+ *
+ * THE ORDER OF EACH LIST IS THE PRIORITY: the first layer in a list sees
+ * the input first. A new layer usually goes at the top of its list.
+ * (The order matches the order in which the features were originally added.)
+ */
+function layers(core, outerFirst) {
+  return outerFirst.reduceRight((inner, layer) => (...a) => layer(...a, inner), core);
+}
+
+/* extra: commands that change state or print output, by topic */
+var extra = layers(cmdCore, [
+  cmdNameResolution,
+  cmdRoutingRib,
+  cmdRemoteSessions,
+  cmdFiltersCdpSnooping,
+  cmdNatTableExtPing,
+  cmdOspfDr,
+  cmdPvst,
+  cmdArp,
+  cmdVlan,
+  cmdNatPoolOspfCost,
+  cmdTracerouteNamedAcl,
+  cmdShowCommands,
+  cmdNtpSyslog,
+  cmdIpv6,
+  cmdOspfHsrp,
+  cmdL3StpEtherchannel,
+  cmdAclNat,
+  cmdSecurity,
+  cmdIosBasics,
+]);
+
+/* config: running-config lines */
+var config = layers(cfgCore, [
+  cfgNameResolution,
+  cfgRoutingRib,
+  cfgRemoteSessions,
+  cfgFiltersCdpSnooping,
+  cfgNatTableExtPing,
+  cfgOspfDr,
+  cfgPvst,
+  cfgVlan,
+  cfgNatPoolOspfCost,
+  cfgShowCommands,
+  cfgNtpSyslog,
+  cfgOspfHsrp,
+  cfgAclNat,
+  cfgSecurity,
+]);
+
+/* run: whole-line processing: filters, sessions, validation, ping */
+var run = layers(runCore, [
+  runRemoteSessions,
+  runFiltersCdpSnooping,
+  runNatTableExtPing,
+  runArp,
+  runReviewRound,
+  runPingHints,
+  runCiscoErrors,
+  runAbbrevPingStats,
+]);
+
+/* helpModes: which CLI mode a command belongs to (for ?) */
+var helpModes = layers(helpModesCore, [
+  helpModesNameResolution,
+  helpModesRoutingRib,
+  helpModesRemoteSessions,
+  helpModesFiltersCdpSnooping,
+]);
+
+/* helpOK: which device type supports a command (for ?) */
+var helpOK = layers(helpOKCore, [
+  helpOKRoutingRib,
+  helpOKRemoteSessions,
+  helpOKFiltersCdpSnooping,
+]);
+
+/* promptText: the CLI prompt */
+var promptText = layers(promptCore, [
+  promptRemoteSessions,
+  promptNatTableExtPing,
+]);
 try {
   new ResizeObserver(() => {
     const g = $('#settings');

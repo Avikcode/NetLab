@@ -1,4 +1,4 @@
-function extra(d, c, m, say) {
+function cmdCore(d, c, m, say) {
   let r;
   const done = () => {
     save();

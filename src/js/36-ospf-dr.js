@@ -199,8 +199,8 @@ function showOspfIf(d, only) {
 CMDS.push(['show', 'ip', 'ospf', 'interface'], ['show', 'ip', 'ospf', 'interface', '*'], ['show', 'ip', 'ospf', 'interface', 'brief'], ['clear', 'ip', 'ospf', 'process'], ['clear', 'ip', 'ospf', '*'], ['auto-cost', 'reference-bandwidth', '*'], ['no', 'auto-cost', 'reference-bandwidth'], ['ip', 'ospf', 'hello-interval', '*'], ['ip', 'ospf', 'dead-interval', '*'], ['ip', 'ospf', 'network', '*'], ['ip', 'ospf', 'priority', '*'], ['bandwidth', '*'], ['no', 'bandwidth'], ['no', 'ip', 'ospf', '*']);
 for (let i = NOOP.length - 1; i >= 0; i--)
   if (/^(bandwidth|ip ospf priority)/.test(NOOP[i].join(' '))) NOOP.splice(i, 1);
-const baseO = extra;
-extra = function(d, c, m, say) {
+/* layer of extra() - priority order: 90-layers.js */
+function cmdOspfDr(d, c, m, say, next) {
   if (d.t == 'rt' && !m.ask) {
     const cfg = m.m != '>' && m.m != '#',
       done = () => {
@@ -306,11 +306,11 @@ extra = function(d, c, m, say) {
       if (/^no\s+ip\s+ospf\s+cost/i.test(c)) return del('ocost')
     }
   }
-  return baseO(d, c, m, say)
-};
-const cfgO = config;
-config = function(d) {
-  let t = cfgO(d);
+  return next(d, c, m, say)
+}
+/* layer of config() - priority order: 90-layers.js */
+function cfgOspfDr(d, next) {
+  let t = next(d);
   if (d.t == 'rt') {
     const L = t.split('\n'),
       add = [];
@@ -323,7 +323,7 @@ config = function(d) {
     t = L.concat(add).join('\n')
   }
   return mergeIfaces(t)
-};
+}
 
 function mergeIfaces(t) {
   const L = t.split('\n'),

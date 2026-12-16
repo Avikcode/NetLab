@@ -88,8 +88,8 @@ const ping6 = (d, a) => ifs6(d).some(f => {
   const t = route6(d, a);
   return !!t && (t == d || !!route6(t, f.a))
 });
-const base5 = extra;
-extra = function(d, c, m, say) {
+/* layer of extra() - priority order: 90-layers.js */
+function cmdIpv6(d, c, m, say, next) {
   let r;
   const done = () => {
       save();
@@ -97,7 +97,7 @@ extra = function(d, c, m, say) {
       return true
     },
     cfg = m.m != '>' && m.m != '#';
-  if (m.ask) return base5(d, c, m, say);
+  if (m.ask) return next(d, c, m, say);
   if (r = c.match(/^ping\s+(?:ipv6\s+)?(\S*:\S*)$/i)) {
     const ok = ping6(d, r[1]);
     for (let i = 0; i < 4; i++) say(ok ? 'Reply from ' + r[1] : 'Request timed out.');
@@ -116,7 +116,7 @@ extra = function(d, c, m, say) {
     say('No router advertisement');
     return true
   }
-  if (d.t != 'rt') return base5(d, c, m, say);
+  if (d.t != 'rt') return next(d, c, m, say);
   if (/^ipv6\s+unicast-routing$/i.test(c) && cfg) {
     d.uni = true;
     return done()
@@ -175,5 +175,5 @@ extra = function(d, c, m, say) {
     say(nbr6(d).map(n => 'FULL  ' + n.a + '  ' + pname(d, n.p)).join('\n') || '(אין שכנים)');
     return true
   }
-  return base5(d, c, m, say)
-};
+  return next(d, c, m, say)
+}

@@ -1,7 +1,7 @@
 /* terminal bar: language, live prompt, fast forward */
 let lang = 'EN';
 
-function promptText(d) {
+function promptCore(d) {
   const m = modes[d.id] || {
     m: '>',
     p: 0

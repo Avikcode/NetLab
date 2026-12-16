@@ -61,14 +61,14 @@ ping = function(d, dst, proto = 'icmp', port) {
   })
 };
 WORDS.push('nat', 'inside', 'outside', 'source', 'static', 'list', 'overload', 'translations', 'icmp', 'tcp', 'udp', 'host', 'any');
-const cfg2 = config;
-config = function(d) {
-  const o = [cfg2(d)];
+/* layer of config() - priority order: 90-layers.js */
+function cfgAclNat(d, next) {
+  const o = [next(d)];
   for (const p in d.nat || {}) o.push('interface ' + pname(d, +p), ' ip nat ' + d.nat[p]);
   (d.statics || []).forEach(s => o.push('ip nat inside source static ' + s.local + ' ' + s.global));
   if (d.pat) o.push('ip nat inside source list ' + d.pat.list + ' interface ' + pname(d, d.pat.port) + ' overload');
   return o.join('\n')
-};
+}
 const addr = a => {
   const x = a.shift();
   if (x == 'any') return {
@@ -84,9 +84,9 @@ const addr = a => {
   };
   return num(e.ip) == null || e.w == null ? null : e
 };
-const base2 = extra;
-extra = function(d, c, m, say) {
-  if (d.t != 'rt') return base2(d, c, m, say);
+/* layer of extra() - priority order: 90-layers.js */
+function cmdAclNat(d, c, m, say, next) {
+  if (d.t != 'rt') return next(d, c, m, say);
   let r;
   const done = () => {
       save();
@@ -155,5 +155,5 @@ extra = function(d, c, m, say) {
     return true
   }
   if (/^(help|\?)$/.test(c)) say('access-list 100 permit|deny ip|icmp|tcp|udp SRC DST [eq N], ip nat inside|outside,\nip nat inside source static LOCAL GLOBAL, ... list 1 interface g0/1 overload, sh ip nat translations');
-  return base2(d, c, m, say)
-};
+  return next(d, c, m, say)
+}

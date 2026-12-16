@@ -1,5 +1,5 @@
 /* ===== mode-aware ? help ===== */
-function helpModes(j) {
+function helpModesCore(j) {
   const ALL = ['>', '#', 'c', 'i', 'r', 'd', 'l', 'a', 'v'],
     CFG = ['c', 'i', 'r', 'd', 'l', 'a', 'v'],
     EX = ['>', '#'];
@@ -30,7 +30,7 @@ function helpModes(j) {
   return ['c']
 }
 
-function helpOK(j, d) {
+function helpOKCore(j, d) {
   const sw = d.t == 'sw' && !d.l3,
     swOnly = /^(switchport|spanning-tree|vlan|vtp|channel-group|mls|name|ip default-gateway|show (vlan|mac|spanning|etherchannel|port-sec|interfaces (status|trunk))|no (switchport|vlan)|interface vlan)/,
     rtOnly = /^(encapsulation|router |ip ospf|ip nat|ip dhcp pool|ip dhcp excluded|ipv6 |standby|network|router-id|passive-interface|default-information|ip route|ip routing|ip helper-address|clock rate|show ip (ospf|route|protocols|nat|arp)|show ipv6|show standby|show arp|show startup|clear ip|clear arp|no ip routing)/;

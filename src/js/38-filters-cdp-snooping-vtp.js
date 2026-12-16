@@ -52,8 +52,8 @@ function pipeFilter(lines, kind, pat) {
   return blocks.filter(b => b.some(l => re.test(l))).flat()
 }
 const portUp = (d, p) => d.t == 'sw' ? !d.sw?.[p]?.off : !d.down?.[p];
-const runPF = run;
-run = function(d, line) {
+/* layer of run() - priority order: 90-layers.js */
+function runFiltersCdpSnooping(d, line, next) {
   const m0 = modes[d.id],
     c = line.trim();
   if ((d.t == 'rt' || d.t == 'sw') && !(m0 && (m0.ask || m0.xp)) && c && !/\?$/.test(c)) {
@@ -93,8 +93,8 @@ run = function(d, line) {
       return
     }
   }
-  return runPF(d, line)
-};
+  return next(d, line)
+}
 /* CDP / LLDP */
 const cdpP = (d, p) => shP(d, p).replace(/^Gi/, 'Gig ').replace(/^Fa/, 'Fas '),
   plat = d => d.t == 'rt' ? 'CISCO' + (d.model || 2911) : 'WS-C' + (d.model || 2960);
@@ -359,8 +359,8 @@ function showVtp(d) {
 CMDS.push(['show', 'cdp', 'neighbors', 'detail'], ['show', 'cdp'], ['show', 'lldp', 'neighbors'], ['show', 'lldp', 'neighbors', 'detail'], ['show', 'lldp'], ['lldp', 'run'], ['no', 'lldp', 'run'], ['cdp', 'run'], ['no', 'cdp', 'run'], ['cdp', 'enable'], ['no', 'cdp', 'enable'], ['lldp', 'transmit'], ['lldp', 'receive'], ['show', 'mac', 'address-table', '*'], ['show', 'mac-address-table'], ['mac', 'address-table', 'static', '*', 'vlan', '*', 'interface', '*'], ['no', 'mac', 'address-table', 'static', '*', 'vlan', '*', 'interface', '*'], ['show', 'spanning-tree', 'root'], ['show', 'spanning-tree', 'interface', '*'], ['show', 'spanning-tree', 'blockedports'], ['show', 'interfaces', 'status', 'err-disabled'], ['show', 'vtp', 'status'], ['show', 'ip', 'default-gateway'], ['show', 'ip', 'dhcp', 'snooping'], ['show', 'ip', 'dhcp', 'snooping', 'binding'], ['show', 'ip', 'arp', 'inspection'], ['show', 'ip', 'arp', 'inspection', 'interfaces'], ['show', 'ip', 'arp', 'inspection', 'vlan', '*'], ['ip', 'dhcp', 'snooping'], ['no', 'ip', 'dhcp', 'snooping'], ['ip', 'dhcp', 'snooping', 'vlan', '*'], ['no', 'ip', 'dhcp', 'snooping', 'vlan', '*'], ['ip', 'dhcp', 'snooping', 'trust'], ['no', 'ip', 'dhcp', 'snooping', 'trust'], ['ip', 'dhcp', 'snooping', 'limit', 'rate', '*'], ['ip', 'dhcp', 'snooping', 'verify', 'mac-address'], ['ip', 'arp', 'inspection', 'vlan', '*'], ['no', 'ip', 'arp', 'inspection', 'vlan', '*'], ['ip', 'arp', 'inspection', 'trust'], ['no', 'ip', 'arp', 'inspection', 'trust'], ['ip', 'arp', 'inspection', 'validate', '*'], ['ip', 'arp', 'inspection', 'limit', 'rate', '*'], ['vtp', 'mode', '*'], ['vtp', 'domain', '*'], ['vtp', 'version', '*'], ['vtp', 'password', '*'], ['vtp', 'pruning'], ['show', 'users'], ['show', 'ip', 'access-lists'], ['show', 'ip', 'access-lists', '*'], ['show', 'ip', 'route', 'ospf'], ['show', 'ip', 'route', 'static'], ['show', 'ip', 'route', 'connected'], ['show', 'running-config', 'interface', '*']);
 for (let i = NOOP.length - 1; i >= 0; i--)
   if (/^(lldp run|no lldp run|vtp |cdp run|no cdp run)/.test(NOOP[i].join(' '))) NOOP.splice(i, 1);
-const baseN = extra;
-extra = function(d, c, m, say) {
+/* layer of extra() - priority order: 90-layers.js */
+function cmdFiltersCdpSnooping(d, c, m, say, next) {
   if ((d.t == 'rt' || d.t == 'sw') && !m.ask) {
     let r;
     const cfg = m.m == 'c',
@@ -586,11 +586,11 @@ extra = function(d, c, m, say) {
       return true
     }
   }
-  return baseN(d, c, m, say)
-};
-const cfgN = config;
-config = function(d) {
-  let t = cfgN(d);
+  return next(d, c, m, say)
+}
+/* layer of config() - priority order: 90-layers.js */
+function cfgFiltersCdpSnooping(d, next) {
+  let t = next(d);
   if (d.t != 'rt' && d.t != 'sw') return t;
   const L = t.split('\n'),
     g = [];
@@ -640,16 +640,16 @@ config = function(d) {
     out.splice(at, 0, ...miss)
   }
   return out.join('\n')
-};
-const hmN = helpModes;
-helpModes = function(j) {
+}
+/* layer of helpModes() - priority order: 90-layers.js */
+function helpModesFiltersCdpSnooping(j, next) {
   const t = j.replace(/^no /, '');
   if (/^(ip dhcp snooping (trust|limit)|ip arp inspection (trust|limit)|cdp enable|lldp (transmit|receive))/.test(t)) return ['i'];
-  return hmN(j)
-};
-const hokN = helpOK;
-helpOK = function(j, d) {
+  return next(j)
+}
+/* layer of helpOK() - priority order: 90-layers.js */
+function helpOKFiltersCdpSnooping(j, d, next) {
   if (/^(no )?(ip dhcp snooping|ip arp inspection|mac address-table|show (ip dhcp snooping|ip arp inspection|mac|vtp|interfaces status err|spanning-tree (root|interface|blockedports)))/.test(j)) return d.t == 'sw';
   if (/^show ip (route (ospf|static|connected)|nat)/.test(j)) return d.t == 'rt';
-  return hokN(j, d)
-};
+  return next(j, d)
+}

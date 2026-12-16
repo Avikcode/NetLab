@@ -21,19 +21,19 @@
 ## ארכיטקטורה (מה צריך לדעת לפני עריכה)
 - **מצב:** `S={d:[],l:[],n:1,t:[],view}`. התקן: `{id,t:'pc'|'sw'|'rt'|'sv',name,x,y,if:[],routes:[],sw:{port:{mode,vlan,off,err,ps,allowed,native,strust,atrust,...}},vlans,sub:[{p,v,ip,mask}],svi,ospf,onets,rip,eigrp,hosts,...}`. הערות `S.t`. קישור `{a,ap,b,bp}`. לשוניות מעבדות ב-localStorage (`netlab`, `netlab-tabs`, `netlab-theme`, ...).
 - **רשת:** `peers(d,port,tag)` (שכנים ב-L2 לפי VLAN), `route(d,dst)` (מחזיר מכשיר היעד), `bestRoute/ribOf` (טבלת ניתוב אחת: static → AD, OSPF 110, RIP 120, EIGRP 90), `ips(d)`, `ping`, `arpChain`, `stpCalc(vlan)`, `learned(d)` (OSPF), `igpLearn(d,'rip'|'eigrp')`, `snoopBlock` (DHCP snooping), `resolve(d,name)`.
-- **CLI בשכבות:** הוספת פקודות נעשתה בעטיפות: `run` (מבחוץ פנימה: runPF פילטרים `|`, runRS טלנט/SSH, runXP ping מורחב, ...) ו-`extra` (כל בלוק עוטף את הקודם וקורא לו ב-`return baseX(...)` אם לא טיפל). בלוק חדש נכנס כקובץ חדש ב-`src/js/` לפני `99-startup.js`.
-- **ולידציה:** `CMDS` (מערכי תבניות, `*` = טוקן כלשהו) ו-`NOOP` (פקודות שנבלעות בלי השפעה). **שים לב:** `run2` בולע כל פקודה שמתאימה ל-`NOOP` לפני `extra`, אז כדי לטפל בפקודה צריך להסיר אותה מ-`NOOP`.
+- **CLI בשכבות:** הפונקציות `extra` (פקודות לפי נושא), `run` (עיבוד שורה שלמה: פילטרים `|`, telnet/SSH, ולידציה, ping), `config` (שורות running-config), `helpModes`, `helpOK`, `promptText` בנויות מפונקציית בסיס (`cmdCore`, `runCore`, `cfgCore`, ...) ועוד רשימת שכבות ב-**`src/js/90-layers.js`**. שכבה היא פונקציה עם שם לפי נושא, למשל `function cmdOspfDr(d, c, m, say, next)`. היא מטפלת במה שהיא מכירה, ואת השאר מעבירה הלאה עם `return next(d, c, m, say)`. **הסדר ברשימה הוא העדיפות:** השכבה הראשונה ברשימה מקבלת את הפקודה ראשונה. שכבה חדשה = פונקציה בקובץ של הנושא + שורה בראש הרשימה המתאימה ב-`90-layers.js`.
+- **ולידציה:** `CMDS` (מערכי תבניות, `*` = טוקן כלשהו) ו-`NOOP` (פקודות שנבלעות בלי השפעה). **שים לב:** `runCiscoErrors` בולע כל פקודה שמתאימה ל-`NOOP` לפני `extra`, אז כדי לטפל בפקודה צריך להסיר אותה מ-`NOOP`.
 - **עזרה `?`:** `helpModes(j)` (באיזה מצב הפקודה קיימת), `helpOK(j,d)` (איזה סוג מכשיר), `qhelp`.
 - **מצבי CLI:** `modes[d.id]={m,p,...}` כש-`m` הוא `>` `#` `c` `i` `r` `d` `l` `a` `v`; `m.p` פורט, `m.range`, `m.s` תת-ממשק, `m.proto` ('ospf'|'rip'|'eigrp') ב-router mode, `m.ask` סיסמה, `m.xp` ping מורחב, `m.rs/m.rem` סשן telnet/ssh.
 - **config:** `config(d)` בונה running-config; גם הוא עטוף בשכבות (כל בלוק מוסיף שורות).
-- פונקציות מוצהרות (`function x`) ניתנות להשמה מחדש (`draw=function…`); `const` לא (למשל `status`, `portOff`, `ips`, `area`).
+- פונקציות ממשק (`draw`, `panel`, `out`, `ping`...) עדיין נעטפות בשיטה הישנה (`const draw0=draw;draw=function…`). פונקציות מוצהרות (`function x`) ניתנות להשמה מחדש; `const` לא (למשל `status`, `portOff`, `ips`, `area`).
 - בדיקות: `tests/h.py` נותן `session(body)` ו-`R(device,'cmd;cmd')`; הלוג של מכשיר ב-`logs[d.id]`.
 
 ## מה כבר קיים (תקציר)
 מכשירים: PC, שרת, נתבים 1941/2911/4321, סוויצ' 2960, L3 3650. VLAN/trunk/native/allowed, DTP, STP לכל VLAN (PortFast, BPDU Guard, errdisable + recovery), EtherChannel, Port-security, DHCP (שרת/relay) + DHCP Snooping + DAI (הגדרות), ARP, ACL (standard/extended/named), NAT/PAT/pool/static + טבלת translations, OSPF (DR/BDR, priority, cost לפי bandwidth, redistribute, default originate), RIP v1/v2, EIGRP, ניתוב סטטי מלא (AD, floating, Null0), HSRP, IPv6 בסיסי, NTP, syslog, SSH/Telnet בין מכשירים, CDP/LLDP, `| include/section/begin/exclude`, ping מורחב, ping לפי שם, `ip host`, סימולציה עם חבילות, ping מהיר, הערות טקסט, לשוניות, עיצוב כהה/בהיר, ייבוא/ייצוא.
 
 ## רעיונות לשלבים הבאים (לפי עדיפות)
-1. **סידור קוד (המשך):** הפיצול לקבצים ב-`src/` כבר נעשה. השלב הבא: לאחד את שכבות העטיפות של `extra`/`config` לפי נושא (למשל כל פקודות ה-OSPF במקום אחד). חובה שכל הבדיקות ימשיכו לעבור.
+1. **סידור קוד (המשך):** הפיצול ל-`src/` ורשימת השכבות ב-`90-layers.js` כבר נעשו. אפשר להמשיך: לפצל שכבות שמערבבות נושאים (למשל `cmdNatPoolOspfCost`), להעביר את עטיפות `draw`/`panel` לאותה שיטה, ולהוציא את הקוד החוזר (`done`, `cfg`) לפונקציות עזר. חובה שכל הבדיקות ימשיכו לעבור.
 2. **עיצוב חי יותר:** סרגל ציוד בצד עם אייקונים גדולים בצבע לפי סוג, כבלים עם נורות זוהרות ופעימת תעבורה, חבילה זזה בפינג, minimap, אזורי VLAN צבעוניים, טרמינל עם צבעים. מצב כהה כברירת מחדל.
 3. IPv6 מלא (OSPFv3, `ipv6 route`), LACP/PAgP מפורט, errdisable לסיבות נוספות, מעבר בין מכשירים ב-SSH בתוך סשן.
 

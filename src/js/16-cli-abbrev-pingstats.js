@@ -41,8 +41,8 @@ function stats(d) {
   const n = p.ok + p.lost;
   if (n) out0(d, `\nPing statistics:\n    Packets: Sent = ${n}, Received = ${p.ok}, Lost = ${p.lost} (${Math.round(p.lost*100/n)}% loss)\n`)
 }
-const run0 = run;
-run = function(d, line) {
+/* layer of run() - priority order: 90-layers.js */
+function runAbbrevPingStats(d, line, next) {
   const m = modes[d.id] || (modes[d.id] = {
     m: '>',
     p: 0
@@ -62,8 +62,8 @@ run = function(d, line) {
     ok: 0,
     lost: 0
   };
-  run0(d, c);
+  next(d, c);
   if (back) m.m = back;
   if (isPing && !/\s-t\b/.test(c)) stats(d);
   prompt_()
-};
+}
