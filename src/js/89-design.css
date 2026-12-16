@@ -40,7 +40,16 @@ header button[id][data-ok]::after, #arr.on::after, header button[id][data-ok]::b
 /* equipment bar on the side of the canvas */
 #stage { flex: 1; display: flex; min-width: 0; min-height: 0; position: relative }
 #palette { flex: none; width: 92px; background: var(--side); border-inline-start: 1px solid var(--line); padding: 8px 6px; display: flex; flex-direction: column; gap: 6px; overflow: auto }
-#palette .pt { font-size: 11px; color: var(--muted); text-align: center }
+#palette .pt { font-size: 11px; color: var(--muted); text-align: center; display: flex; align-items: center; justify-content: center; gap: 4px }
+#palette .pt button { all: unset; cursor: pointer; font-size: 12px; padding: 1px 5px; border-radius: 5px; color: var(--muted) }
+#palette .pt button:hover { color: var(--acc) }
+#palette.edit .pt button { background: var(--acc); color: var(--panel); font-size: 11px }
+#palette button.off { display: none }
+/* editing the equipment bar: red − hides an item, green + brings it back */
+#palette.edit button[data-add] { cursor: pointer; outline: 1px dashed var(--line); outline-offset: -1px; position: relative }
+#palette.edit button[data-add]::before { content: '−'; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; line-height: 15px; border-radius: 50%; background: #d12f2f; color: #fff; font-weight: 700; font-size: 13px }
+#palette.edit button[data-add].off { display: flex; opacity: .45 }
+#palette.edit button[data-add].off::before { content: '+'; background: #23834f }
 #palette button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 9px; font-size: 12px; line-height: 1.2; touch-action: none; cursor: grab }
 #palette button svg { width: 46px; height: 26px; flex: none; background: none; pointer-events: none }
 #palette button small { color: var(--muted); font-size: 10px }
@@ -77,6 +86,7 @@ aside { background: var(--side) }
 #tabs .tabpen:hover { color: var(--acc) }
 #tabs input { width: 130px; padding: 3px 8px; direction: rtl }
 /* customize toolbar: buttons keep their icon and word; a red − (hide) or green + (show) badge in the corner */
+header button[id].off:not(#arr) { display: none }
 header.arr button[id]:not(#arr) { outline: 1px dashed var(--line); outline-offset: -1px; cursor: move;
   background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, radial-gradient(circle at 9px 9px, #d12f2f 7px, transparent 7.5px) no-repeat }
 header.arr button[id].off:not(#arr) { display: inline-flex; opacity: .5;

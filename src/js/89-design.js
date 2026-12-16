@@ -38,6 +38,11 @@ function designTopBar() {
     const b = document.getElementById(id);
     if (b) head.append(b)
   });
+  /* restore hidden buttons here too: some buttons are created after 08-toolbar-buttons.js ran */
+  try {
+    const hid = JSON.parse(localStorage.getItem('netlab-hidden')) || [];
+    head.querySelectorAll('button').forEach(b => { if (b.id != 'arr' && hid.includes(b.id || b.textContent)) b.classList.add('off') })
+  } catch (e) {}
   for (const id in ICONS) {
     const b = document.getElementById(id);
     if (!b) continue;
@@ -55,7 +60,7 @@ function designPalette() {
   const stage = document.createElement('div'), pal = document.createElement('div');
   stage.id = 'stage';
   pal.id = 'palette';
-  pal.innerHTML = '<div class="pt">ציוד</div>';
+  pal.innerHTML = '<div class="pt">ציוד <button id="paledit" title="הוספה או הסרה של ציוד בסרגל" aria-label="עריכת סרגל הציוד">✎</button></div>';
   svg.before(stage);
   stage.append(pal, svg);
   stage.insertAdjacentHTML('beforeend', '<div id="mini" hidden title="מפה: לחצו או גררו כדי לזוז"><svg></svg></div>');
@@ -67,10 +72,30 @@ function designPalette() {
     b.innerHTML = `<svg viewBox="-44 -26 88 52"><g fill="var(--${t}-f)" stroke="var(--${t}-s)" stroke-width="2.5">${ICON[t]}</g></svg>${PAL[t][0]}<small>${m == '3650' ? '3650 · L3' : m || PAL[t][1]}</small>`;
     pal.append(b)
   });
+  /* hide / show equipment: ✎ next to "ציוד", or "התאמת סרגל" */
+  const pkey = b => b.dataset.add + (b.dataset.model || ''), PH = 'netlab-pal-hidden';
+  let hid = [];
+  try { hid = JSON.parse(localStorage.getItem(PH)) || [] } catch (e) {}
+  pal.querySelectorAll('[data-add]').forEach(b => b.classList.toggle('off', hid.includes(pkey(b))));
+  const palEdit = on => {
+    pal.classList.toggle('edit', on);
+    const pe = $('#paledit');
+    pe.textContent = on ? 'סיום' : '✎'
+  };
+  $('#paledit').onclick = () => palEdit(!pal.classList.contains('edit'));
+  $('#arr')?.addEventListener('click', () => setTimeout(() => palEdit(arranging)));
+  pal.addEventListener('click', e => {
+    const b = e.target.closest('[data-add]');
+    if (!b || !pal.classList.contains('edit')) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    b.classList.toggle('off');
+    try { localStorage.setItem(PH, JSON.stringify([...pal.querySelectorAll('[data-add].off')].map(pkey))) } catch (x) {}
+  }, true);
   let dragB = null, start = null, ghost = null;
   pal.addEventListener('pointerdown', e => {
     const b = e.target.closest('[data-add]');
-    if (!b || e.button) return;
+    if (!b || e.button || pal.classList.contains('edit')) return;
     dragB = b;
     start = [e.clientX, e.clientY]
   });

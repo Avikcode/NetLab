@@ -128,17 +128,4 @@ try {
   });
   if (JSON.parse(localStorage.getItem('netlab-hidden'))?.includes('reset')) $('#reset').classList.add('off')
 } catch (e) {}
-$('header').insertAdjacentHTML('afterend', '<div id="pv" hidden style="padding:6px 8px;border-bottom:2px dashed var(--acc);display:flex;gap:4px;flex-wrap:wrap"></div>');
-const preview = () => {
-  const v = $('#pv');
-  v.hidden = !arranging;
-  v.style.display = arranging ? 'flex' : 'none';
-  v.innerHTML = arranging ? '<b>כך זה ייראה:</b>' + [...document.querySelectorAll('header button:not(.off):not(#arr)')].map(b => '<button disabled>' + esc(b.textContent) + '</button>').join('') : ''
-};
-new MutationObserver(preview).observe($('header'), {
-  subtree: true,
-  childList: true,
-  attributes: true,
-  attributeFilter: ['class']
-});
-preview();
+/* (the "כך זה ייראה" preview row was removed: the buttons themselves show their state) */
