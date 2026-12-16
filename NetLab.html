@@ -921,13 +921,8 @@ $('#side').addEventListener('keydown', e => {
     d = cur();
   if (e.key == 'Tab') {
     e.preventDefault();
-    const w = i.value.split(' '),
-      l = w.at(-1).toLowerCase(),
-      h = WORDS.filter(x => l && x.startsWith(l));
-    if (h.length == 1) {
-      w[w.length - 1] = h[0];
-      i.value = w.join(' ') + ' '
-    } else if (h.length) out(d, h.join('  ') + '\n');
+    const v = tabDone(d, i.value);
+    if (v != null) i.value = v;
     return
   }
   if (e.ctrlKey && e.code == 'KeyC' && i.selectionStart == i.selectionEnd && !String(getSelection())) {
@@ -3442,6 +3437,37 @@ function qhelp(d, c) {
   });
   if (cr && ends) o.add('<cr>');
   return o.size ? [...o].sort().map(x => '  ' + x).join('\n') : null
+}
+/* Tab, like IOS: complete the last word only when exactly one command word fits here (this mode, this device,
+   the words before it). Otherwise nothing happens: no list (that is what ? is for). Returns the new line or null. */
+function tabDone(d, line) {
+  if (!/\S$/.test(line)) return null;
+  const words = line.split(' '), last = words.at(-1).toLowerCase();
+  if (d.t != 'rt' && d.t != 'sw') {
+    const h = WORDS.filter(x => x.startsWith(last));
+    if (h.length != 1) return null;
+    words[words.length - 1] = h[0];
+    return words.join(' ') + ' '
+  }
+  const dm = helpDo(d, line), t = dm.c.trim().split(/\s+/), n = t.length - 1;
+  let pool = helpPool(d, dm.m);
+  for (let i = 0; i < n; i++) {
+    const w = t[i].toLowerCase();
+    let k = pool.filter(p => pt(p, i) == w);
+    if (!k.length) {
+      const s = [...new Set(pool.map(p => pt(p, i)).filter(x => x && x != '*' && x.startsWith(w)))];
+      if (s.length == 1) k = pool.filter(p => pt(p, i) == s[0]);
+      else if (i == 0 && ALIAS[w]) k = pool.filter(p => pt(p, i) == ALIAS[w]);
+      else k = pool.filter(p => pt(p, i) == '*')
+    }
+    if (!k.length) return null;
+    pool = k
+  }
+  const opts = [...new Set(pool.map(p => pt(p, n)).filter(x => x && x != '*' && x.startsWith(last)))];
+  const hit = opts.length == 1 ? opts[0] : opts.includes(last) ? last : null;
+  if (!hit) return null;
+  words[words.length - 1] = hit;
+  return words.join(' ') + ' '
 }
 /* layer of run() - priority order: 90-layers.js */
 function runReviewRound(d, line, next) {

@@ -290,13 +290,8 @@ $('#side').addEventListener('keydown', e => {
     d = cur();
   if (e.key == 'Tab') {
     e.preventDefault();
-    const w = i.value.split(' '),
-      l = w.at(-1).toLowerCase(),
-      h = WORDS.filter(x => l && x.startsWith(l));
-    if (h.length == 1) {
-      w[w.length - 1] = h[0];
-      i.value = w.join(' ') + ' '
-    } else if (h.length) out(d, h.join('  ') + '\n');
+    const v = tabDone(d, i.value);
+    if (v != null) i.value = v;
     return
   }
   if (e.ctrlKey && e.code == 'KeyC' && i.selectionStart == i.selectionEnd && !String(getSelection())) {
