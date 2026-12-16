@@ -8,17 +8,18 @@ const ICONS = {
   pdub: 'M3 6h18v12H3zM3 6l9 7 9-7',
   simb: 'M7 4l13 8-13 8z',
   audit: 'M10 6h10M10 12h10M10 18h10M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17',
-  write: 'M5 5h14M12 5v14M9 19h6',
+  write: 'M4 20h4L18.5 9.5a2.83 2.83 0 0 0-4-4L4 16v4M13.5 6.5l4 4',
   demo: 'M10 3h4v4h-4zM3 17h4v4H3zM17 17h4v4h-4zM12 7v5M5 17v-5h14v5',
   open: 'M3 6h6l2 2h10v11H3z',
   imp: 'M12 20V9M7 14l5-5 5 5M5 4h14',
   exp: 'M12 4v11M7 10l5 5 5-5M5 20h14',
   reset: 'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7',
-  arr: 'M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3',
+  arr: 'M4 6h8M16 6h4M4 12h2M10 12h10M4 18h11M19 18h1M14 4a2 2 0 1 0 0 4a2 2 0 1 0 0-4M8 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4M17 16a2 2 0 1 0 0 4a2 2 0 1 0 0-4',
   theme: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 4v16',
   settings: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2'
 };
-const TIPS = { undo: 'ביטול (Ctrl+Z)', del: 'מחיקה', cable: 'כבלים', pdub: 'פינג מהיר', simb: 'סימולציה', audit: 'בדיקת מעבדה', write: 'כתיבה (N)', demo: 'רשת לדוגמה', open: 'פתיחת קובץ pkt', imp: 'ייבוא', exp: 'ייצוא', reset: 'איפוס מעבדה', arr: 'סידור כפתורים', theme: 'מצב כהה / בהיר', settings: 'הגדרות' };
+const TIPS = { undo: 'ביטול (Ctrl+Z)', del: 'מחיקה', cable: 'כבלים', pdub: 'פינג מהיר', simb: 'סימולציה', audit: 'בדיקת מעבדה', write: 'כתיבה (N)', demo: 'רשת לדוגמה', open: 'פתיחת קובץ pkt', imp: 'ייבוא', exp: 'ייצוא', reset: 'איפוס מעבדה', arr: 'התאמת סרגל: סידור והסתרה של כפתורים', theme: 'מצב כהה / בהיר', settings: 'הגדרות' };
+const LABELS = { undo: 'ביטול', del: 'מחיקה', cable: 'כבלים', pdub: 'פינג', simb: 'סימולציה', audit: 'בדיקה', write: 'כתיבה', demo: 'רשת לדוגמה', open: 'פתיחה', imp: 'ייבוא', exp: 'ייצוא', reset: 'איפוס', arr: 'התאמת סרגל', theme: 'כהה / בהיר', settings: 'הגדרות' };
 const iconUrl = d => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='${d}'/></svg>`)}")`;
 
 function designTopBar() {
@@ -41,6 +42,7 @@ function designTopBar() {
     const b = document.getElementById(id);
     if (!b) continue;
     b.style.setProperty('--ic', iconUrl(ICONS[id]));
+    b.dataset.lb = LABELS[id];
     b.title = TIPS[id];
     b.setAttribute('aria-label', TIPS[id])
   }
@@ -260,3 +262,33 @@ panel = function() {
   });
   addEventListener('resize', minimap)
 })();
+
+/* --- lab names: a visible pencil next to the current lab; a new lab asks for a name --- */
+function renameTab() {
+  const b = $('#tabs button.on');
+  if (b) b.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+  $('#tabs input')?.select()
+}
+const tabsDS = tabs;
+tabs = function() {
+  tabsDS.apply(this, arguments);
+  const on = $('#tabs button.on');
+  if (on) {
+    const pen = document.createElement('button');
+    pen.className = 'tabpen';
+    pen.textContent = '✎';
+    pen.title = 'שינוי שם המעבדה';
+    pen.setAttribute('aria-label', 'שינוי שם המעבדה');
+    pen.onclick = renameTab;
+    on.after(pen)
+  }
+  const plus = [...$('#tabs').children].find(b => b.textContent == '+');
+  if (plus) {
+    plus.title = 'מעבדה חדשה';
+    const add = plus.onclick;
+    plus.onclick = () => {
+      add();
+      setTimeout(renameTab, 0)
+    }
+  }
+};
