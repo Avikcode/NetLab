@@ -1,0 +1,262 @@
+/* ===== New design: top bar with icons, equipment bar, device colors, VLAN zones, minimap, color terminal ===== */
+
+/* --- top bar: brand + lab tabs + tool buttons in one row --- */
+const ICONS = {
+  undo: 'M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',
+  del: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
+  cable: 'M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4',
+  pdub: 'M3 6h18v12H3zM3 6l9 7 9-7',
+  simb: 'M7 4l13 8-13 8z',
+  audit: 'M10 6h10M10 12h10M10 18h10M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17',
+  write: 'M5 5h14M12 5v14M9 19h6',
+  demo: 'M10 3h4v4h-4zM3 17h4v4H3zM17 17h4v4h-4zM12 7v5M5 17v-5h14v5',
+  open: 'M3 6h6l2 2h10v11H3z',
+  imp: 'M12 20V9M7 14l5-5 5 5M5 4h14',
+  exp: 'M12 4v11M7 10l5 5 5-5M5 20h14',
+  reset: 'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7',
+  arr: 'M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3',
+  theme: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 4v16',
+  settings: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2'
+};
+const TIPS = { undo: 'ביטול (Ctrl+Z)', del: 'מחיקה', cable: 'כבלים', pdub: 'פינג מהיר', simb: 'סימולציה', audit: 'בדיקת מעבדה', write: 'כתיבה (N)', demo: 'רשת לדוגמה', open: 'פתיחת קובץ pkt', imp: 'ייבוא', exp: 'ייצוא', reset: 'איפוס מעבדה', arr: 'סידור כפתורים', theme: 'מצב כהה / בהיר', settings: 'הגדרות' };
+const iconUrl = d => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='${d}'/></svg>`)}")`;
+
+function designTopBar() {
+  const head = $('header'), top = document.createElement('div');
+  top.id = 'top';
+  head.before(top);
+  top.insertAdjacentHTML('beforeend', '<span id="brand">NetLab</span>');
+  top.append($('#tabs'), head);
+  const gear = $('#settings');
+  if (gear) head.append(gear);
+  let saved = null;
+  try {
+    saved = localStorage.getItem('netlab-order')
+  } catch (e) {}
+  if (!saved) ['undo', 'del', 'cable', 'pdub', 'simb', 'audit', 'write', 'demo', 'open', 'imp', 'exp', 'reset', 'arr', 'theme', 'settings'].forEach(id => {
+    const b = document.getElementById(id);
+    if (b) head.append(b)
+  });
+  for (const id in ICONS) {
+    const b = document.getElementById(id);
+    if (!b) continue;
+    b.style.setProperty('--ic', iconUrl(ICONS[id]));
+    b.title = TIPS[id];
+    b.setAttribute('aria-label', TIPS[id])
+  }
+}
+
+/* --- equipment bar: big colored device buttons, click or drag onto the canvas --- */
+const PAL = { pc: ['מחשב', 'PC'], sv: ['שרת', 'Server'], sw: ["סוויץ'", ''], rt: ['נתב', ''] };
+
+function designPalette() {
+  const stage = document.createElement('div'), pal = document.createElement('div');
+  stage.id = 'stage';
+  pal.id = 'palette';
+  pal.innerHTML = '<div class="pt">ציוד</div>';
+  svg.before(stage);
+  stage.append(pal, svg);
+  stage.insertAdjacentHTML('beforeend', '<div id="mini" hidden title="מפה: לחצו או גררו כדי לזוז"><svg></svg></div>');
+  const order = ['pc', 'sw', 'rt', 'sv'];
+  [...document.querySelectorAll('[data-add]')].sort((a, b) => order.indexOf(a.dataset.add) - order.indexOf(b.dataset.add)).forEach(b => {
+    const t = b.dataset.add, m = b.dataset.model || '';
+    b.classList.remove('off');
+    b.title = 'לחצו או גררו אל המסך';
+    b.innerHTML = `<svg viewBox="-44 -26 88 52"><g fill="var(--${t}-f)" stroke="var(--${t}-s)" stroke-width="2.5">${ICON[t]}</g></svg>${PAL[t][0]}<small>${m == '3650' ? '3650 · L3' : m || PAL[t][1]}</small>`;
+    pal.append(b)
+  });
+  let dragB = null, start = null, ghost = null;
+  pal.addEventListener('pointerdown', e => {
+    const b = e.target.closest('[data-add]');
+    if (!b || e.button) return;
+    dragB = b;
+    start = [e.clientX, e.clientY]
+  });
+  addEventListener('pointermove', e => {
+    if (!dragB) return;
+    if (!ghost && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 6) {
+      ghost = dragB.querySelector('svg').cloneNode(true);
+      ghost.id = 'ghost';
+      ghost.style.width = '80px';
+      ghost.style.height = '48px';
+      document.body.append(ghost)
+    }
+    if (ghost) {
+      ghost.style.left = e.clientX + 'px';
+      ghost.style.top = e.clientY + 'px'
+    }
+  });
+  addEventListener('pointerup', e => {
+    const b = dragB;
+    dragB = null;
+    if (!ghost) return;
+    ghost.remove();
+    ghost = null;
+    if (!document.elementFromPoint(e.clientX, e.clientY)?.closest('#net')) return;
+    const n = S.d.length;
+    b.click();
+    if (S.d.length == n) return;
+    const d = S.d.at(-1), r = svg.getBoundingClientRect(), v = V();
+    d.x = Math.round(v.x + (e.clientX - r.left) / v.z);
+    d.y = Math.round(v.y + (e.clientY - r.top) / v.z);
+    refresh()
+  });
+}
+
+/* --- canvas: colors by device type, dashed inactive cables, VLAN zones --- */
+const VZC = ['#378add', '#d4537e', '#1d9e75', '#ba7517', '#7f77dd', '#d85a30', '#639922', '#e24b4a'];
+
+function hostVlans() {
+  const by = {};
+  S.l.forEach(l => [
+    [l.a, l.ap, l.b],
+    [l.b, l.bp, l.a]
+  ].forEach(([s, p, h]) => {
+    const sw = dev(s), x = dev(h);
+    if (!sw || !x || sw.t != 'sw' || (x.t != 'pc' && x.t != 'sv')) return;
+    const c = sw.sw?.[p] || {};
+    if (c.mode == 'trunk') return;
+    (by[c.vlan || 1] = by[c.vlan || 1] || new Set()).add(x)
+  }));
+  return by
+}
+
+function vlanZones(g) {
+  const by = hostVlans(), ids = Object.keys(by).map(Number).sort((a, b) => a - b);
+  if (ids.length < 2) return;
+  let h = '<g class="vz" pointer-events="none">';
+  ids.forEach((v, i) => {
+    const ds = [...by[v]], c = VZC[i % VZC.length];
+    const x0 = Math.min(...ds.map(d => d.x)) - 62, x1 = Math.max(...ds.map(d => d.x)) + 62;
+    const y0 = Math.min(...ds.map(d => d.y)) - 52, y1 = Math.max(...ds.map(d => d.y)) + 68;
+    h += `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="16" fill="${c}" fill-opacity=".12" stroke="${c}" stroke-opacity=".55" stroke-dasharray="6 4"/><text x="${x0 + 12}" y="${y0 + 17}" style="fill:${c}">VLAN ${v}</text>`
+  });
+  g.insertAdjacentHTML('afterbegin', h + '</g>')
+}
+
+function designCanvas() {
+  const g = document.querySelector('#net>g');
+  if (!g) return;
+  g.querySelectorAll(':scope>g[data-id]').forEach(n => {
+    const d = dev(+n.dataset.id), body = n.firstElementChild;
+    if (!d || !body) return;
+    body.setAttribute('fill', `var(--${d.t}-f)`);
+    if (!(sel.has(d.id) || from == d.id)) body.setAttribute('stroke', `var(--${d.t}-s)`)
+  });
+  g.querySelectorAll(':scope>line[data-l]').forEach(ln => {
+    const l = S.l[+ln.dataset.l];
+    if (!l || ln.getAttribute('stroke') == 'transparent' || selL === +ln.dataset.l) return;
+    if (portOff(dev(l.a), l.ap) || portOff(dev(l.b), l.bp)) ln.setAttribute('stroke-dasharray', '9 7')
+  });
+  vlanZones(g)
+}
+
+/* --- minimap --- */
+function minimap() {
+  const box = $('#mini');
+  if (!box) return;
+  const v = V(), vw = svg.clientWidth / v.z, vh = svg.clientHeight / v.z;
+  /* only when part of the lab is out of view */
+  box.hidden = S.d.length < 2 || S.d.every(d => d.x - 45 >= v.x && d.x + 45 <= v.x + vw && d.y - 30 >= v.y && d.y + 60 <= v.y + vh);
+  if (box.hidden) return;
+  const hint = $('#hint');
+  box.style.bottom = hint && !hint.hidden ? hint.offsetHeight + 22 + 'px' : '';
+  const xs = S.d.map(d => d.x).concat(v.x, v.x + vw), ys = S.d.map(d => d.y).concat(v.y, v.y + vh);
+  const x0 = Math.min(...xs) - 40, y0 = Math.min(...ys) - 40, w = Math.max(...xs) + 40 - x0, h = Math.max(...ys) + 40 - y0;
+  const k = Math.min((box.clientWidth || 130) / w, (box.clientHeight || 84) / h), X = x => ((x - x0) * k).toFixed(1), Y = y => ((y - y0) * k).toFixed(1);
+  box.mm = { x0, y0, k, vw, vh };
+  let s = S.l.map(l => {
+    const a = dev(l.a), b = dev(l.b);
+    return a && b ? `<line x1="${X(a.x)}" y1="${Y(a.y)}" x2="${X(b.x)}" y2="${Y(b.y)}" stroke="var(--cab)" stroke-width="1"/>` : ''
+  }).join('');
+  s += S.d.map(d => `<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="3" fill="var(--${d.t}-s)"/>`).join('');
+  s += `<rect x="${X(v.x)}" y="${Y(v.y)}" width="${(vw * k).toFixed(1)}" height="${(vh * k).toFixed(1)}" fill="none" stroke="var(--acc)" stroke-width="1.5" rx="2"/>`;
+  box.firstElementChild.innerHTML = s
+}
+
+function minimapGo(e) {
+  const box = $('#mini'), m = box.mm;
+  if (!m) return;
+  const r = box.getBoundingClientRect(), v = V();
+  v.x = Math.max(0, Math.round(m.x0 + (e.clientX - r.left) / m.k - m.vw / 2));
+  v.y = Math.max(0, Math.round(m.y0 + (e.clientY - r.top) / m.k - m.vh / 2));
+  draw()
+}
+
+/* --- color terminal --- */
+function termLine(s) {
+  const e = esc(s);
+  const p = s.match(/^([\w.-]+(?:\([\w -]+\))?[>#]|C:\\>|Password:)( .*)?$/);
+  if (p) return `<span class="tp">${esc(p[1])}</span>${esc(p[2] || '')}`;
+  if (/^%|Request timed out|unreachable|^\.+$|Success rate is 0 |fail|נכשל/i.test(s)) return `<span class="terr">${e}</span>`;
+  if (/^[.!]*!+[.!]*$|^Reply from|Success rate is [1-9]|\[OK\]|^\s*Packets: Sent = \d+, Received = [1-9]/.test(s)) return `<span class="tok">${e}</span>`;
+  if (/^(Sending|Type escape|Tracing|Building|Translating)/.test(s)) return `<span class="tdim">${e}</span>`;
+  return e
+}
+
+function termPaint(d) {
+  const t = $('#term');
+  if (!t || cur() != d) return;
+  const end = t.scrollHeight - t.scrollTop - t.clientHeight < 30;
+  t.innerHTML = (logs[d.id] || '').split('\n').map(termLine).join('\n');
+  if (end) t.scrollTop = 1e9
+}
+
+/* --- port summary at the top of the side panel --- */
+function portSummary(d) {
+  if (d.t != 'rt' && d.t != 'sw') return '';
+  const rows = [];
+  for (let p = 0; p < ports(d); p++) {
+    const up = linked(d, p), off = portOff(d, p);
+    if (d.t == 'sw' && !up) continue;
+    const c = !up ? 'var(--muted)' : off ? 'var(--bad)' : 'var(--t-ok)';
+    const ip = d.t == 'rt' ? d.if[p]?.ip : d.sw?.[p]?.mode == 'trunk' ? 'trunk' : 'vlan ' + (d.sw?.[p]?.vlan || 1);
+    rows.push(`<div class="r"><span>${pname(d, p)}</span><span><i style="background:${c}"></i>${esc(off ? 'כבוי' : !up ? 'לא מחובר' : ip || 'ללא IP')}</span></div>`)
+  }
+  return rows.length ? `<div id="ports">${rows.join('')}</div>` : ''
+}
+
+/* --- hook the design into the existing functions --- */
+designTopBar();
+designPalette();
+const drawDS = draw;
+draw = function() {
+  drawDS.apply(this, arguments);
+  try {
+    designCanvas();
+    minimap()
+  } catch (e) {}
+};
+const outDS = out;
+out = function(d, s) {
+  const r = outDS.apply(this, arguments);
+  termPaint(d);
+  return r
+};
+const panelDS = panel;
+panel = function() {
+  panelDS.apply(this, arguments);
+  const d = cur();
+  if (!d) return;
+  const h = portSummary(d), at = $('#cfg') || $('#side');
+  if (h) (at.querySelector(':scope>b,:scope>label') || at.firstChild)?.insertAdjacentHTML('afterend', h);
+  termPaint(d)
+};
+(() => {
+  const box = $('#mini');
+  let down = false;
+  box.addEventListener('pointerdown', e => {
+    e.stopPropagation();
+    down = true;
+    box.setPointerCapture(e.pointerId);
+    minimapGo(e)
+  });
+  box.addEventListener('pointermove', e => {
+    if (down) minimapGo(e)
+  });
+  box.addEventListener('pointerup', () => {
+    if (down) save();
+    down = false
+  });
+  addEventListener('resize', minimap)
+})();

@@ -6,10 +6,11 @@
 
 src/index.html  - שלד הדף (head, סרגל הכפתורים, svg)
 src/styles.css  - העיצוב הבסיסי
-src/js/NN-*.js  - הקוד. הקבצים מחוברים לפי סדר המספרים, וכולם רצים
+src/js/NN-*.js  - הקוד (וגם NN-*.css: עיצוב שמוזרק במקומו בסדר). הקבצים מחוברים לפי סדר המספרים, וכולם רצים
                   באותו scope גלובלי (כמו שהיה בקובץ האחד), אז הסדר חשוב:
                   כל קובץ יכול לעטוף פונקציות מהקבצים שלפניו.
 """
+import json
 import pathlib
 import sys
 
@@ -22,9 +23,17 @@ def read(p):
     return p.read_text(encoding='utf-8').rstrip('\n')
 
 
+def part(p):
+    # a .css file in src/js is injected at its place in the order, so it
+    # overrides styles that earlier features injected
+    if p.suffix == '.css':
+        return 'document.head.insertAdjacentHTML(\'beforeend\', %s);' % json.dumps('<style>' + read(p) + '</style>', ensure_ascii=False)
+    return read(p)
+
+
 def build():
     page = read(SRC / 'index.html')
-    js = '\n'.join(read(p) for p in sorted((SRC / 'js').glob('*.js')))
+    js = '\n'.join(part(p) for p in sorted((SRC / 'js').glob('*.*')) if p.suffix in ('.js', '.css'))
     for mark, body in (('/*@@CSS@@*/', read(SRC / 'styles.css')), ('/*@@JS@@*/', js)):
         if page.count(mark) != 1:
             sys.exit(f'build: {mark} must appear exactly once in src/index.html')

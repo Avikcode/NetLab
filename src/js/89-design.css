@@ -1,0 +1,72 @@
+/* ===== New design: colors, top bar, equipment bar, minimap, color terminal ===== */
+
+/* theme colors (dark is the default, set on <html> in index.html) */
+:root[data-theme=dark] {
+  --bg: #0f1720; --panel: #141f2b; --ink: #d7e3ec; --line: #26384a; --acc: #3cc4a0;
+  --cab: #3d5468; --bad: #f07a7a; --muted: #8aa0b2; --term: #0a1118; --side: #121c27;
+  --pc-f: #0c447c; --pc-s: #4a9be6; --sw-f: #27500a; --sw-s: #74b02e;
+  --rt-f: #633806; --rt-s: #ef9f27; --sv-f: #3c3489; --sv-s: #8f88e6;
+  --t-prompt: #5dcaa5; --t-ok: #97c459; --t-err: #f09595; --t-dim: #8aa0b2;
+}
+:root[data-theme=light], :root:not([data-theme]) {
+  --bg: #eef2f5; --panel: #fff; --ink: #16242e; --line: #cfd9e0; --acc: #0f7c68;
+  --cab: #8ea3b3; --bad: #c73a3a; --muted: #5d7180; --term: #f7f9fb; --side: #f6f8fa;
+  --pc-f: #e6f1fb; --pc-s: #185fa5; --sw-f: #eaf3de; --sw-s: #3b6d11;
+  --rt-f: #faeeda; --rt-s: #a8650d; --sv-f: #eeedfe; --sv-s: #534ab7;
+  --t-prompt: #0f6e56; --t-ok: #3b6d11; --t-err: #b32d2d; --t-dim: #5d7180;
+}
+
+/* top bar: brand, lab tabs, tool buttons */
+#top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none }
+#brand { font-weight: 600; font-size: 16px; color: var(--acc); padding-inline-end: 4px }
+#top #tabs { flex: 1 1 auto; padding: 0 !important; min-width: 120px }
+#tabs button { border: 0; background: transparent; color: var(--muted); padding: 4px 10px }
+#tabs button.on { background: var(--line); color: var(--ink) }
+#top header { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; padding: 0; background: none; border: 0; gap: 2px; align-items: center }
+#top #pv, #top #sim { flex: 0 0 100% }
+header button[id] { font-size: 0; width: 34px; height: 32px; padding: 0; border: 0; background: transparent; color: var(--ink); position: relative; border-radius: 7px }
+header button[id]:hover { background: var(--line) }
+header button[id].on { background: var(--acc); color: var(--panel) }
+header button[id]::after { content: ''; position: absolute; inset: 7px 8px; background: currentColor; -webkit-mask: var(--ic) center/contain no-repeat; mask: var(--ic) center/contain no-repeat }
+/* show the words while arranging buttons, or while a button asks to confirm */
+header.arr button[id], header button[id][data-ok], #arr.on { font-size: 13px; width: auto; padding: 4px 10px }
+header.arr button[id]::after, header button[id][data-ok]::after, #arr.on::after { display: none }
+#undo, #cable, #demo, #arr { margin-inline-start: 12px }
+#settings { position: relative !important; inset: auto !important; bottom: auto !important; right: auto !important; width: 34px !important; height: 32px !important; border-radius: 7px !important; box-shadow: none !important; z-index: auto !important }
+
+/* equipment bar on the side of the canvas */
+#stage { flex: 1; display: flex; min-width: 0; min-height: 0; position: relative }
+#palette { flex: none; width: 92px; background: var(--side); border-inline-start: 1px solid var(--line); padding: 8px 6px; display: flex; flex-direction: column; gap: 6px; overflow: auto }
+#palette .pt { font-size: 11px; color: var(--muted); text-align: center }
+#palette button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 9px; font-size: 12px; line-height: 1.2; touch-action: none; cursor: grab }
+#palette button svg { width: 46px; height: 26px; flex: none; background: none; pointer-events: none }
+#palette button small { color: var(--muted); font-size: 10px }
+#palette button[data-add=pc] { border-color: var(--pc-s); background: color-mix(in srgb, var(--pc-s) 14%, transparent) }
+#palette button[data-add=sw] { border-color: var(--sw-s); background: color-mix(in srgb, var(--sw-s) 14%, transparent) }
+#palette button[data-add=rt] { border-color: var(--rt-s); background: color-mix(in srgb, var(--rt-s) 14%, transparent) }
+#palette button[data-add=sv] { border-color: var(--sv-s); background: color-mix(in srgb, var(--sv-s) 14%, transparent) }
+#ghost { position: fixed; z-index: 50; pointer-events: none; opacity: .8; transform: translate(-50%, -50%) }
+@media (max-width: 700px) { #palette { width: 70px } #palette button small { display: none } }
+
+/* canvas */
+svg#net { background: radial-gradient(color-mix(in srgb, var(--ink) 13%, transparent) 1px, transparent 1px) 0 0/22px 22px }
+.vz text { font-size: 11px; text-anchor: start; stroke: none !important }
+
+/* minimap (top-left corner of the canvas) */
+#mini { position: absolute; bottom: 10px; left: 10px; width: 130px; height: 84px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; z-index: 4; cursor: pointer; opacity: .92; direction: ltr }
+#mini[hidden] { display: none }
+#mini svg { width: 100%; height: 100%; display: block; background: none }
+
+/* side panel and terminal */
+aside { background: var(--side) }
+#term { background: var(--term) !important; border: 1px solid var(--line); line-height: 1.55 }
+#term .tp { color: var(--t-prompt) }
+#term .tok { color: var(--t-ok) }
+#term .terr { color: var(--t-err) }
+#term .tdim { color: var(--t-dim) }
+#ports { display: flex; flex-direction: column; gap: 2px; font-size: 12px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel) }
+#ports .r { display: flex; justify-content: space-between; gap: 8px; direction: ltr }
+#ports .r span:first-child { color: var(--muted) }
+#ports i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 6px }
+@media (max-width: 700px) { #top { gap: 4px; padding: 4px 6px } #top header { flex: 1 1 100%; justify-content: center } #undo, #cable, #demo, #arr { margin-inline-start: 4px } header button[id] { width: 32px } }
+@media (max-width: 700px) { #mini { width: 96px; height: 62px } }
