@@ -32,31 +32,17 @@ function path_(a, b) {
 function simBuild(src, ip) {
   const s = dev(src);
   if (!s || !ip) return;
-  SRC = ips(s)[0]?.ip;
-  TRON = [];
-  route(s, ip);
-  const hops = TRON;
-  TRON = null;
-  const ok = ping(s, ip),
-    dd = S.d.find(x => hasIp(x, ip)),
-    ev = [],
-    E = (a, b, text, k) => ev.push({
-      a,
-      b,
-      text,
-      k
-    });
-  if (ok && dd) {
-    const P = path_(src, dd.id);
-    for (let i = 0; i < P.length - 1; i++) E(P[i], P[i + 1], 'ICMP echo request');
-    const R = P.slice().reverse();
-    for (let i = 0; i < R.length - 1; i++) E(R[i], R[i + 1], 'ICMP echo reply')
-  } else {
-    const last = hops.length ? hops.at(-1)[0].id : src,
-      P = path_(src, last);
-    for (let i = 0; i < P.length - 1; i++) E(P[i], P[i + 1], 'ICMP echo request');
-    E(P.at(-1), null, 'נפל ב-' + dev(P.at(-1)).name + ': ' + hint(s, ip), 'drop')
+  const sip = ips(s)[0]?.ip;
+  SRC = sip;
+  const req = pktPlan(s, ip, sip);
+  let ev = planEvents(req, 'ICMP echo request'), dropAt = req.ok ? null : req.last;
+  if (req.ok) {
+    SRC = ip;
+    const rep = pktPlan(req.t, sip, ip);
+    ev = ev.concat(planEvents(rep, 'ICMP echo reply'));
+    if (!rep.ok) dropAt = rep.last
   }
+  if (dropAt) ev.push({ a: dropAt.id, b: null, text: 'נפל ב-' + dropAt.name + ': ' + hint(s, ip), k: 'drop' });
   sim = {
     ev,
     i: 0,
@@ -74,22 +60,28 @@ function simStep(done) {
     a = dev(e.a);
   sim.busy = true;
   const li = document.createElement('li');
-  li.textContent = (e.b != null ? a.name + ' → ' + dev(e.b).name : a.name) + ' : ' + e.text;
+  li.textContent = (e.b != null ? a.name + ' → ' + dev(e.b).name + ' : ' : e.k == 'rt' ? '' : a.name + ' : ') + e.text;
   if (e.k == 'drop') li.style.color = 'var(--bad)';
+  if (e.c) li.style.borderInlineStart = '4px solid ' + e.c, li.style.paddingInlineStart = '4px';
+  if (e.k == 'rt' || e.k == 'drop') li.dir = 'rtl', li.style.font = '12px system-ui, sans-serif', li.style.color = e.k == 'rt' ? 'var(--acc)' : 'var(--bad)';
   $('#sl').append(li);
   $('#sl').scrollTop = 1e9;
   if (e.b == null) {
     sim.x = a.x;
     sim.y = a.y;
     sim.mark = a;
+    sim.markRt = e.k == 'rt';
     sim.busy = false;
     draw();
     return done && done()
   }
   const b = dev(e.b),
     t0 = performance.now();
+  sim.mark = null;
   sim.reply = e.text.includes('reply');
+  sim.ev0 = e;
   (function f(t) {
+    if (!sim) return; /* simulation was closed during the move */
     const k = Math.min(1, (t - t0) / 650);
     sim.x = a.x + (b.x - a.x) * k;
     sim.y = a.y + (b.y - a.y) * k;
@@ -123,7 +115,15 @@ draw = function() {
     $('#ss').value = a;
     $('#sd').value = b
   }
-  if (sim) g.insertAdjacentHTML('beforeend', `<g id="pkt" transform="translate(${sim.x},${sim.y})"><rect x="-10" y="-7" width="20" height="14" rx="2" fill="${sim.reply?'#27b35a':'#f0b429'}" stroke="#222"/><path d="M-10 -7L0 1L10 -7" fill="none" stroke="#222"/></g>` + (sim.mark ? `<circle cx="${sim.mark.x}" cy="${sim.mark.y}" r="32" fill="none" stroke="#e03b3b" stroke-width="4"/>` : ''))
+  if (sim) {
+    const e = sim.ev0, s = e?.info;
+    const lab = s ? `<g class="pktlab" transform="translate(0,${e.tag ? -66 : -54})"><rect x="-118" y="0" width="236" height="${e.tag ? 52 : 40}" rx="5" fill="var(--panel)" stroke="${e.c}" stroke-width="1.5" opacity=".95"/>` +
+      `<text y="13" text-anchor="middle" style="font:600 10px monospace;fill:var(--ink)">IP ${s.sip} → ${s.dip}</text>` +
+      `<text y="25" text-anchor="middle" style="font:10px monospace;fill:var(--ink)">MAC ${s.smac} → ${s.dmac}</text>` +
+      `<text y="36" text-anchor="middle" style="font:10px monospace;fill:var(--muted)">TTL ${s.ttl}${e.reply ? ' · reply' : ''}</text>` +
+      (e.tag ? `<text y="48" text-anchor="middle" style="font:600 10px monospace;fill:${e.c}">802.1Q VLAN ${e.tag}</text>` : '') + '</g>' : '';
+    g.insertAdjacentHTML('beforeend', `<g id="pkt" transform="translate(${sim.x},${sim.y})"><rect x="-10" y="-7" width="20" height="14" rx="2" fill="${e?.c || (sim.reply ? '#27b35a' : '#f0b429')}" stroke="#222"/><path d="M-10 -7L0 1L10 -7" fill="none" stroke="#222"/>${lab}</g>` + (sim.mark ? `<circle cx="${sim.mark.x}" cy="${sim.mark.y}" r="32" fill="none" stroke="${sim.markRt ? 'var(--acc)' : '#e03b3b'}" stroke-width="4"${sim.markRt ? ' stroke-dasharray="7 4"' : ''}/>` : ''))
+  }
 };
 $('#reset').insertAdjacentHTML('beforebegin', '<button id="simb">סימולציה</button><button id="exp">ייצוא</button><button id="imp">ייבוא</button>');
 $('#simb').onclick = () => {

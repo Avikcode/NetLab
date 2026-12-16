@@ -11,9 +11,8 @@ function panel() {
   let h = F('name', 'שם', d.name);
   if (d.t == 'pc' || d.t == 'sv') {
     const f = iface(d, 0);
-    h += F('ip', 'כתובת IP', f.ip) + F('mask', 'מסכה', f.mask) + F('gw', 'שער ברירת מחדל', d.gw) + F('ip6', 'IPv6 (/64)', d.ip6) + F('gw6', 'שער IPv6', d.gw6)
+    h += F('ip', 'כתובת IP', f.ip) + F('mask', 'מסכה', f.mask) + F('gw', 'שער ברירת מחדל', d.gw) + F('dns', 'שרת DNS', d.dns) + F('ip6', 'IPv6 (/64)', d.ip6) + F('gw6', 'שער IPv6', d.gw6)
   }
-  if (d.t == 'pc' || d.t == 'sv') h += F('dns', 'שרת DNS', d.dns);
   if (d.t == 'pc') h += '<button id="dh">קבל כתובת ב-DHCP</button>';
   if (d.t == 'sv') h += F('start', 'DHCP מ-', d.start) + F('rec', 'רשומות DNS', d.rec) + '<small dir="ltr">web.lab=10.0.0.2</small>';
   if (d.t == 'rt') h += '<label><span>דגם</span><select data-k="model">' + ['2911', '1941', '4321'].map(x => `<option ${x==d.model?'selected':''}>${x}</option>`).join('') + '</select></label>';

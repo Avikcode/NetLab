@@ -49,7 +49,7 @@ addEventListener('keydown', e => {
 });
 let pduTimer = null;
 
-function pduAnim(ids, done, drop) {
+function pduAnim(ids, done, drop, info) {
   const pts = ids.map(i => dev(i)).filter(Boolean),
     id = 'penv' + (++pduN);
   if (pts.length < 2) return done();
@@ -77,7 +77,12 @@ function pduAnim(ids, done, drop) {
     const x = a.x + (b.x - a.x) * k,
       y = a.y + (b.y - a.y) * k;
     if (dt < seg * segs) {
-      if (e) e.setAttribute('transform', `translate(${x},${y})`);
+      if (e) {
+        e.setAttribute('transform', `translate(${x},${y})`);
+        const c = info?.[s]?.c, r = e.querySelector('.pe rect');
+        if (c && r && r.getAttribute('fill') != c) r.setAttribute('fill', c);
+        if (info && s > 0 && info[s - 1]?.note && !e['n' + s]) { e['n' + s] = 1; pduNote(a, info[s - 1].note, info[s].c) }
+      }
       requestAnimationFrame(f)
     } else if (drop && dt < seg * segs + fall) {
       const q = (dt - seg * segs) / fall,
@@ -94,6 +99,15 @@ function pduAnim(ids, done, drop) {
       done()
     }
   })(t0)
+}
+
+/* short note next to a router while the envelope passes through it */
+function pduNote(d, text, c) {
+  const g = document.querySelector('#net>g');
+  if (!g) return;
+  const id = 'pn' + (++pduN);
+  g.insertAdjacentHTML('beforeend', `<g id="${id}" pointer-events="none" transform="translate(${d.x},${d.y - 46})"><rect x="-58" y="-11" width="116" height="20" rx="6" fill="var(--panel)" stroke="${c}" stroke-width="1.5"/><text y="4" text-anchor="middle" style="font:600 11px system-ui;fill:var(--ink)">${text}</text></g>`);
+  setTimeout(() => document.getElementById(id)?.remove(), 1100)
 }
 
 function pduFire(a, b) {
@@ -148,22 +162,25 @@ function pduFire(a, b) {
     hops = TRON || [];
     TRON = null
   }
-  const ok = ping(a, ip);
+  const ok = ping(a, ip), sip = ips(a)[0].ip;
+  SRC = sip;
+  const req = pktPlan(a, ip, sip), T1 = planTrip(req);
   pduRender();
   if (ok) {
-    const P = path_(a.id, b.id);
-    pduAnim(P.concat(P.slice(0, -1).reverse()), () => finish(true, '', b.id));
+    SRC = ip;
+    const T2 = planTrip(pktPlan(req.t || b, sip, ip));
+    pduAnim(T1.ids.concat(T2.ids.slice(1)), () => finish(true, '', b.id), false, T1.info.concat(T2.info));
     return
   }
   const why = hint(a, ip),
     m = failMsg(a, ip),
     last = hops.length ? hops.at(-1)[0] : a;
   if (/unreachable/.test(m)) {
-    const P = path_(a.id, last.id);
-    pduAnim(P.concat(P.slice(0, -1).reverse()), () => finish(false, 'Destination host unreachable (מ-' + last.name + ') — ' + why, last.id));
+    const P = T1.ids;
+    pduAnim(P.concat(P.slice(0, -1).reverse()), () => finish(false, 'Destination host unreachable (מ-' + last.name + ') — ' + why, last.id), false, T1.info.concat(T1.info.slice().reverse().map(x => ({ c: x.c }))));
     return
   }
-  pduAnim(path_(a.id, last.id), () => {
+  pduAnim(T1.ids, () => {
     row.wait = true;
     pduFlash = {
       id: last.id,
@@ -175,7 +192,7 @@ function pduFire(a, b) {
     setTimeout(() => {
       if (row.ok === null) finish(false, 'Request timed out (' + to / 1000 + ' שניות) — ' + why, last.id)
     }, Math.max(0, t0 + to - Date.now()))
-  }, true)
+  }, true, T1.info)
 }
 $('#net').addEventListener('pointerdown', e => {
   if (!pduOn) return;
