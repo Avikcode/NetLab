@@ -1,0 +1,134 @@
+/* Share a lab as a link: netlab://lab?n=<name>&d=<compressed lab>.
+   The desktop app opens netlab:// links by itself (desktop/main.js calls netlabOpenLink);
+   anywhere else the link (or the old NETLAB1: text) is pasted into "פתיחה מקישור".
+   Opening asks: load into a new lab tab, or replace one of the existing labs. */
+const B64U = {
+  enc: u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') },
+  dec: s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u }
+};
+async function zip_(str, back) {
+  const st = new Blob([str]).stream().pipeThrough(back ? new DecompressionStream('deflate-raw') : new CompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(st).arrayBuffer())
+}
+/* only what builds the network: devices, cables, notes (no terminal history) */
+function labPack() {
+  const d = JSON.parse(JSON.stringify(S.d));
+  d.forEach(x => { delete x.log });
+  return { d, l: S.l, n: S.n, v2: 1, t: S.t || [], ...(S.task ? { task: { kind: S.task.kind, id: S.task.id, res: [], hint: 0 } } : {}) }
+}
+async function shareLink() {
+  const json = JSON.stringify(labPack()), name = (T.names?.[T.i] || '').trim();
+  let data;
+  try { data = 'z' + B64U.enc(await zip_(json)) } catch (e) { data = 'j' + B64U.enc(new TextEncoder().encode(json)) }
+  return 'netlab://lab?' + (name ? 'n=' + encodeURIComponent(name) + '&' : '') + 'd=' + data
+}
+/* link, NETLAB1: text, or a bare data part -> {o, name} or throws */
+async function linkRead(txt) {
+  txt = txt.trim();
+  if (/^NETLAB1:/.test(txt) || /^[A-Za-z0-9+/=\s]+$/.test(txt) && !/^[zj]/.test(txt)) return { o: JSON.parse(decodeURIComponent(escape(atob(txt.replace(/^NETLAB1:/, '').replace(/\s+/g, ''))))), name: '' };
+  const q = (txt.match(/[?#&](?:n=[^&]*&)?d=([zj][A-Za-z0-9_-]+)/) || [])[1] || (/^[zj][A-Za-z0-9_-]{20,}$/.test(txt) ? txt : null);
+  if (!q) throw 0;
+  const nm = (txt.match(/[?&#]n=([^&]*)/) || [])[1];
+  const raw = B64U.dec(q.slice(1)), json = q[0] == 'z' ? new TextDecoder().decode(await zip_(raw, true)) : new TextDecoder().decode(raw);
+  return { o: JSON.parse(json), name: nm ? decodeURIComponent(nm) : '' }
+}
+function labValid(o) {
+  const ids = new Set((o?.d || []).map(x => x.id));
+  return Array.isArray(o?.d) && Array.isArray(o.l) && o.d.every(x => NS[x.t] && Number.isFinite(x.x) && Number.isFinite(x.y) && Array.isArray(x.if)) && o.l.every(l => ids.has(l.a) && ids.has(l.b))
+}
+/* put a lab into tab j (j == null: a new tab) */
+function labLoad(o, name, j) {
+  save();
+  const lab = JSON.stringify({ d: o.d, l: o.l, n: +o.n || o.d.length + 1, v2: 1, t: Array.isArray(o.t) ? o.t : [], ...(o.task && (o.task.kind == 'ex' ? EXS.some(e => e.id == o.task.id) : FAULTS.some(f => f.k == o.task.id)) ? { task: o.task } : {}) });
+  T.names = T.names || [];
+  if (j == null) { T.l.push(lab); j = T.l.length - 1; T.names[j] = name || '' }
+  else { T.l[j] = lab; if (name) T.names[j] = name }
+  /* go() first saves the open tab: when we replaced the open tab, make that save write the new lab */
+  if (j == T.i) { S = JSON.parse(lab); logs = {}; modes = {} }
+  go(j);
+  tabs();
+  if (typeof taskUI == 'function') taskUI()
+}
+
+const sharedBox = (title, body) => {
+  document.getElementById('sharebox')?.remove();
+  const m = document.createElement('div');
+  m.id = 'sharebox';
+  m.innerHTML = `<div class="shb"><div class="shh"><b>${title}</b><button class="shx" title="סגירה">×</button></div>${body}</div>`;
+  document.body.append(m);
+  const close = () => m.remove();
+  m.querySelector('.shx').onclick = close;
+  m.onclick = e => { if (e.target == m) close() };
+  m.addEventListener('keydown', e => { if (e.key == 'Escape') close() });
+  return m
+};
+async function shareOpen() {
+  if (arranging) return;
+  const name = (T.names?.[T.i] || '').trim() || 'מעבדה ' + (T.i + 1);
+  const m = sharedBox('שיתוף מעבדה', `
+<div class="shsec"><div class="shl">שיתוף "${esc(name)}" (${S.d.length} מכשירים)</div>
+<textarea id="shlink" dir="ltr" rows="4" readonly>יוצר קישור...</textarea>
+<div class="shrow"><button id="shcopy" class="pri">העתק קישור</button><span id="shmsg"></span></div>
+<div class="shtip">שלחו את הקישור למי שיש לו NetLab. במחשב עם האפליקציה לחיצה על הקישור פותחת אותה. בוואטסאפ ובמייל הקישור לא תמיד לחיץ: אז מעתיקים אותו ומדביקים ב-NetLab ב"פתיחה מקישור".</div></div>
+<div class="shsec"><div class="shl">פתיחה מקישור</div><div class="shtip">קיבלתם קישור למעבדה? הדביקו אותו כאן.</div>
+<button id="shpaste">פתיחה מקישור...</button></div>`);
+  const link = await shareLink();
+  const ta = m.querySelector('#shlink');
+  ta.value = link;
+  m.querySelector('#shcopy').onclick = async () => {
+    ta.select();
+    let ok = false;
+    try { await navigator.clipboard.writeText(link); ok = true } catch (e) { try { ok = document.execCommand('copy') } catch (e2) {} }
+    m.querySelector('#shmsg').textContent = ok ? 'הקישור הועתק ✓' : 'סמנו את הקישור והעתיקו (Ctrl/⌘+C)'
+  };
+  m.querySelector('#shpaste').onclick = () => openLinkBox('')
+}
+/* the "open a lab from a link" window */
+async function openLinkBox(pre) {
+  const m = sharedBox('פתיחת מעבדה מקישור', `
+<textarea id="oplink" dir="ltr" rows="4" placeholder="netlab://lab?...  או טקסט NETLAB1:..."></textarea>
+<div id="opinfo" class="shtip"></div>
+<div id="opwhere" hidden>
+ <label><input type="radio" name="opw" value="new" checked> במעבדה חדשה (לשונית חדשה)</label>
+ <label><input type="radio" name="opw" value="old"> במקום מעבדה קיימת: <select id="optab">${T.l.map((_, j) => `<option value="${j}"${j == T.i ? ' selected' : ''}>${esc((T.names?.[j] || '').trim() || 'מעבדה ' + (j + 1))}</option>`).join('')}</select></label>
+ <div id="opwarn" class="shwarn" hidden>מה שיש עכשיו במעבדה הזאת יוחלף.</div>
+</div>
+<div class="shrow"><button id="opgo" class="pri" disabled>פתיחה</button><button id="opcancel">ביטול</button></div>`);
+  const ta = m.querySelector('#oplink'), info = m.querySelector('#opinfo'), where = m.querySelector('#opwhere'), go_ = m.querySelector('#opgo');
+  let got = null;
+  const check = async () => {
+    got = null; go_.disabled = true; where.hidden = true;
+    if (!ta.value.trim()) { info.textContent = ''; return }
+    try {
+      const r = await linkRead(ta.value);
+      if (!labValid(r.o)) throw 0;
+      got = r;
+      const kinds = { pc: 'מחשבים', sv: 'שרתים', sw: 'סוויצ\'ים', rt: 'נתבים' }, cnt = {};
+      r.o.d.forEach(x => { const k = x.t == 'sw' && x.l3 ? 'sw' : x.t; cnt[k] = (cnt[k] || 0) + 1 });
+      info.textContent = (r.name ? '"' + r.name + '": ' : 'מעבדה עם ') + Object.entries(cnt).map(([k, n]) => n + ' ' + (kinds[k] || k)).join(', ') + ', ' + r.o.l.length + ' כבלים';
+      info.className = 'shtip good';
+      where.hidden = false; go_.disabled = false
+    } catch (e) { info.textContent = 'זה לא קישור תקין של NetLab. ודאו שהעתקתם את כל הקישור.'; info.className = 'shtip bad' }
+  };
+  ta.oninput = check;
+  m.querySelectorAll('[name=opw]').forEach(r => r.onchange = () => { m.querySelector('#opwarn').hidden = m.querySelector('[name=opw]:checked').value != 'old' });
+  m.querySelector('#optab').onfocus = () => { m.querySelector('[value=old]').checked = true; m.querySelector('#opwarn').hidden = false };
+  m.querySelector('#opcancel').onclick = () => m.remove();
+  go_.onclick = () => {
+    if (!got) return;
+    const old = m.querySelector('[name=opw]:checked').value == 'old';
+    m.remove();
+    labLoad(got.o, got.name, old ? +m.querySelector('#optab').value : null)
+  };
+  ta.value = pre || '';
+  if (pre) check(); else ta.focus()
+}
+/* called by the desktop app when a netlab:// link was clicked */
+window.netlabOpenLink = url => { document.getElementById('learnbox')?.remove(); openLinkBox(String(url || '')) };
+/* the page itself opened with a lab in its address (#d=... or ?d=...) */
+addEventListener('load', () => { const h = location.hash + location.search; if (/[#?&]d=[zj]/.test(h)) { openLinkBox(h); history.replaceState(null, '', location.pathname) } });
+
+$('#exp').insertAdjacentHTML('beforebegin', '<button id="share">שיתוף</button>');
+$('#share').onclick = shareOpen;
+/* the old "import" button opens the same window (accepts NETLAB1: text too, and asks where) */
+$('#imp').onclick = () => openLinkBox('');

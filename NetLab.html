@@ -9391,6 +9391,141 @@ panel = function() {
 /* remember a successful SSH login during an exercise (the user may exit the session before "בדוק") */
 const outLearn0 = out;
 out = function(d) { const r = outLearn0.apply(this, arguments); if (S.task && !S.task.ssh && modes[d.id]?.rem?.kind == 'ssh') S.task.ssh = true; return r };
+document.head.insertAdjacentHTML('beforeend', "<style>/* share / open-from-link windows */\n#sharebox{position:fixed;inset:0;z-index:41;background:#0009;display:flex;align-items:center;justify-content:center}\n#sharebox .shb{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(560px,94vw);max-height:88vh;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 18px 50px #0007}\n#sharebox .shh{display:flex;align-items:center;justify-content:space-between}\n#sharebox .shh b{font-size:17px}\n#sharebox .shx{font-size:18px;padding:2px 10px}\n#sharebox .shsec{display:flex;flex-direction:column;gap:8px;padding-top:6px}\n#sharebox .shsec+.shsec{border-top:1px solid var(--line);padding-top:12px}\n#sharebox .shl{font-weight:600}\n#sharebox textarea{width:100%;box-sizing:border-box;font:12px monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical;word-break:break-all}\n#sharebox .shrow{display:flex;gap:8px;align-items:center}\n#sharebox .pri{background:var(--acc);color:#fff;border-color:var(--acc)}\n#sharebox .pri:disabled{opacity:.45}\n#sharebox .shtip{font-size:12px;color:var(--muted);line-height:1.5}\n#sharebox .shtip.good{color:#2fbf71;font-size:13px}\n#sharebox .shtip.bad{color:var(--bad);font-size:13px}\n#sharebox #opwhere{display:flex;flex-direction:column;gap:6px;font-size:13px}\n#sharebox #opwhere[hidden]{display:none}\n#sharebox .shwarn{color:#e0a030;font-size:12px}\n#sharebox #shmsg{font-size:12px;color:#2fbf71}\n#sharebox #opwhere label{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:auto}\n#sharebox #opwhere input[type=radio]{margin:0;width:auto}</style>");
+/* Share a lab as a link: netlab://lab?n=<name>&d=<compressed lab>.
+   The desktop app opens netlab:// links by itself (desktop/main.js calls netlabOpenLink);
+   anywhere else the link (or the old NETLAB1: text) is pasted into "פתיחה מקישור".
+   Opening asks: load into a new lab tab, or replace one of the existing labs. */
+const B64U = {
+  enc: u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') },
+  dec: s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u }
+};
+async function zip_(str, back) {
+  const st = new Blob([str]).stream().pipeThrough(back ? new DecompressionStream('deflate-raw') : new CompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(st).arrayBuffer())
+}
+/* only what builds the network: devices, cables, notes (no terminal history) */
+function labPack() {
+  const d = JSON.parse(JSON.stringify(S.d));
+  d.forEach(x => { delete x.log });
+  return { d, l: S.l, n: S.n, v2: 1, t: S.t || [], ...(S.task ? { task: { kind: S.task.kind, id: S.task.id, res: [], hint: 0 } } : {}) }
+}
+async function shareLink() {
+  const json = JSON.stringify(labPack()), name = (T.names?.[T.i] || '').trim();
+  let data;
+  try { data = 'z' + B64U.enc(await zip_(json)) } catch (e) { data = 'j' + B64U.enc(new TextEncoder().encode(json)) }
+  return 'netlab://lab?' + (name ? 'n=' + encodeURIComponent(name) + '&' : '') + 'd=' + data
+}
+/* link, NETLAB1: text, or a bare data part -> {o, name} or throws */
+async function linkRead(txt) {
+  txt = txt.trim();
+  if (/^NETLAB1:/.test(txt) || /^[A-Za-z0-9+/=\s]+$/.test(txt) && !/^[zj]/.test(txt)) return { o: JSON.parse(decodeURIComponent(escape(atob(txt.replace(/^NETLAB1:/, '').replace(/\s+/g, ''))))), name: '' };
+  const q = (txt.match(/[?#&](?:n=[^&]*&)?d=([zj][A-Za-z0-9_-]+)/) || [])[1] || (/^[zj][A-Za-z0-9_-]{20,}$/.test(txt) ? txt : null);
+  if (!q) throw 0;
+  const nm = (txt.match(/[?&#]n=([^&]*)/) || [])[1];
+  const raw = B64U.dec(q.slice(1)), json = q[0] == 'z' ? new TextDecoder().decode(await zip_(raw, true)) : new TextDecoder().decode(raw);
+  return { o: JSON.parse(json), name: nm ? decodeURIComponent(nm) : '' }
+}
+function labValid(o) {
+  const ids = new Set((o?.d || []).map(x => x.id));
+  return Array.isArray(o?.d) && Array.isArray(o.l) && o.d.every(x => NS[x.t] && Number.isFinite(x.x) && Number.isFinite(x.y) && Array.isArray(x.if)) && o.l.every(l => ids.has(l.a) && ids.has(l.b))
+}
+/* put a lab into tab j (j == null: a new tab) */
+function labLoad(o, name, j) {
+  save();
+  const lab = JSON.stringify({ d: o.d, l: o.l, n: +o.n || o.d.length + 1, v2: 1, t: Array.isArray(o.t) ? o.t : [], ...(o.task && (o.task.kind == 'ex' ? EXS.some(e => e.id == o.task.id) : FAULTS.some(f => f.k == o.task.id)) ? { task: o.task } : {}) });
+  T.names = T.names || [];
+  if (j == null) { T.l.push(lab); j = T.l.length - 1; T.names[j] = name || '' }
+  else { T.l[j] = lab; if (name) T.names[j] = name }
+  /* go() first saves the open tab: when we replaced the open tab, make that save write the new lab */
+  if (j == T.i) { S = JSON.parse(lab); logs = {}; modes = {} }
+  go(j);
+  tabs();
+  if (typeof taskUI == 'function') taskUI()
+}
+
+const sharedBox = (title, body) => {
+  document.getElementById('sharebox')?.remove();
+  const m = document.createElement('div');
+  m.id = 'sharebox';
+  m.innerHTML = `<div class="shb"><div class="shh"><b>${title}</b><button class="shx" title="סגירה">×</button></div>${body}</div>`;
+  document.body.append(m);
+  const close = () => m.remove();
+  m.querySelector('.shx').onclick = close;
+  m.onclick = e => { if (e.target == m) close() };
+  m.addEventListener('keydown', e => { if (e.key == 'Escape') close() });
+  return m
+};
+async function shareOpen() {
+  if (arranging) return;
+  const name = (T.names?.[T.i] || '').trim() || 'מעבדה ' + (T.i + 1);
+  const m = sharedBox('שיתוף מעבדה', `
+<div class="shsec"><div class="shl">שיתוף "${esc(name)}" (${S.d.length} מכשירים)</div>
+<textarea id="shlink" dir="ltr" rows="4" readonly>יוצר קישור...</textarea>
+<div class="shrow"><button id="shcopy" class="pri">העתק קישור</button><span id="shmsg"></span></div>
+<div class="shtip">שלחו את הקישור למי שיש לו NetLab. במחשב עם האפליקציה לחיצה על הקישור פותחת אותה. בוואטסאפ ובמייל הקישור לא תמיד לחיץ: אז מעתיקים אותו ומדביקים ב-NetLab ב"פתיחה מקישור".</div></div>
+<div class="shsec"><div class="shl">פתיחה מקישור</div><div class="shtip">קיבלתם קישור למעבדה? הדביקו אותו כאן.</div>
+<button id="shpaste">פתיחה מקישור...</button></div>`);
+  const link = await shareLink();
+  const ta = m.querySelector('#shlink');
+  ta.value = link;
+  m.querySelector('#shcopy').onclick = async () => {
+    ta.select();
+    let ok = false;
+    try { await navigator.clipboard.writeText(link); ok = true } catch (e) { try { ok = document.execCommand('copy') } catch (e2) {} }
+    m.querySelector('#shmsg').textContent = ok ? 'הקישור הועתק ✓' : 'סמנו את הקישור והעתיקו (Ctrl/⌘+C)'
+  };
+  m.querySelector('#shpaste').onclick = () => openLinkBox('')
+}
+/* the "open a lab from a link" window */
+async function openLinkBox(pre) {
+  const m = sharedBox('פתיחת מעבדה מקישור', `
+<textarea id="oplink" dir="ltr" rows="4" placeholder="netlab://lab?...  או טקסט NETLAB1:..."></textarea>
+<div id="opinfo" class="shtip"></div>
+<div id="opwhere" hidden>
+ <label><input type="radio" name="opw" value="new" checked> במעבדה חדשה (לשונית חדשה)</label>
+ <label><input type="radio" name="opw" value="old"> במקום מעבדה קיימת: <select id="optab">${T.l.map((_, j) => `<option value="${j}"${j == T.i ? ' selected' : ''}>${esc((T.names?.[j] || '').trim() || 'מעבדה ' + (j + 1))}</option>`).join('')}</select></label>
+ <div id="opwarn" class="shwarn" hidden>מה שיש עכשיו במעבדה הזאת יוחלף.</div>
+</div>
+<div class="shrow"><button id="opgo" class="pri" disabled>פתיחה</button><button id="opcancel">ביטול</button></div>`);
+  const ta = m.querySelector('#oplink'), info = m.querySelector('#opinfo'), where = m.querySelector('#opwhere'), go_ = m.querySelector('#opgo');
+  let got = null;
+  const check = async () => {
+    got = null; go_.disabled = true; where.hidden = true;
+    if (!ta.value.trim()) { info.textContent = ''; return }
+    try {
+      const r = await linkRead(ta.value);
+      if (!labValid(r.o)) throw 0;
+      got = r;
+      const kinds = { pc: 'מחשבים', sv: 'שרתים', sw: 'סוויצ\'ים', rt: 'נתבים' }, cnt = {};
+      r.o.d.forEach(x => { const k = x.t == 'sw' && x.l3 ? 'sw' : x.t; cnt[k] = (cnt[k] || 0) + 1 });
+      info.textContent = (r.name ? '"' + r.name + '": ' : 'מעבדה עם ') + Object.entries(cnt).map(([k, n]) => n + ' ' + (kinds[k] || k)).join(', ') + ', ' + r.o.l.length + ' כבלים';
+      info.className = 'shtip good';
+      where.hidden = false; go_.disabled = false
+    } catch (e) { info.textContent = 'זה לא קישור תקין של NetLab. ודאו שהעתקתם את כל הקישור.'; info.className = 'shtip bad' }
+  };
+  ta.oninput = check;
+  m.querySelectorAll('[name=opw]').forEach(r => r.onchange = () => { m.querySelector('#opwarn').hidden = m.querySelector('[name=opw]:checked').value != 'old' });
+  m.querySelector('#optab').onfocus = () => { m.querySelector('[value=old]').checked = true; m.querySelector('#opwarn').hidden = false };
+  m.querySelector('#opcancel').onclick = () => m.remove();
+  go_.onclick = () => {
+    if (!got) return;
+    const old = m.querySelector('[name=opw]:checked').value == 'old';
+    m.remove();
+    labLoad(got.o, got.name, old ? +m.querySelector('#optab').value : null)
+  };
+  ta.value = pre || '';
+  if (pre) check(); else ta.focus()
+}
+/* called by the desktop app when a netlab:// link was clicked */
+window.netlabOpenLink = url => { document.getElementById('learnbox')?.remove(); openLinkBox(String(url || '')) };
+/* the page itself opened with a lab in its address (#d=... or ?d=...) */
+addEventListener('load', () => { const h = location.hash + location.search; if (/[#?&]d=[zj]/.test(h)) { openLinkBox(h); history.replaceState(null, '', location.pathname) } });
+
+$('#exp').insertAdjacentHTML('beforebegin', '<button id="share">שיתוף</button>');
+$('#share').onclick = shareOpen;
+/* the old "import" button opens the same window (accepts NETLAB1: text too, and asks where) */
+$('#imp').onclick = () => openLinkBox('');
 document.head.insertAdjacentHTML('beforeend', "<style>/* ===== New design: colors, top bar, equipment bar, minimap, color terminal ===== */\n\n/* theme colors (dark is the default, set on <html> in index.html) */\n:root[data-theme=dark] {\n  --bg: #0f1720; --panel: #141f2b; --ink: #d7e3ec; --line: #26384a; --acc: #3cc4a0;\n  --cab: #3d5468; --bad: #f07a7a; --muted: #8aa0b2; --term: #0a1118; --side: #121c27;\n  --pc-f: #0c447c; --pc-s: #4a9be6; --sw-f: #27500a; --sw-s: #74b02e;\n  --rt-f: #633806; --rt-s: #ef9f27; --sv-f: #3c3489; --sv-s: #8f88e6;\n  --t-prompt: #5dcaa5; --t-ok: #97c459; --t-err: #f09595; --t-dim: #8aa0b2;\n}\n:root[data-theme=light], :root:not([data-theme]) {\n  --bg: #eef2f5; --panel: #fff; --ink: #16242e; --line: #cfd9e0; --acc: #0f7c68;\n  --cab: #8ea3b3; --bad: #c73a3a; --muted: #5d7180; --term: #f7f9fb; --side: #f6f8fa;\n  --pc-f: #e6f1fb; --pc-s: #185fa5; --sw-f: #eaf3de; --sw-s: #3b6d11;\n  --rt-f: #faeeda; --rt-s: #a8650d; --sv-f: #eeedfe; --sv-s: #534ab7;\n  --t-prompt: #0f6e56; --t-ok: #3b6d11; --t-err: #b32d2d; --t-dim: #5d7180;\n}\n\n/* top bar: brand, lab tabs, tool buttons */\n#top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none }\n#brand { font-weight: 600; font-size: 16px; color: var(--acc); padding-inline-end: 4px }\n#top #tabs { flex: 1 1 auto; padding: 0 !important; min-width: 120px; overflow-x: auto; scrollbar-width: thin }\n#tabs > * { flex: 0 0 auto }\n#tabs button { border: 0; background: transparent; color: var(--muted); padding: 4px 10px }\n#tabs button.on { background: var(--line); color: var(--ink) }\n#top header { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; padding: 0; background: none; border: 0; gap: 2px; align-items: center }\n#top #pv, #top #sim { flex: 0 0 100% }\nheader button[id] { font-size: 0; min-width: 46px; height: 46px; padding: 3px 4px 2px; border: 0; background: transparent; color: var(--ink); border-radius: 8px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px }\nheader button[id]:hover { background: var(--line) }\nheader button[id].on { background: var(--acc); color: var(--panel) }\n/* icon on top, a small word under it */\nheader button[id]::after { content: ''; order: -1; width: 20px; height: 20px; flex: none; background: currentColor; -webkit-mask: var(--ic) center/contain no-repeat; mask: var(--ic) center/contain no-repeat }\nheader button[id]::before { content: attr(data-lb); font-size: 11px; line-height: 1.1; white-space: nowrap; color: var(--muted) }\nheader button[id].on::before { color: inherit }\n/* show the full words while arranging buttons, or while a button asks to confirm */\nheader button[id][data-ok], #arr.on { font-size: 13px; flex-direction: row; height: 34px; padding: 4px 10px }\nheader button[id][data-ok]::after, #arr.on::after, header button[id][data-ok]::before, #arr.on::before { display: none }\n#undo, #cable, #demo, #arr { margin-inline-start: 12px }\n#settings { font-size: 0 !important; position: relative !important; inset: auto !important; bottom: auto !important; right: auto !important; width: auto !important; height: 46px !important; border-radius: 7px !important; box-shadow: none !important; z-index: auto !important }\n\n/* equipment bar on the side of the canvas */\n#stage { flex: 1; display: flex; min-width: 0; min-height: 0; position: relative }\n#palette { flex: none; width: 92px; background: var(--side); border-inline-start: 1px solid var(--line); padding: 8px 6px; display: flex; flex-direction: column; gap: 6px; overflow: auto }\n#ipmode { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; margin: 2px 0 }\n#ipmode > span { color: var(--muted); min-width: 70px }\n#ipmode label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; margin: 0 }\n#ipmode input { accent-color: var(--acc); width: 15px; height: 15px; margin: 0 }\n#ipmode button { padding: 2px 10px; font-size: 12px }\n#side input.auto { opacity: .65; cursor: default }\n#palette .pt { font-size: 11px; color: var(--muted); text-align: center; display: flex; align-items: center; justify-content: center; gap: 4px }\n#palette .pt button { all: unset; cursor: pointer; font-size: 12px; padding: 1px 5px; border-radius: 5px; color: var(--muted) }\n#palette .pt button:hover { color: var(--acc) }\n#palette.edit .pt button { background: var(--acc); color: var(--panel); font-size: 11px }\n#palette button.off { display: none }\n/* editing the equipment bar: red − hides an item, green + brings it back */\n#palette.edit button[data-add] { cursor: pointer; outline: 1px dashed var(--line); outline-offset: -1px; position: relative }\n#palette.edit button[data-add]::before { content: '−'; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; line-height: 15px; border-radius: 50%; background: #d12f2f; color: #fff; font-weight: 700; font-size: 13px }\n#palette.edit button[data-add].off { display: flex; opacity: .45 }\n#palette.edit button[data-add].off::before { content: '+'; background: #23834f }\n#palette button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 9px; font-size: 12px; line-height: 1.2; touch-action: none; cursor: grab }\n#palette button svg { width: 46px; height: 26px; flex: none; background: none; pointer-events: none }\n#palette button small { color: var(--muted); font-size: 10px }\n#palette button[data-add=pc] { border-color: var(--pc-s); background: color-mix(in srgb, var(--pc-s) 14%, transparent) }\n#palette button[data-add=sw] { border-color: var(--sw-s); background: color-mix(in srgb, var(--sw-s) 14%, transparent) }\n#palette button[data-add=rt] { border-color: var(--rt-s); background: color-mix(in srgb, var(--rt-s) 14%, transparent) }\n#palette button[data-add=sv] { border-color: var(--sv-s); background: color-mix(in srgb, var(--sv-s) 14%, transparent) }\n#ghost { position: fixed; z-index: 50; pointer-events: none; opacity: .8; transform: translate(-50%, -50%) }\n@media (max-width: 700px) { #palette { width: 70px } #palette button small { display: none } }\n\n/* canvas */\nsvg#net { background: radial-gradient(color-mix(in srgb, var(--ink) 13%, transparent) 1px, transparent 1px) 0 0/22px 22px }\n.vz text { font-size: 11px; text-anchor: start; stroke: none !important }\n\n/* minimap (top-left corner of the canvas) */\n#mini { position: absolute; bottom: 10px; left: 10px; width: 130px; height: 84px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; z-index: 4; cursor: pointer; opacity: .92; direction: ltr }\n#mini[hidden] { display: none }\n#mini svg { width: 100%; height: 100%; display: block; background: none }\n\n/* side panel and terminal */\naside { background: var(--side) }\n#term { background: var(--term) !important; border: 1px solid var(--line); line-height: 1.55 }\n#term .tp { color: var(--t-prompt) }\n#term .tok { color: var(--t-ok) }\n#term .terr { color: var(--t-err) }\n#term .tdim { color: var(--t-dim) }\n#ports { display: flex; flex-direction: column; gap: 2px; font-size: 12px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel) }\n#ports .r { display: flex; justify-content: space-between; gap: 8px; direction: ltr }\n#ports .r span:first-child { color: var(--muted) }\n#ports i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 6px }\n@media (max-width: 700px) { #top { gap: 4px; padding: 4px 6px } #top header { flex: 1 1 100%; justify-content: center } #undo, #cable, #demo, #arr { margin-inline-start: 4px } header button[id] { min-width: 34px; height: 34px } header button[id]::before { display: none } }\n@media (max-width: 700px) { #mini { width: 96px; height: 62px } }\n#tabs .tabpen { padding: 4px 6px; color: var(--muted); font-size: 13px }\n#tabs .tabpen:hover { color: var(--acc) }\n#tabs input { width: 130px; padding: 3px 8px; direction: rtl }\n/* customize toolbar: buttons keep their icon and word; a red − (hide) or green + (show) badge in the corner */\nheader button[id].off:not(#arr) { display: none }\nheader.arr button[id]:not(#arr) { outline: 1px dashed var(--line); outline-offset: -1px; cursor: move;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, radial-gradient(circle at 9px 9px, #d12f2f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id].off:not(#arr) { display: inline-flex; opacity: .5;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, linear-gradient(#fff, #fff) 8px 5px / 2px 8px no-repeat, radial-gradient(circle at 9px 9px, #23834f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id]:not(#arr)::before { content: attr(data-lb); display: block; width: auto; height: auto; line-height: 1.1; margin: 0; border-radius: 0; background: none; color: var(--muted); font-weight: 400; font-size: 11px }</style>");
 /* ===== New design: top bar with icons, equipment bar, device colors, VLAN zones, minimap, color terminal ===== */
 
@@ -9401,6 +9536,7 @@ const ICONS = {
   cable: 'M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4',
   pdub: 'M3 6h18v12H3zM3 6l9 7 9-7',
   simb: 'M7 4l13 8-13 8z',
+  share: 'M18 3a3 3 0 1 0 0 6a3 3 0 1 0 0-6M6 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M18 15a3 3 0 1 0 0 6a3 3 0 1 0 0-6M8.6 13.5l6.8 4M15.4 6.5l-6.8 4',
   learn: 'M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6',
   audit: 'M10 6h10M10 12h10M10 18h10M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17',
   write: 'M4 20h4L18.5 9.5a2.83 2.83 0 0 0-4-4L4 16v4M13.5 6.5l4 4',
@@ -9413,8 +9549,8 @@ const ICONS = {
   theme: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',
   settings: 'M10.3 4.3c.4-1.8 2.9-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.6c1.8.4 1.8 2.9 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.8 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-2.9 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.8-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-2.9 0-3.4a1.7 1.7 0 0 0 1-2.6c-.9-1.5.8-3.3 2.4-2.4c1 .6 2.3.1 2.6-1.1M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0'
 };
-const TIPS = { learn: 'למידה: תרגילים, מצא את התקלה, Subnetting', undo: 'ביטול (Ctrl+Z)', del: 'מחיקה', cable: 'כבלים', pdub: 'פינג מהיר', simb: 'סימולציה', audit: 'בדיקת מעבדה', write: 'כתיבה (N)', demo: 'רשת לדוגמה', open: 'פתיחת קובץ pkt', imp: 'ייבוא', exp: 'ייצוא', reset: 'איפוס מעבדה', arr: 'התאמת סרגל: סידור והסתרה של כפתורים', theme: 'מצב כהה / בהיר', settings: 'הגדרות' };
-const LABELS = { learn: 'למידה', undo: 'ביטול', del: 'מחיקה', cable: 'כבלים', pdub: 'פינג', simb: 'סימולציה', audit: 'בדיקה', write: 'כתיבה', demo: 'רשת לדוגמה', open: 'פתיחה', imp: 'ייבוא', exp: 'ייצוא', reset: 'איפוס', arr: 'התאמת סרגל', theme: 'כהה / בהיר', settings: 'הגדרות' };
+const TIPS = { share: 'שיתוף מעבדה בקישור / פתיחה מקישור', learn: 'למידה: תרגילים, מצא את התקלה, Subnetting', undo: 'ביטול (Ctrl+Z)', del: 'מחיקה', cable: 'כבלים', pdub: 'פינג מהיר', simb: 'סימולציה', audit: 'בדיקת מעבדה', write: 'כתיבה (N)', demo: 'רשת לדוגמה', open: 'פתיחת קובץ pkt', imp: 'ייבוא', exp: 'ייצוא', reset: 'איפוס מעבדה', arr: 'התאמת סרגל: סידור והסתרה של כפתורים', theme: 'מצב כהה / בהיר', settings: 'הגדרות' };
+const LABELS = { share: 'שיתוף', learn: 'למידה', undo: 'ביטול', del: 'מחיקה', cable: 'כבלים', pdub: 'פינג', simb: 'סימולציה', audit: 'בדיקה', write: 'כתיבה', demo: 'רשת לדוגמה', open: 'פתיחה', imp: 'ייבוא', exp: 'ייצוא', reset: 'איפוס', arr: 'התאמת סרגל', theme: 'כהה / בהיר', settings: 'הגדרות' };
 const iconUrl = d => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='${d}'/></svg>`)}")`;
 
 function designTopBar() {
@@ -9429,7 +9565,7 @@ function designTopBar() {
   try {
     saved = localStorage.getItem('netlab-order')
   } catch (e) {}
-  if (!saved) ['undo', 'del', 'cable', 'pdub', 'simb', 'learn', 'audit', 'write', 'demo', 'open', 'imp', 'exp', 'reset', 'arr', 'theme', 'settings'].forEach(id => {
+  if (!saved) ['undo', 'del', 'cable', 'pdub', 'simb', 'learn', 'audit', 'write', 'demo', 'open', 'imp', 'exp', 'share', 'reset', 'arr', 'theme', 'settings'].forEach(id => {
     const b = document.getElementById(id);
     if (b) head.append(b)
   });

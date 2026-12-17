@@ -28,5 +28,7 @@ if plist:
     d = plistlib.loads(plist.read_bytes())
     if 'ElectronAsarIntegrity' in d:
         d['ElectronAsarIntegrity']['Resources/app.asar']['hash'] = hashlib.sha256(js).hexdigest()
-        plist.write_bytes(plistlib.dumps(d))
+    # netlab:// links open this app (Mac reads the scheme from Info.plist)
+    d['CFBundleURLTypes'] = [{'CFBundleURLName': 'NetLab lab link', 'CFBundleURLSchemes': ['netlab']}]
+    plist.write_bytes(plistlib.dumps(d))
 print('ok', asar, len(new['NetLab.html']), 'bytes')

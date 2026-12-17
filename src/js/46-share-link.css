@@ -1,0 +1,22 @@
+/* share / open-from-link windows */
+#sharebox{position:fixed;inset:0;z-index:41;background:#0009;display:flex;align-items:center;justify-content:center}
+#sharebox .shb{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(560px,94vw);max-height:88vh;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 18px 50px #0007}
+#sharebox .shh{display:flex;align-items:center;justify-content:space-between}
+#sharebox .shh b{font-size:17px}
+#sharebox .shx{font-size:18px;padding:2px 10px}
+#sharebox .shsec{display:flex;flex-direction:column;gap:8px;padding-top:6px}
+#sharebox .shsec+.shsec{border-top:1px solid var(--line);padding-top:12px}
+#sharebox .shl{font-weight:600}
+#sharebox textarea{width:100%;box-sizing:border-box;font:12px monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical;word-break:break-all}
+#sharebox .shrow{display:flex;gap:8px;align-items:center}
+#sharebox .pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+#sharebox .pri:disabled{opacity:.45}
+#sharebox .shtip{font-size:12px;color:var(--muted);line-height:1.5}
+#sharebox .shtip.good{color:#2fbf71;font-size:13px}
+#sharebox .shtip.bad{color:var(--bad);font-size:13px}
+#sharebox #opwhere{display:flex;flex-direction:column;gap:6px;font-size:13px}
+#sharebox #opwhere[hidden]{display:none}
+#sharebox .shwarn{color:#e0a030;font-size:12px}
+#sharebox #shmsg{font-size:12px;color:#2fbf71}
+#sharebox #opwhere label{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:auto}
+#sharebox #opwhere input[type=radio]{margin:0;width:auto}
