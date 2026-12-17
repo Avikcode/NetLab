@@ -4,7 +4,7 @@ const mac = (x, p) => {
   const h = (x.id * 16 + p).toString(16).padStart(6, '0');
   return '00a0.c9' + h.slice(0, 2) + '.' + h.slice(2)
 };
-const status = (d, p) => !linked(d, p) ? 'notconnect' : d.t == 'sw' ? (d.sw?.[p]?.off ? (d.sw[p].err ? 'err-disabled' : 'disabled') : 'connected') : (d.down?.[p] ? 'administratively down' : 'up');
+const status = (d, p) => !linked(d, p) ? 'notconnect' : d.t == 'sw' ? (d.sw?.[p]?.off ? (d.sw[p].err ? 'err-disabled' : 'disabled') : peerDown(d, p) ? 'notconnect' : 'connected') : (d.down?.[p] ? 'administratively down' : peerDown(d, p) ? 'down' : 'up');
 /* layer of extra() - priority order: 90-layers.js */
 function cmdShowCommands(d, c, m, say, next) {
   if (m.ask || d.t != 'rt' && d.t != 'sw') return next(d, c, m, say);

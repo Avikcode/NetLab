@@ -162,7 +162,7 @@ function runReviewRound(d, line, next) {
     }
   }
   next(d, line);
-  if (m.m == '#' && /^(wr(ite)?(\s+me\w*)?|copy\s+run\w*\s+start\w*)$/i.test(c)) {
+  if (m.m == '#' && /^(wr(ite)?(\s+me\w*)?|copy\s+run\S*\s+start\S*)$/i.test(c)) {
     d.startup = cfgSnap(d);
     save()
   }

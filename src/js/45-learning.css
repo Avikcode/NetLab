@@ -47,3 +47,19 @@
 #cmdx{direction:rtl;font-size:12px;color:var(--muted);min-height:16px;padding:2px 2px 0}
 #task code,#learnbox code{font:12px monospace;background:var(--bg);padding:0 4px;border-radius:4px;unicode-bidi:isolate}
 #task .th.rev{margin:6px 0 10px}
+
+/* exercise list by topic */
+#learnbox h4 small{font-weight:400;opacity:.8;margin-inline-start:4px}
+#learnbox .lx b{display:flex;align-items:center;gap:6px;width:100%}
+#learnbox .lx .lv{font-style:normal;font-weight:500;font-size:11px;padding:1px 7px;border-radius:9px;margin-inline-start:auto;background:#2fbf7122;color:#2fbf71}
+#learnbox .lx .lv1{background:#e0a10022;color:#d39a00}
+#learnbox .lx .lv2{background:#e5484d22;color:#e5484d}
+#learnbox .lx.done{opacity:.75}
+#learnbox .lx.done b{color:#2fbf71}
+#learnbox .lprog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:10px}
+#learnbox .lprog div{height:100%;background:#2fbf71}
+#learnbox .lprogt{margin:4px 0 0}
+#task details.tab{margin:6px 0 2px;font-size:12px;line-height:1.5;background:var(--bg);border-radius:8px;padding:5px 8px}
+#task details.tab summary{cursor:pointer;color:var(--acc);font-weight:600}
+#task details.tab div{margin-top:4px}
+#task.min details.tab{display:none}

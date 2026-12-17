@@ -1,5 +1,5 @@
 /* Cisco-style errors */
-const NOOP = ['terminal length *', 'disable', 'clock set *', 'spanning-tree portfast', 'spanning-tree mode *', 'description *', 'duplex *', 'speed *', 'bandwidth *', 'clock rate *', 'service password-encryption', 'no ip domain-lookup', 'ip domain-lookup', 'banner motd *', 'logging synchronous', 'exec-timeout *', 'enable password *', 'name *', 'no cdp run', 'cdp run', 'switchport trunk *', 'switchport nonegotiate'].map(s => s.split(' '));
+const NOOP = ['terminal length *', 'disable', 'clock set *', 'spanning-tree portfast', 'spanning-tree mode *', 'description *', 'duplex *', 'speed *', 'bandwidth *', 'clock rate *', 'no ip domain-lookup', 'ip domain-lookup', 'logging synchronous', 'exec-timeout *', 'enable password *', 'name *', 'no cdp run', 'cdp run', 'switchport trunk *', 'switchport nonegotiate'].map(s => s.split(' '));
 CMDS.push(...NOOP, ['write'], ['write', 'memory'], ['show', 'standby'], ['show', 'port-security', '*'], ['show', 'ntp', 'associations'], ['crypto', 'key', 'generate', 'rsa', '*'], ['username', '*', 'password', '*']);
 const pt = (p, i) => p[i] ?? (p.at(-1) == '*' ? '*' : undefined),
   ALIAS = {

@@ -147,6 +147,16 @@ function ciscoPing(d, c, r) {
   const pr = promptText(d),
     say = s => out(d, s + '\n');
   if (!xpO.noEcho) say(pr + ' ' + c);
+  if (/:/.test(r[1]) && n6(r[1]) != null) {
+    /* IPv6 ping on a router, IOS format */
+    const n = r[2] ? Math.min(1000, Math.max(1, +r[2])) : 5, ok = ping6(d, r[1]);
+    say('Type escape sequence to abort.');
+    say('Sending ' + n + ', 100-byte ICMP Echos to ' + r[1].toUpperCase() + ', timeout is 2 seconds:');
+    say((ok ? '!' : '.').repeat(n));
+    say('Success rate is ' + (ok ? 100 : 0) + ' percent (' + (ok ? n : 0) + '/' + n + ')' + (ok ? ', round-trip min/avg/max = 0/1/4 ms' : ''));
+    prompt_();
+    return
+  }
   const ip = resolve(d, r[1]),
     n = r[2] ? Math.min(1000, Math.max(1, +r[2])) : 5;
   if (!ip || num(ip) == null) {

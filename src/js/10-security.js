@@ -17,15 +17,28 @@ function secure(c, id) {
   return false
 }
 WORDS.push('secret', 'password', 'username', 'login', 'line', 'console', 'transport', 'input', 'crypto', 'key', 'generate', 'rsa', 'ip', 'domain-name', 'port-security', 'maximum', 'violation', 'mac-address', 'sticky', 'helper-address');
+/* how IOS shows passwords in the config: secret = "5 $1$salt$hash", service password-encryption = "7 <hex>" */
+function type7(pw) {
+  const K = 'dsfd;kfoA,.iyewrkldJKDHSUBsgvca69834ncxv9873254k;fg87', seed = [...pw].reduce((a, c) => a + c.charCodeAt(0), 0) % 16;
+  return String(seed).padStart(2, '0') + [...pw].map((c, i) => (c.charCodeAt(0) ^ K.charCodeAt((seed + i) % K.length)).toString(16).toUpperCase().padStart(2, '0')).join('')
+}
+function md5Look(pw) {
+  const A = './0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+  let h = 2166136261;
+  const g = n => { let o = ''; for (let i = 0; i < n; i++) { h = Math.imul(h ^ (pw.charCodeAt(i % pw.length) + i), 16777619) >>> 0; o += A[h % 64] } return o };
+  return '$1$' + g(4) + '$' + g(22)
+}
 /* layer of config() - priority order: 90-layers.js */
 function cfgSecurity(d, next) {
   const o = [next(d)];
-  if (d.secret) o.push('enable secret ****');
-  if (d.user) o.push('username ' + d.user.name + ' secret ****');
+  if (d.pwenc) o[0] = 'service password-encryption\n' + o[0];
+  if (d.motd != null) o.push('banner motd ^C' + d.motd + '^C');
+  if (d.secret) o.push('enable secret 5 ' + md5Look(d.secret));
+  if (d.user) o.push('username ' + d.user.name + ' secret 5 ' + md5Look(d.user.pass || d.user.name));
   if (d.domain) o.push('ip domain-name ' + d.domain);
   for (const k in d.lines || {}) {
     const l = d.lines[k];
-    o.push('line ' + k, ...[l.password && ' password ****', l.login && ' login' + (l.login == 'local' ? ' local' : ''), l.transport && ' transport input ' + l.transport].filter(Boolean))
+    o.push('line ' + k, ...[l.password && ' password ' + (d.pwenc ? '7 ' + type7(l.password) : l.password), l.login && ' login' + (l.login == 'local' ? ' local' : ''), l.transport && ' transport input ' + l.transport].filter(Boolean))
   }
   for (const p in d.helper || {}) o.push('interface ' + pname(d, +p), ' ip helper-address ' + d.helper[p]);
   for (const p in d.sw || {}) {

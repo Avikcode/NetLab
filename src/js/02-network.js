@@ -5,6 +5,13 @@ const num = s => {
 };
 const same = (a, b, m) => num(a) != null && num(b) != null && num(m) != null && ((num(a) & num(m)) >>> 0) == ((num(b) & num(m)) >>> 0);
 const linked = (d, p) => S.l.some(l => l.a == d.id && l.ap == p || l.b == d.id && l.bp == p);
+/* the device on the other end of the cable shut its port (shutdown): this side goes down/down too, as on real gear */
+const peerDown = (d, p) => S.l.some(l => {
+  const o = l.a == d.id && l.ap == p ? [l.b, l.bp] : l.b == d.id && l.bp == p ? [l.a, l.ap] : null;
+  if (!o) return false;
+  const x = S.d.find(k => k.id == o[0]);
+  return !!x && (x.t == 'rt' ? !!x.down?.[o[1]] : x.t == 'sw' && !!x.sw?.[o[1]]?.off)
+});
 
 function alw(c, v) {
   return !c.allowed || (c.allowed.inc ? c.allowed.inc.includes(v) : !(c.allowed.exc || []).includes(v))
@@ -90,7 +97,7 @@ const ips = d => d.if.map((f, p) => f && {
   v: 1
 }).concat((d.sub || []).map(s => ({
   ...s
-}))).filter(f => f && num(f.ip) != null && linked(d, f.p) && !d.down?.[f.p]).concat(Object.entries(d.svi || {}).filter(([, s]) => num(s.ip) != null).map(([v, s]) => ({
+}))).filter(f => f && num(f.ip) != null && linked(d, f.p) && !d.down?.[f.p] && !peerDown(d, f.p)).concat(Object.entries(d.svi || {}).filter(([, s]) => num(s.ip) != null).map(([v, s]) => ({
   ...s,
   p: 'v' + v,
   v: 1

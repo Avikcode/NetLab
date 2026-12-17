@@ -192,7 +192,7 @@ function taskUI() {
   if (!t) { box?.remove(); return }
   if (!box) { box = document.createElement('div'); box.id = 'task'; document.body.append(box) }
   const ex = t.kind == 'ex' ? EXS.find(x => x.id == t.id) : null, st = taskSteps();
-  const head = ex ? `<b>תרגיל: ${esc(ex.title)}</b><div class="ti">${fmt(ex.intro)}</div>` :
+  const head = ex ? `<b>תרגיל: ${esc(ex.title)}</b><div class="ti">${fmt(ex.intro)}</div>${ex.about ? `<details class="tab"><summary>💡 מה לומדים כאן?</summary><div>${fmt(ex.about)}</div></details>` : ''}` :
     `<b>מצא את התקלה</b><div class="ti">הרשת עבדה, ומישהו שינה משהו אחד. PC1 כבר לא מצליח לעשות ping ל-PC2. מצאו את התקלה עם פקודות show ו-ipconfig, ותקנו אותה.</div>`;
   const items = st.map(([txt], i) => `<li class="${t.res[i] === true ? 'ok' : t.res[i] === false ? 'bad' : ''}">${fmt(txt, 1)}${t.res[i] === false && st[i][2] ? `<div class="th">${fmt(st[i][2])}</div>` : ''}</li>`).join('');
   let extra = '';
@@ -263,7 +263,12 @@ function learnOpen(tab) {
   const m = document.createElement('div');
   m.id = 'learnbox';
   const done = DONE();
-  const exHtml = ['מתחילים', 'בינוני', 'מתקדם'].map(l => `<h4>${l}</h4>` + EXS.filter(e => e.lvl == l).map(e => `<button class="lx" data-ex="${e.id}"><b>${done['ex-' + e.id] ? '✓ ' : ''}${esc(e.title)}</b><span>${esc(e.intro)}</span></button>`).join('')).join('');
+  /* exercises grouped by topic (cat, from 50-more-exercises.js), easiest first inside each topic */
+  const LV = ['מתחילים', 'בינוני', 'מתקדם'], cats = typeof CATS != 'undefined' ? CATS : LV, keyOf = e => typeof CATS != 'undefined' ? e.cat : e.lvl;
+  const exBtn = e => `<button class="lx${done['ex-' + e.id] ? ' done' : ''}" data-ex="${e.id}"><b>${done['ex-' + e.id] ? '✓ ' : ''}${esc(e.title)} <i class="lv lv${LV.indexOf(e.lvl)}">${e.lvl}</i></b><span>${esc(e.intro)}</span></button>`;
+  const exDone = EXS.filter(e => done['ex-' + e.id]).length;
+  const exHtml = `<div class="lprog"><div style="width:${Math.round(exDone * 100 / EXS.length)}%"></div></div><p class="lprogt">השלמתם ${exDone} מתוך ${EXS.length} תרגילים</p>` +
+    cats.map(c => { const L = EXS.filter(e => keyOf(e) == c).sort((a, b) => LV.indexOf(a.lvl) - LV.indexOf(b.lvl)); return L.length ? `<h4>${esc(c)} <small>${L.filter(e => done['ex-' + e.id]).length}/${L.length}</small></h4>` + L.map(exBtn).join('') : '' }).join('');
   const trDone = FAULTS.filter(f => done['tr-' + f.k]).length;
   m.innerHTML = `<div class="lbox"><div class="lhead"><b>למידה</b><div class="ltabs"><button data-t="ex">תרגילים</button><button data-t="tr">מצא את התקלה</button><button data-t="sub">Subnetting</button></div><button id="lclose" title="סגירה">×</button></div>
 <div class="lpane" data-p="ex"><p>כל תרגיל נפתח בלשונית חדשה, עם משימות. כשמסיימים לוחצים "בדוק" ומקבלים ✓ או ✗ על כל משימה.</p>${exHtml}</div>
