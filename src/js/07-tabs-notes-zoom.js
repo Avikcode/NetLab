@@ -50,7 +50,8 @@ function tabs() {
     };
     if (T.l.length > 1) {
       const x = btn('×', () => {
-        if (x.textContent == '×') {
+        /* an empty lab (no devices, no notes) closes at once; otherwise ask */
+        if (x.textContent == '×' && (S.d.length || S.t?.length || S.l.length)) {
           x.textContent = 'לסגור?';
           return
         }
