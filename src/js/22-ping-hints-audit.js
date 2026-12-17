@@ -31,8 +31,12 @@ function audit() {
     const lk = [...Array(ports(d)).keys()].filter(p => linked(d, p));
     if (!lk.length) return o.push(d.name + ': לא מחובר לשום דבר');
     if (d.t == 'rt') lk.forEach(p => {
-      if (!d.if[p]?.ip) o.push(d.name + ' ' + pname(d, p) + ': מחובר בכבל אבל אין IP');
+      /* no IP is fine on a router-on-a-stick port (IPs on subinterfaces) and on a port that was shut on purpose */
+      if (!d.if[p]?.ip) { if (!(d.sub || []).some(x => x.p === p && x.ip) && !d.down?.[p]) o.push(d.name + ' ' + pname(d, p) + ': מחובר בכבל אבל אין IP') }
       else if (d.down?.[p]) o.push(d.name + ' ' + pname(d, p) + ': כבוי, צריך no shutdown')
+    });
+    if (d.t == 'rt' || d.l3) (d.routes || []).forEach(r => {
+      if (r.nh && ips(d).some(f => f.ip == r.nh)) o.push(d.name + ': הנתיב ל-' + r.net + ' מצביע על ' + r.nh + ', שזו כתובת של ' + d.name + ' עצמו. ה-next hop צריך להיות הכתובת של הנתב השכן')
     });
     if (d.t == 'pc' || d.t == 'sv') {
       const f = d.if[0];

@@ -530,6 +530,12 @@ function cmdRoutingRib(d, c, m, say, next) {
       say(x.err);
       return true
     }
+    /* like IOS: a next hop that is one of this router's own addresses is refused */
+    if (x.r.nh && ips(d).some(f => f.ip == x.r.nh)) {
+      say('%Invalid next hop address (it\'s this router)');
+      say('רמז: ה-next hop הוא הכתובת של הנתב הבא בדרך (השכן), לא של הנתב הזה.');
+      return true
+    }
     snap();
     d.routes = d.routes || [];
     const e = x.r;
