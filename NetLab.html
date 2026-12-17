@@ -10058,7 +10058,7 @@ function cfgOspfMore(d, next) {
    about = a short plain explanation of the idea behind the exercise.
    Checks look at behaviour (ping, show output) or at the running-config text, so they follow
    what the user really typed. Every exercise is tested: before the solution the checks fail,
-   after it they all pass (tools/learn3.py style test). */
+   after it they all pass (tests/learn3.py). */
 
 /* ---------- helpers for checks ---------- */
 const cfgOf = n => { const d = byName(n); try { return d ? config(d) : '' } catch (e) { return '' } };
