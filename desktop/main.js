@@ -5,7 +5,7 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1320, height: 840, minWidth: 760, minHeight: 520,
     title: 'NetLab',
-    backgroundColor: '#eef2f4',
+    backgroundColor: '#11161f',
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
   win.loadFile(path.join(__dirname, 'NetLab.html'));

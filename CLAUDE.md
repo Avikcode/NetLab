@@ -45,4 +45,4 @@
 3. IPv6 מלא (OSPFv3, `ipv6 route`), LACP/PAgP מפורט, errdisable לסיבות נוספות, מעבר בין מכשירים ב-SSH בתוך סשן.
 
 ## בניית אפליקציית דסקטופ (אופציונלי)
-`desktop/build.sh` (דורש Node.js). אפליקציות Mac לא חתומות; אחרי הורדה: `xattr -cr /Applications/NetLab.app` ואז `codesign --force --deep --sign - /Applications/NetLab.app`.
+`desktop/build.sh` (דורש Node.js). **בלי Node:** `python3 desktop/repack.py <app.asar> [Info.plist]` מכניס את `NetLab.html` החדש לאפליקציה שכבר נבנתה (בונה מחדש את `app.asar` עם hash תקין, ובמק מעדכן את `ElectronAsarIntegrity` ב-Info.plist). אחר כך במק: `codesign --force --deep --sign -` על ה-.app. אפליקציות Mac לא חתומות; אחרי הורדה: `xattr -cr /Applications/NetLab.app` ואז `codesign --force --deep --sign - /Applications/NetLab.app`.
