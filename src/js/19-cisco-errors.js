@@ -69,7 +69,7 @@ function runCiscoErrors(d, line, next) {
     prompt_();
     return
   }
-  if (d.t == 'sw' && m.m == 'c' && /^vlan \d+$/.test(v.t)) {
+  if (d.t == 'sw' && (m.m == 'c' || m.m == 'v') && /^vlan \d+$/.test(v.t)) {
     say(pr + ' ' + c);
     m.m = 'v';
     m.vl = +v.t.split(' ')[1];

@@ -19,7 +19,8 @@
 /* top bar: brand, lab tabs, tool buttons */
 #top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none }
 #brand { font-weight: 600; font-size: 16px; color: var(--acc); padding-inline-end: 4px }
-#top #tabs { flex: 1 1 auto; padding: 0 !important; min-width: 120px }
+#top #tabs { flex: 1 1 auto; padding: 0 !important; min-width: 120px; overflow-x: auto; scrollbar-width: thin }
+#tabs > * { flex: 0 0 auto }
 #tabs button { border: 0; background: transparent; color: var(--muted); padding: 4px 10px }
 #tabs button.on { background: var(--line); color: var(--ink) }
 #top header { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; padding: 0; background: none; border: 0; gap: 2px; align-items: center }
