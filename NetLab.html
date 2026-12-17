@@ -9391,7 +9391,7 @@ panel = function() {
 /* remember a successful SSH login during an exercise (the user may exit the session before "בדוק") */
 const outLearn0 = out;
 out = function(d) { const r = outLearn0.apply(this, arguments); if (S.task && !S.task.ssh && modes[d.id]?.rem?.kind == 'ssh') S.task.ssh = true; return r };
-document.head.insertAdjacentHTML('beforeend', "<style>/* share / open-from-link windows */\n#sharebox{position:fixed;inset:0;z-index:41;background:#0009;display:flex;align-items:center;justify-content:center}\n#sharebox .shb{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(560px,94vw);max-height:88vh;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 18px 50px #0007}\n#sharebox .shh{display:flex;align-items:center;justify-content:space-between}\n#sharebox .shh b{font-size:17px}\n#sharebox .shx{font-size:18px;padding:2px 10px}\n#sharebox .shsec{display:flex;flex-direction:column;gap:8px;padding-top:6px}\n#sharebox .shsec+.shsec{border-top:1px solid var(--line);padding-top:12px}\n#sharebox .shl{font-weight:600}\n#sharebox textarea{width:100%;box-sizing:border-box;font:12px monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical;word-break:break-all}\n#sharebox .shrow{display:flex;gap:8px;align-items:center}\n#sharebox .pri{background:var(--acc);color:#fff;border-color:var(--acc)}\n#sharebox .pri:disabled{opacity:.45}\n#sharebox .shtip{font-size:12px;color:var(--muted);line-height:1.5}\n#sharebox .shtip.good{color:#2fbf71;font-size:13px}\n#sharebox .shtip.bad{color:var(--bad);font-size:13px}\n#sharebox #opwhere{display:flex;flex-direction:column;gap:6px;font-size:13px}\n#sharebox #opwhere[hidden]{display:none}\n#sharebox .shwarn{color:#e0a030;font-size:12px}\n#sharebox #shmsg{font-size:12px;color:#2fbf71}\n#sharebox #opwhere label{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:auto}\n#sharebox #opwhere input[type=radio]{margin:0;width:auto}</style>");
+document.head.insertAdjacentHTML('beforeend', "<style>/* share / open-from-link windows */\n#sharebox{position:fixed;inset:0;z-index:41;background:#0009;display:flex;align-items:center;justify-content:center}\n#sharebox .shb{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(560px,94vw);max-height:88vh;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 18px 50px #0007}\n#sharebox .shh{display:flex;align-items:center;justify-content:space-between}\n#sharebox .shh b{font-size:17px}\n#sharebox .shx{font-size:18px;padding:2px 10px}\n#sharebox .shsec{display:flex;flex-direction:column;gap:8px;padding-top:6px}\n#sharebox .shsec+.shsec{border-top:1px solid var(--line);padding-top:12px}\n#sharebox .shl{font-weight:600}\n#sharebox textarea{width:100%;box-sizing:border-box;font:12px monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical;word-break:break-all}\n#sharebox .shrow{display:flex;gap:8px;align-items:center}\n#sharebox .pri{background:var(--acc);color:#fff;border-color:var(--acc)}\n#sharebox .pri:disabled{opacity:.45}\n#sharebox .shtip{font-size:12px;color:var(--muted);line-height:1.5}\n#sharebox .shtip.good{color:#2fbf71;font-size:13px}\n#sharebox .shtip.bad{color:var(--bad);font-size:13px}\n#sharebox #opwhere{display:flex;flex-direction:column;gap:6px;font-size:13px}\n#sharebox #opwhere[hidden]{display:none}\n#sharebox .shwarn{color:#e0a030;font-size:12px}\n#sharebox #shmsg{font-size:12px;color:#2fbf71}\n#sharebox #opwhere label{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:auto}\n#sharebox #opwhere input[type=radio]{margin:0;width:auto !important;flex:none !important}\n/* settings: save folder */\n#foldset{display:flex;flex-direction:column;gap:7px;border-top:1px solid var(--line);padding-top:10px}\n#foldset .fdesc{font-size:12px;color:var(--muted);line-height:1.45}\n#foldset .frow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}\n#foldset #fpath{flex:1;min-width:0;font:12px monospace;background:var(--bg);padding:5px 8px;border-radius:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n#foldset .frow2{display:flex !important;gap:8px;align-items:center;font-size:13px;justify-content:flex-start !important;width:auto}\n#foldset .frow2 input{width:auto !important;flex:none !important;margin:0}\n#foldset #flist{display:flex;flex-direction:column;gap:4px;max-height:180px;overflow:auto}\n#foldset .fitem{display:flex;justify-content:space-between;gap:8px;text-align:start}\n#foldset .fitem small{color:var(--muted)}</style>");
 /* Share a lab as a link: netlab://lab?n=<name>&d=<compressed lab>.
    The desktop app opens netlab:// links by itself (desktop/main.js calls netlabOpenLink);
    anywhere else the link (or the old NETLAB1: text) is pasted into "פתיחה מקישור".
@@ -9526,6 +9526,131 @@ $('#exp').insertAdjacentHTML('beforebegin', '<button id="share">שיתוף</butt
 $('#share').onclick = shareOpen;
 /* the old "import" button opens the same window (accepts NETLAB1: text too, and asks where) */
 $('#imp').onclick = () => openLinkBox('');
+/* Save labs as files in a folder the user picks (Settings → "שמירת מעבדות בתיקייה").
+   Desktop app: window.netlabFS from desktop/preload.js (real folder on disk).
+   Browser (Chrome/Edge): File System Access API, the folder handle is kept in IndexedDB.
+   Each lab is "<lab name>.netlab" (JSON). While "שמירה אוטומטית" is on, the open lab is written
+   a moment after it changes. Files from the folder open through openLinkBox (new tab or existing). */
+const FOLD = (() => { try { return JSON.parse(localStorage.getItem('netlab-folder')) || {} } catch (e) { return {} } })();
+const foldSave = () => { try { localStorage.setItem('netlab-folder', JSON.stringify(FOLD)) } catch (e) {} };
+const fileName = j => ((T.names?.[j] || '').trim() || 'מעבדה ' + (j + 1)).replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').slice(0, 80) + '.netlab';
+
+/* browser side: a folder handle in IndexedDB */
+const idb = (mode, fn) => new Promise((ok, no) => {
+  const r = indexedDB.open('netlab-fs', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('h');
+  r.onerror = () => no(r.error);
+  r.onsuccess = () => { const t = r.result.transaction('h', mode), q = fn(t.objectStore('h')); t.oncomplete = () => ok(q?.result); t.onerror = () => no(t.error) }
+});
+const BFS = {
+  ok: typeof window.showDirectoryPicker == 'function',
+  async dir(ask) {
+    const h = await idb('readonly', s => s.get('dir'));
+    if (!h) return null;
+    let p = await h.queryPermission({ mode: 'readwrite' });
+    if (p != 'granted' && ask) p = await h.requestPermission({ mode: 'readwrite' });
+    return p == 'granted' ? h : null
+  },
+  async pick() { const h = await showDirectoryPicker({ mode: 'readwrite', id: 'netlab' }); await idb('readwrite', s => s.put(h, 'dir')); return h.name },
+  async write(name, text) { const d = await this.dir(false); if (!d) return false; const f = await d.getFileHandle(name, { create: true }), w = await f.createWritable(); await w.write(text); await w.close(); return true },
+  async list() { const d = await this.dir(true); if (!d) return null; const o = []; for await (const [n, h] of d.entries()) if (h.kind == 'file' && /\.netlab$/i.test(n)) { const f = await h.getFile(); o.push({ name: n, mtime: f.lastModified }) } return o },
+  async read(name) { const d = await this.dir(true); return (await (await d.getFileHandle(name)).getFile()).text() }
+};
+/* one interface for both */
+const FSX = window.netlabFS ? {
+  kind: 'app', ok: true,
+  pick: async () => { const p = await netlabFS.pick(); if (p) FOLD.path = p; return p },
+  write: (n, t) => FOLD.path ? netlabFS.write(FOLD.path, n, t) : Promise.resolve(false),
+  list: () => FOLD.path ? netlabFS.list(FOLD.path) : Promise.resolve(null),
+  read: n => netlabFS.read(FOLD.path, n),
+  show: () => FOLD.path && netlabFS.reveal(FOLD.path)
+} : {
+  kind: 'web', ok: BFS.ok,
+  pick: async () => { const n = await BFS.pick(); FOLD.path = n; return n },
+  write: (n, t) => BFS.write(n, t), list: () => BFS.list(), read: n => BFS.read(n), show: null
+};
+
+/* the file content: only what builds the network, plus the lab name */
+function labFile(j) {
+  const o = JSON.parse(T.l[j] || '{"d":[],"l":[]}');
+  (o.d || []).forEach(x => delete x.log);
+  return JSON.stringify({ app: 'NetLab', v: 1, name: (T.names?.[j] || '').trim(), lab: { d: o.d || [], l: o.l || [], n: o.n, v2: 1, t: o.t || [] } }, null, 1)
+}
+const written = {};
+async function foldWrite(j, force) {
+  if (!FOLD.path || !FSX.ok) return false;
+  const name = fileName(j), text = labFile(j);
+  if (!force && written[name] === text) return true;
+  if (!force && !JSON.parse(text).lab.d.length) return true; /* an empty lab is not worth a file */
+  try { const ok = await FSX.write(name, text); if (ok) { written[name] = text; FOLD.last = Date.now(); foldSave() } return ok } catch (e) { return false }
+}
+/* autosave: look at the open lab every 2 seconds (save() is const and cannot be wrapped) */
+setInterval(() => { if (FOLD.auto && FOLD.path && !document.hidden) foldWrite(T.i) }, 2000);
+
+/* a .netlab file is accepted by the "open from link" window too */
+const linkRead0 = linkRead;
+linkRead = async function(txt) {
+  const s = String(txt).trim();
+  if (s[0] == '{') { const o = JSON.parse(s); if (o.app == 'NetLab' && o.lab) return { o: o.lab, name: o.name || '' }; return { o, name: '' } }
+  return linkRead0(txt)
+};
+
+/* the settings section */
+function foldSection(m) {
+  const box = m.querySelector('#fsc')?.parentElement;
+  if (!box) return;
+  box.insertAdjacentHTML('beforebegin', `<div id="foldset"><b>שמירת מעבדות בתיקייה</b>
+<div class="fdesc">כל מעבדה נשמרת כקובץ בשם של המעבדה (סיומת <bdi dir="ltr">.netlab</bdi>) בתיקייה שתבחרו. אפשר לגבות אותה, לשלוח קובץ לחבר או לפתוח אותו במחשב אחר.</div>
+${FSX.ok ? `<div class="frow"><span id="fpath" dir="auto">${FOLD.path ? esc(FOLD.path) : 'לא נבחרה תיקייה'}</span><button id="fpick">${FOLD.path ? 'החלפת תיקייה' : 'בחירת תיקייה'}</button></div>
+<label class="frow2"><input type="checkbox" id="fauto" ${FOLD.auto ? 'checked' : ''} ${FOLD.path ? '' : 'disabled'}> שמירה אוטומטית של המעבדה הפתוחה בכל שינוי</label>
+<div class="frow"><button id="fnow" ${FOLD.path ? '' : 'disabled'}>שמירת כל המעבדות עכשיו</button><button id="fopen" ${FOLD.path ? '' : 'disabled'}>פתיחת מעבדה מהתיקייה</button>${FSX.show ? `<button id="fshow" ${FOLD.path ? '' : 'disabled'}>הצגה ב-Finder</button>` : ''}</div>
+<div id="fmsg" class="fdesc"></div><div id="flist"></div>` : `<div class="fdesc">הדפדפן הזה לא מאפשר לבחור תיקייה. זה עובד באפליקציה של NetLab (Mac / Windows) או ב-Chrome / Edge.</div>`}</div>`);
+  if (!FSX.ok) return;
+  const msg = t => { m.querySelector('#fmsg').textContent = t };
+  const refreshUI = () => {
+    m.querySelector('#fpath').textContent = FOLD.path || 'לא נבחרה תיקייה';
+    m.querySelector('#fpick').textContent = FOLD.path ? 'החלפת תיקייה' : 'בחירת תיקייה';
+    ['#fauto', '#fnow', '#fopen', '#fshow'].forEach(s => { const e = m.querySelector(s); if (e) e.disabled = !FOLD.path })
+  };
+  m.querySelector('#fpick').onclick = async () => {
+    try {
+      const p = await FSX.pick();
+      if (!p) return;
+      if (FOLD.auto == null) FOLD.auto = true;
+      m.querySelector('#fauto').checked = FOLD.auto;
+      foldSave(); refreshUI();
+      const ok = await foldWrite(T.i, true);
+      msg(ok ? 'נשמר: ' + fileName(T.i) : 'לא הצלחתי לכתוב לתיקייה הזאת')
+    } catch (e) { if (e?.name != 'AbortError') msg('לא הצלחתי לפתוח את התיקייה') }
+  };
+  m.querySelector('#fauto').onchange = e => { FOLD.auto = e.target.checked; foldSave(); if (FOLD.auto) foldWrite(T.i) };
+  m.querySelector('#fnow').onclick = async () => {
+    save();
+    let n = 0;
+    for (let j = 0; j < T.l.length; j++) if (await foldWrite(j, true)) n++;
+    msg(n ? 'נשמרו ' + n + ' מעבדות בתיקייה ✓' : 'לא נשמר כלום')
+  };
+  if (m.querySelector('#fshow')) m.querySelector('#fshow').onclick = () => FSX.show();
+  m.querySelector('#fopen').onclick = async () => {
+    const L = m.querySelector('#flist');
+    let files = null;
+    try { files = await FSX.list() } catch (e) {}
+    if (!files) { msg('אין גישה לתיקייה. בחרו אותה שוב.'); return }
+    if (!files.length) { L.innerHTML = '<div class="fdesc">אין עדיין קבצי מעבדה בתיקייה.</div>'; return }
+    files.sort((a, b) => b.mtime - a.mtime);
+    L.innerHTML = files.map((f, i) => `<button class="fitem" data-i="${i}"><span dir="auto">${esc(f.name.replace(/\.netlab$/i, ''))}</span><small>${new Date(f.mtime).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}</small></button>`).join('');
+    L.querySelectorAll('.fitem').forEach(b => b.onclick = async () => {
+      try { const t = await FSX.read(files[+b.dataset.i].name); m.remove(); openLinkBox(t) } catch (e) { msg('לא הצלחתי לקרוא את הקובץ') }
+    })
+  }
+}
+const setOpen0 = $('#settings').onclick;
+$('#settings').onclick = function(e) {
+  const had = document.getElementById('setbox');
+  setOpen0.call(this, e);
+  const m = document.getElementById('setbox');
+  if (m && m !== had) foldSection(m)
+};
 document.head.insertAdjacentHTML('beforeend', "<style>/* ===== New design: colors, top bar, equipment bar, minimap, color terminal ===== */\n\n/* theme colors (dark is the default, set on <html> in index.html) */\n:root[data-theme=dark] {\n  --bg: #0f1720; --panel: #141f2b; --ink: #d7e3ec; --line: #26384a; --acc: #3cc4a0;\n  --cab: #3d5468; --bad: #f07a7a; --muted: #8aa0b2; --term: #0a1118; --side: #121c27;\n  --pc-f: #0c447c; --pc-s: #4a9be6; --sw-f: #27500a; --sw-s: #74b02e;\n  --rt-f: #633806; --rt-s: #ef9f27; --sv-f: #3c3489; --sv-s: #8f88e6;\n  --t-prompt: #5dcaa5; --t-ok: #97c459; --t-err: #f09595; --t-dim: #8aa0b2;\n}\n:root[data-theme=light], :root:not([data-theme]) {\n  --bg: #eef2f5; --panel: #fff; --ink: #16242e; --line: #cfd9e0; --acc: #0f7c68;\n  --cab: #8ea3b3; --bad: #c73a3a; --muted: #5d7180; --term: #f7f9fb; --side: #f6f8fa;\n  --pc-f: #e6f1fb; --pc-s: #185fa5; --sw-f: #eaf3de; --sw-s: #3b6d11;\n  --rt-f: #faeeda; --rt-s: #a8650d; --sv-f: #eeedfe; --sv-s: #534ab7;\n  --t-prompt: #0f6e56; --t-ok: #3b6d11; --t-err: #b32d2d; --t-dim: #5d7180;\n}\n\n/* top bar: brand, lab tabs, tool buttons */\n#top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none }\n#brand { font-weight: 600; font-size: 16px; color: var(--acc); padding-inline-end: 4px }\n#top #tabs { flex: 1 1 auto; padding: 0 !important; min-width: 120px; overflow-x: auto; scrollbar-width: thin }\n#tabs > * { flex: 0 0 auto }\n#tabs button { border: 0; background: transparent; color: var(--muted); padding: 4px 10px }\n#tabs button.on { background: var(--line); color: var(--ink) }\n#top header { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; padding: 0; background: none; border: 0; gap: 2px; align-items: center }\n#top #pv, #top #sim { flex: 0 0 100% }\nheader button[id] { font-size: 0; min-width: 46px; height: 46px; padding: 3px 4px 2px; border: 0; background: transparent; color: var(--ink); border-radius: 8px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px }\nheader button[id]:hover { background: var(--line) }\nheader button[id].on { background: var(--acc); color: var(--panel) }\n/* icon on top, a small word under it */\nheader button[id]::after { content: ''; order: -1; width: 20px; height: 20px; flex: none; background: currentColor; -webkit-mask: var(--ic) center/contain no-repeat; mask: var(--ic) center/contain no-repeat }\nheader button[id]::before { content: attr(data-lb); font-size: 11px; line-height: 1.1; white-space: nowrap; color: var(--muted) }\nheader button[id].on::before { color: inherit }\n/* show the full words while arranging buttons, or while a button asks to confirm */\nheader button[id][data-ok], #arr.on { font-size: 13px; flex-direction: row; height: 34px; padding: 4px 10px }\nheader button[id][data-ok]::after, #arr.on::after, header button[id][data-ok]::before, #arr.on::before { display: none }\n#undo, #cable, #demo, #arr { margin-inline-start: 12px }\n#settings { font-size: 0 !important; position: relative !important; inset: auto !important; bottom: auto !important; right: auto !important; width: auto !important; height: 46px !important; border-radius: 7px !important; box-shadow: none !important; z-index: auto !important }\n\n/* equipment bar on the side of the canvas */\n#stage { flex: 1; display: flex; min-width: 0; min-height: 0; position: relative }\n#palette { flex: none; width: 92px; background: var(--side); border-inline-start: 1px solid var(--line); padding: 8px 6px; display: flex; flex-direction: column; gap: 6px; overflow: auto }\n#ipmode { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; margin: 2px 0 }\n#ipmode > span { color: var(--muted); min-width: 70px }\n#ipmode label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; margin: 0 }\n#ipmode input { accent-color: var(--acc); width: 15px; height: 15px; margin: 0 }\n#ipmode button { padding: 2px 10px; font-size: 12px }\n#side input.auto { opacity: .65; cursor: default }\n#palette .pt { font-size: 11px; color: var(--muted); text-align: center; display: flex; align-items: center; justify-content: center; gap: 4px }\n#palette .pt button { all: unset; cursor: pointer; font-size: 12px; padding: 1px 5px; border-radius: 5px; color: var(--muted) }\n#palette .pt button:hover { color: var(--acc) }\n#palette.edit .pt button { background: var(--acc); color: var(--panel); font-size: 11px }\n#palette button.off { display: none }\n/* editing the equipment bar: red − hides an item, green + brings it back */\n#palette.edit button[data-add] { cursor: pointer; outline: 1px dashed var(--line); outline-offset: -1px; position: relative }\n#palette.edit button[data-add]::before { content: '−'; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; line-height: 15px; border-radius: 50%; background: #d12f2f; color: #fff; font-weight: 700; font-size: 13px }\n#palette.edit button[data-add].off { display: flex; opacity: .45 }\n#palette.edit button[data-add].off::before { content: '+'; background: #23834f }\n#palette button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 9px; font-size: 12px; line-height: 1.2; touch-action: none; cursor: grab }\n#palette button svg { width: 46px; height: 26px; flex: none; background: none; pointer-events: none }\n#palette button small { color: var(--muted); font-size: 10px }\n#palette button[data-add=pc] { border-color: var(--pc-s); background: color-mix(in srgb, var(--pc-s) 14%, transparent) }\n#palette button[data-add=sw] { border-color: var(--sw-s); background: color-mix(in srgb, var(--sw-s) 14%, transparent) }\n#palette button[data-add=rt] { border-color: var(--rt-s); background: color-mix(in srgb, var(--rt-s) 14%, transparent) }\n#palette button[data-add=sv] { border-color: var(--sv-s); background: color-mix(in srgb, var(--sv-s) 14%, transparent) }\n#ghost { position: fixed; z-index: 50; pointer-events: none; opacity: .8; transform: translate(-50%, -50%) }\n@media (max-width: 700px) { #palette { width: 70px } #palette button small { display: none } }\n\n/* canvas */\nsvg#net { background: radial-gradient(color-mix(in srgb, var(--ink) 13%, transparent) 1px, transparent 1px) 0 0/22px 22px }\n.vz text { font-size: 11px; text-anchor: start; stroke: none !important }\n\n/* minimap (top-left corner of the canvas) */\n#mini { position: absolute; bottom: 10px; left: 10px; width: 130px; height: 84px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; z-index: 4; cursor: pointer; opacity: .92; direction: ltr }\n#mini[hidden] { display: none }\n#mini svg { width: 100%; height: 100%; display: block; background: none }\n\n/* side panel and terminal */\naside { background: var(--side) }\n#term { background: var(--term) !important; border: 1px solid var(--line); line-height: 1.55 }\n#term .tp { color: var(--t-prompt) }\n#term .tok { color: var(--t-ok) }\n#term .terr { color: var(--t-err) }\n#term .tdim { color: var(--t-dim) }\n#ports { display: flex; flex-direction: column; gap: 2px; font-size: 12px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel) }\n#ports .r { display: flex; justify-content: space-between; gap: 8px; direction: ltr }\n#ports .r span:first-child { color: var(--muted) }\n#ports i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 6px }\n@media (max-width: 700px) { #top { gap: 4px; padding: 4px 6px } #top header { flex: 1 1 100%; justify-content: center } #undo, #cable, #demo, #arr { margin-inline-start: 4px } header button[id] { min-width: 34px; height: 34px } header button[id]::before { display: none } }\n@media (max-width: 700px) { #mini { width: 96px; height: 62px } }\n#tabs .tabpen { padding: 4px 6px; color: var(--muted); font-size: 13px }\n#tabs .tabpen:hover { color: var(--acc) }\n#tabs input { width: 130px; padding: 3px 8px; direction: rtl }\n/* customize toolbar: buttons keep their icon and word; a red − (hide) or green + (show) badge in the corner */\nheader button[id].off:not(#arr) { display: none }\nheader.arr button[id]:not(#arr) { outline: 1px dashed var(--line); outline-offset: -1px; cursor: move;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, radial-gradient(circle at 9px 9px, #d12f2f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id].off:not(#arr) { display: inline-flex; opacity: .5;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, linear-gradient(#fff, #fff) 8px 5px / 2px 8px no-repeat, radial-gradient(circle at 9px 9px, #23834f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id]:not(#arr)::before { content: attr(data-lb); display: block; width: auto; height: auto; line-height: 1.1; margin: 0; border-radius: 0; background: none; color: var(--muted); font-weight: 400; font-size: 11px }</style>");
 /* ===== New design: top bar with icons, equipment bar, device colors, VLAN zones, minimap, color terminal ===== */
 

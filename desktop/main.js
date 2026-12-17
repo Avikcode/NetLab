@@ -1,5 +1,22 @@
-const { app, BrowserWindow, Menu, shell } = require('electron');
+const { app, BrowserWindow, Menu, shell, dialog, ipcMain } = require('electron');
 const path = require('path');
+const fs = require('fs');
+
+/* save folder (settings → "שמירת מעבדות בתיקייה"): only *.netlab files, only inside the folder the user picked */
+const safeName = n => { const b = path.basename(String(n)); if (!/\.netlab$/i.test(b) || b !== String(n)) throw new Error('bad name'); return b; };
+ipcMain.handle('nl-pick', async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'תיקייה לשמירת מעבדות', properties: ['openDirectory', 'createDirectory'] });
+  return r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
+});
+ipcMain.handle('nl-write', async (e, dir, name, text) => { await fs.promises.writeFile(path.join(dir, safeName(name)), String(text), 'utf8'); return true; });
+ipcMain.handle('nl-read', async (e, dir, name) => fs.promises.readFile(path.join(dir, safeName(name)), 'utf8'));
+ipcMain.handle('nl-list', async (e, dir) => {
+  try {
+    const names = (await fs.promises.readdir(dir)).filter(n => /\.netlab$/i.test(n));
+    return Promise.all(names.map(async n => ({ name: n, mtime: (await fs.promises.stat(path.join(dir, n))).mtimeMs })));
+  } catch (err) { return null; }
+});
+ipcMain.handle('nl-reveal', async (e, dir) => { shell.openPath(dir); return true; });
 
 /* netlab://lab?... links open a shared lab in the app */
 const PROTO = 'netlab';
@@ -29,7 +46,7 @@ function createWindow() {
     width: 1320, height: 840, minWidth: 760, minHeight: 520,
     title: 'NetLab',
     backgroundColor: '#11161f',
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.js') }
   });
   win.loadFile(path.join(__dirname, 'NetLab.html'));
   win.webContents.on('did-finish-load', () => { if (pending) { const u = pending; pending = null; setTimeout(() => openLink(u), 300); } });

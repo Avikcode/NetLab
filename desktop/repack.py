@@ -7,7 +7,9 @@ asar, plist = pathlib.Path(sys.argv[1]), (pathlib.Path(sys.argv[2]) if len(sys.a
 raw = asar.read_bytes()
 hsize = struct.unpack('<I', raw[4:8])[0]; jlen = struct.unpack('<I', raw[12:16])[0]
 head = json.loads(raw[16:16 + jlen]); base = 8 + hsize
-new = {'NetLab.html': (here.parent / 'NetLab.html').read_bytes(), 'main.js': (here / 'main.js').read_bytes()}
+new = {'NetLab.html': (here.parent / 'NetLab.html').read_bytes(), 'main.js': (here / 'main.js').read_bytes(), 'preload.js': (here / 'preload.js').read_bytes()}
+for k in new:  # files that are new to the package (e.g. preload.js) get an entry
+    head['files'].setdefault(k, {'size': 0, 'offset': '0'})
 blobs = []
 def walk(node, path=''):
     for k, v in node['files'].items():

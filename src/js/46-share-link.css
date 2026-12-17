@@ -19,4 +19,14 @@
 #sharebox .shwarn{color:#e0a030;font-size:12px}
 #sharebox #shmsg{font-size:12px;color:#2fbf71}
 #sharebox #opwhere label{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:auto}
-#sharebox #opwhere input[type=radio]{margin:0;width:auto}
+#sharebox #opwhere input[type=radio]{margin:0;width:auto !important;flex:none !important}
+/* settings: save folder */
+#foldset{display:flex;flex-direction:column;gap:7px;border-top:1px solid var(--line);padding-top:10px}
+#foldset .fdesc{font-size:12px;color:var(--muted);line-height:1.45}
+#foldset .frow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#foldset #fpath{flex:1;min-width:0;font:12px monospace;background:var(--bg);padding:5px 8px;border-radius:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#foldset .frow2{display:flex !important;gap:8px;align-items:center;font-size:13px;justify-content:flex-start !important;width:auto}
+#foldset .frow2 input{width:auto !important;flex:none !important;margin:0}
+#foldset #flist{display:flex;flex-direction:column;gap:4px;max-height:180px;overflow:auto}
+#foldset .fitem{display:flex;justify-content:space-between;gap:8px;text-align:start}
+#foldset .fitem small{color:var(--muted)}
