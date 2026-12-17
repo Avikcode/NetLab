@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, shell, dialog, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, shell, dialog, ipcMain, clipboard } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -17,6 +17,8 @@ ipcMain.handle('nl-list', async (e, dir) => {
   } catch (err) { return null; }
 });
 ipcMain.handle('nl-remove', async (e, dir, name) => { try { await fs.promises.unlink(path.join(dir, safeName(name))); } catch (err) {} return true; });
+/* the page asks for the clipboard only to spot a copied lab link; nothing else is ever returned */
+ipcMain.handle('nl-clip', async () => { let t = clipboard.readText('clipboard'); if (t && typeof t.then === 'function') t = await t; t = String(t || '').trim(); return /^netlab:\/\/lab\?/i.test(t) && t.length < 500000 ? t : null; });
 ipcMain.handle('nl-reveal', async (e, dir) => { shell.openPath(dir); return true; });
 
 /* netlab://lab?... links open a shared lab in the app */

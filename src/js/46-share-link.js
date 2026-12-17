@@ -79,13 +79,14 @@ async function shareOpen() {
     ta.select();
     let ok = false;
     try { await navigator.clipboard.writeText(link); ok = true } catch (e) { try { ok = document.execCommand('copy') } catch (e2) {} }
+    if (ok) clipSeen(link);
     m.querySelector('#shmsg').textContent = ok ? 'הקישור הועתק ✓' : 'סמנו את הקישור והעתיקו (Ctrl/⌘+C)'
   };
   m.querySelector('#shpaste').onclick = () => openLinkBox('')
 }
 /* the "open a lab from a link" window */
-async function openLinkBox(pre) {
-  const m = sharedBox('פתיחת מעבדה מקישור', `
+async function openLinkBox(pre, fromClip) {
+  const m = sharedBox(fromClip ? 'העתקתם קישור למעבדה. לפתוח אותו?' : 'פתיחת מעבדה מקישור', `
 <textarea id="oplink" dir="ltr" rows="4" placeholder="netlab://lab?...  או טקסט NETLAB1:..."></textarea>
 <div id="opinfo" class="shtip"></div>
 <div id="opwhere" hidden>
@@ -150,6 +151,7 @@ async function copyLabLink() {
     const ta = document.createElement('textarea'); ta.value = link; document.body.append(ta); ta.select();
     try { ok = document.execCommand('copy') } catch (e2) {} ta.remove()
   }
+  if (ok) clipSeen(link);
   toast(ok ? 'הקישור למעבדה הועתק ✓ אפשר להדביק ולשלוח' : 'לא הצלחתי להעתיק. נסו דרך "שיתוף"');
   return ok
 }
@@ -166,3 +168,21 @@ tabs = function() {
   b.onclick = copyLabLink;
   on.after(b)
 };
+
+/* In the app: links sent in WhatsApp/Telegram/Messages are not clickable (netlab:// is not a web link).
+   So when NetLab gets focus and the clipboard holds a lab link nobody opened yet, offer to open it.
+   (main.js returns the clipboard only when it is a netlab:// link.) */
+const clipKey = t => t.length + ':' + t.slice(-48);
+function clipSeen(t) { try { localStorage.setItem('netlab-clip-seen', clipKey(t)) } catch (e) {} }
+async function clipCheck() {
+  if (!window.netlabFS?.clip || document.getElementById('sharebox') || arranging) return;
+  let t = null;
+  try { t = await netlabFS.clip() } catch (e) {}
+  if (!t) return;
+  let seen = ''; try { seen = localStorage.getItem('netlab-clip-seen') || '' } catch (e) {}
+  if (seen == clipKey(t)) return;
+  clipSeen(t);
+  openLinkBox(t, true)
+}
+addEventListener('focus', () => setTimeout(clipCheck, 150));
+addEventListener('load', () => setTimeout(clipCheck, 600));
