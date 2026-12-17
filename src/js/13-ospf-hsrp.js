@@ -31,7 +31,7 @@ function nbrs(r) {
     if (a == null || r.passive?.includes(f.p)) continue;
     for (const [x, p, t] of peers(r, f.p, f.v)) {
       const g = ifc(x, p, t);
-      if (x.t == 'rt' && x.ospf && g && !x.passive?.includes(p) && same(g.ip, f.ip, f.mask) && area(x, g) === a && ospfTimersOK(r, f.p, x, p)) out.push({
+      if (x.t == 'rt' && x.ospf && g && !x.passive?.includes(p) && same(g.ip, f.ip, f.mask) && area(x, { ...g, p }) === a && ospfTimersOK(r, f.p, x, p)) out.push({
         r: x,
         ip: g.ip,
         p: f.p,
@@ -67,11 +67,13 @@ function learned(d) {
           net: n,
           mask: f.mask,
           nh: first,
-          cost: c
+          cost: c,
+          area: area(r, f0)
         });
         else if (c < e.cost) {
           e.cost = c;
-          e.nh = first
+          e.nh = first;
+          e.area = area(r, f0)
         }
       }
       if (r.defOrig && (r.defAlways || r.routes.some(x => x.net == '0.0.0.0' && x.mask == '0.0.0.0')) && !d.routes.some(x => x.net == '0.0.0.0')) {

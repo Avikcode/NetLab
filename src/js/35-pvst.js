@@ -383,7 +383,7 @@ draw = function() {
 
 function stpLights() {
   const g = document.querySelector('#net>g');
-  if (!g || S.d.filter(d => d.t == 'sw').length < 3) return;
+  if (!g || S.d.filter(d => d.t == 'sw').length < 2) return;
   const blk = new Set(),
     seen = new Set(),
     vl = new Set();

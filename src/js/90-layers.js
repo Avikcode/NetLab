@@ -13,6 +13,8 @@ function layers(core, outerFirst) {
 
 /* extra: commands that change state or print output, by topic */
 var extra = layers(cmdCore, [
+  cmdOspfMore,
+  cmdEtherchannelView,
   cmdCcnaExtras,
   cmdNameResolution,
   cmdRoutingRib,
@@ -37,6 +39,7 @@ var extra = layers(cmdCore, [
 
 /* config: running-config lines */
 var config = layers(cfgCore, [
+  cfgOspfMore,
   cfgCcnaExtras,
   cfgNameResolution,
   cfgRoutingRib,

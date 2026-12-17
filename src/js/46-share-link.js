@@ -186,3 +186,18 @@ async function clipCheck() {
 }
 addEventListener('focus', () => setTimeout(clipCheck, 150));
 addEventListener('load', () => setTimeout(clipCheck, 600));
+
+/* the desktop app tells us a newer NetLab was installed while this one is open */
+window.netlabUpdated = () => {
+  if (document.getElementById('nlupd')) return;
+  const b = document.createElement('div');
+  b.id = 'nlupd';
+  b.innerHTML = '<span>יש גרסה חדשה של NetLab. הפעלה מחדש תפתח אותה (המעבדות נשמרות).</span><button class="pri">הפעלה מחדש</button><button class="x" title="אחר כך">×</button>';
+  document.body.append(b);
+  b.querySelector('.x').onclick = () => b.remove();
+  b.querySelector('.pri').onclick = async () => {
+    save();
+    try { if (typeof foldWrite == 'function' && FOLD.auto && FOLD.path) await foldWrite(T.i) } catch (e) {}
+    window.netlabFS?.relaunch?.()
+  }
+};

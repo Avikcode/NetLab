@@ -54,7 +54,7 @@ function ribOf(d) {
     net: x.net,
     mask: x.mask,
     nh: x.nh,
-    proto: x.ext ? 'O E2' : 'O',
+    proto: x.ext ? 'O E2' : x.area != null && !ospfAreaSet(d).has(String(x.area)) ? 'O IA' : 'O',
     ad: d.odist ?? 110,
     metric: x.cost,
     def: x.def
@@ -326,7 +326,7 @@ function ribSel(d) {
 function showRoute(d, flt) {
   let L = ribSel(d);
   const map = {
-    ospf: ['O', 'O E2'],
+    ospf: ['O', 'O IA', 'O E2'],
     static: ['S'],
     connected: ['C'],
     rip: ['R'],
@@ -380,6 +380,7 @@ function showRouteEntry(d, ip, mask) {
     R: 'rip',
     O: 'ospf 1',
     'O E2': 'ospf 1',
+    'O IA': 'ospf 1',
     'D': 'eigrp ' + (d.eigrp?.as || 1),
     'D EX': 'eigrp ' + (d.eigrp?.as || 1)
   } [e.proto == 'connected' ? 'C' : e.proto == 'local' ? 'L' : e.proto];

@@ -36,9 +36,9 @@ draw = function() {
       [b, l.bp, -1]
     ].map(([d0, p0, s]) => {
       const e = ex(d0, ux * s, uy * s);
-      labs += `<text x="${d0.x+ux*s*(e+30)-uy*s*10}" y="${d0.y+uy*s*(e+30)+ux*s*10+4}" style="font-weight:600">${pname(d0,p0)}</text>`;
+      labs += `<text data-pl="${i}" x="${d0.x+ux*s*(e+30)-uy*s*10}" y="${d0.y+uy*s*(e+30)+ux*s*10+4}" style="font-weight:600">${pname(d0,p0)}</text>`;
       return [d0.x + ux * s * (e + 8), d0.y + uy * s * (e + 8)]
-    }).forEach(([x, y]) => top += `<circle cx="${x}" cy="${y}" r="5" fill="${green?'#27b35a':'#e03b3b'}"/>`);
+    }).forEach(([x, y]) => top += `<circle data-pl="${i}" cx="${x}" cy="${y}" r="5" fill="${green?'#27b35a':'#e03b3b'}"/>`);
     hits += `<line data-l="${i}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="transparent" stroke-width="18"/>`;
     if (selL === i) top += `<g data-x="${i}" transform="translate(${(a.x+b.x)/2},${(a.y+b.y)/2})" style="cursor:pointer"><circle data-x="${i}" r="12" fill="#d12f2f"/><path data-x="${i}" d="M-5 -5L5 5M5 -5L-5 5" stroke="#fff" stroke-width="2"/></g>`
   });

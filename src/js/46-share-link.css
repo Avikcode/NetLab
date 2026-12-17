@@ -34,3 +34,6 @@
 #tabs .tablink:hover{filter:none;opacity:1}
 #nltoast{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:60;background:var(--panel);color:var(--ink);border:1px solid var(--acc);border-radius:10px;padding:8px 16px;font-size:14px;box-shadow:0 8px 24px #0006}
 #foldset select{width:auto}
+#nlupd{position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:70;display:flex;gap:10px;align-items:center;background:var(--panel);color:var(--ink);border:1px solid var(--acc);border-radius:10px;padding:8px 12px;font-size:14px;box-shadow:0 8px 24px #0006}
+#nlupd button{width:auto;padding:5px 12px}
+#nlupd .x{background:none;border:0;font-size:18px;padding:0 4px}

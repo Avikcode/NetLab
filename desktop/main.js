@@ -87,4 +87,16 @@ app.whenReady().then(() => {
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
-app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+/* closing the window quits NetLab on every system (on a Mac too), so the next open always runs the newest version */
+app.on('window-all-closed', () => app.quit());
+/* NetLab was updated while it is open (its app.asar changed): the page shows a "restart" bar */
+const ofs = require('original-fs'), asarPath = path.join(process.resourcesPath || '', 'app.asar');
+let asarStamp = null;
+try { asarStamp = ofs.statSync(asarPath).mtimeMs; } catch (e) {}
+setInterval(() => {
+  try {
+    const m = ofs.statSync(asarPath).mtimeMs;
+    if (asarStamp && m !== asarStamp && win) { asarStamp = m; win.webContents.executeJavaScript('window.netlabUpdated && netlabUpdated()').catch(() => {}); }
+  } catch (e) {}
+}, 15000);
+ipcMain.handle('nl-relaunch', () => { app.relaunch(); app.exit(0); });

@@ -2139,7 +2139,7 @@ function nbrs(r) {
     if (a == null || r.passive?.includes(f.p)) continue;
     for (const [x, p, t] of peers(r, f.p, f.v)) {
       const g = ifc(x, p, t);
-      if (x.t == 'rt' && x.ospf && g && !x.passive?.includes(p) && same(g.ip, f.ip, f.mask) && area(x, g) === a && ospfTimersOK(r, f.p, x, p)) out.push({
+      if (x.t == 'rt' && x.ospf && g && !x.passive?.includes(p) && same(g.ip, f.ip, f.mask) && area(x, { ...g, p }) === a && ospfTimersOK(r, f.p, x, p)) out.push({
         r: x,
         ip: g.ip,
         p: f.p,
@@ -2175,11 +2175,13 @@ function learned(d) {
           net: n,
           mask: f.mask,
           nh: first,
-          cost: c
+          cost: c,
+          area: area(r, f0)
         });
         else if (c < e.cost) {
           e.cost = c;
-          e.nh = first
+          e.nh = first;
+          e.area = area(r, f0)
         }
       }
       if (r.defOrig && (r.defAlways || r.routes.some(x => x.net == '0.0.0.0' && x.mask == '0.0.0.0')) && !d.routes.some(x => x.net == '0.0.0.0')) {
@@ -2798,9 +2800,9 @@ draw = function() {
       [b, l.bp, -1]
     ].map(([d0, p0, s]) => {
       const e = ex(d0, ux * s, uy * s);
-      labs += `<text x="${d0.x+ux*s*(e+30)-uy*s*10}" y="${d0.y+uy*s*(e+30)+ux*s*10+4}" style="font-weight:600">${pname(d0,p0)}</text>`;
+      labs += `<text data-pl="${i}" x="${d0.x+ux*s*(e+30)-uy*s*10}" y="${d0.y+uy*s*(e+30)+ux*s*10+4}" style="font-weight:600">${pname(d0,p0)}</text>`;
       return [d0.x + ux * s * (e + 8), d0.y + uy * s * (e + 8)]
-    }).forEach(([x, y]) => top += `<circle cx="${x}" cy="${y}" r="5" fill="${green?'#27b35a':'#e03b3b'}"/>`);
+    }).forEach(([x, y]) => top += `<circle data-pl="${i}" cx="${x}" cy="${y}" r="5" fill="${green?'#27b35a':'#e03b3b'}"/>`);
     hits += `<line data-l="${i}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="transparent" stroke-width="18"/>`;
     if (selL === i) top += `<g data-x="${i}" transform="translate(${(a.x+b.x)/2},${(a.y+b.y)/2})" style="cursor:pointer"><circle data-x="${i}" r="12" fill="#d12f2f"/><path data-x="${i}" d="M-5 -5L5 5M5 -5L-5 5" stroke="#fff" stroke-width="2"/></g>`
   });
@@ -5463,7 +5465,7 @@ draw = function() {
 
 function stpLights() {
   const g = document.querySelector('#net>g');
-  if (!g || S.d.filter(d => d.t == 'sw').length < 3) return;
+  if (!g || S.d.filter(d => d.t == 'sw').length < 2) return;
   const blk = new Set(),
     seen = new Set(),
     vl = new Set();
@@ -5707,7 +5709,7 @@ function cmdOspfDr(d, c, m, say, next) {
     let r;
     if (/^sh\w*\s+ip\s+ospf\s+nei/i.test(c)) {
       const t = showOspfNbr(d);
-      say(t || '(אין שכנים)');
+      say(t || 'Neighbor ID     Pri   State           Dead Time   Address         Interface');
       return true
     }
     if (/^sh\w*\s+ip\s+ospf\s+int\w*\s+br\w*$/i.test(c)) {
@@ -7296,7 +7298,7 @@ function ribOf(d) {
     net: x.net,
     mask: x.mask,
     nh: x.nh,
-    proto: x.ext ? 'O E2' : 'O',
+    proto: x.ext ? 'O E2' : x.area != null && !ospfAreaSet(d).has(String(x.area)) ? 'O IA' : 'O',
     ad: d.odist ?? 110,
     metric: x.cost,
     def: x.def
@@ -7568,7 +7570,7 @@ function ribSel(d) {
 function showRoute(d, flt) {
   let L = ribSel(d);
   const map = {
-    ospf: ['O', 'O E2'],
+    ospf: ['O', 'O IA', 'O E2'],
     static: ['S'],
     connected: ['C'],
     rip: ['R'],
@@ -7622,6 +7624,7 @@ function showRouteEntry(d, ip, mask) {
     R: 'rip',
     O: 'ospf 1',
     'O E2': 'ospf 1',
+    'O IA': 'ospf 1',
     'D': 'eigrp ' + (d.eigrp?.as || 1),
     'D EX': 'eigrp ' + (d.eigrp?.as || 1)
   } [e.proto == 'connected' ? 'C' : e.proto == 'local' ? 'L' : e.proto];
@@ -8407,7 +8410,31 @@ function ospfDb(d) {
     ospfDomain(d).filter(r => ospfAreas(r).includes(a)).sort((x, y) => num(ridOf(x)) - num(ridOf(y))).forEach(r => {
       const id = ridOf(r), ck = '0x00' + ((num(id) * 7 + 0x3a1) & 0xffff).toString(16).padStart(4, '0');
       o.push(id.padEnd(16) + id.padEnd(16) + '120         0x80000003 ' + ck.padEnd(9) + ips(r).filter(f => String(area(r, f)) == a).length)
-    })
+    });
+    /* type 2: one per broadcast segment, from its DR */
+    if (typeof ospfSync == 'function') ospfSync();
+    const ck = x => '0x00' + ((num(x) * 13 + 0x1f7) & 0xffff).toString(16).padStart(4, '0'), dom = ospfDomain(d);
+    const net2 = [];
+    dom.forEach(r => ips(r).forEach(f => {
+      if (typeof f.p != 'number' || String(area(r, f)) != a || r.onet?.[f.p] == 'point-to-point' || r.passive?.includes(f.p)) return;
+      if (S.odr?.[r.id + ':' + f.p]?.dr == r.id && nbrs(r).some(n => n.p == f.p)) net2.push([f.ip, ridOf(r)])
+    }));
+    if (net2.length) {
+      o.push('', '                Net Link States (Area ' + a + ')', '', 'Link ID         ADV Router      Age         Seq#       Checksum');
+      net2.sort((x, y) => num(x[0]) - num(y[0])).forEach(([ip, id]) => o.push(ip.padEnd(16) + id.padEnd(16) + '120         0x80000002 ' + ck(ip)))
+    }
+    /* type 3: networks of the other areas, sent into this area by its ABRs */
+    const sum = [], seenS = new Set();
+    dom.filter(r => ospfAreas(r).includes(a) && ospfAreas(r).length > 1).forEach(abr => dom.forEach(r => ips(r).forEach(f => {
+      const fa = area(r, f);
+      if (fa == null || String(fa) == a) return;
+      const m = isLo(f.p) ? '255.255.255.255' : f.mask, nw = [24, 16, 8, 0].map(s => (num(f.ip) & num(m)) >>> s & 255).join('.'), k = nw + '|' + ridOf(abr);
+      if (!seenS.has(k)) { seenS.add(k); sum.push([nw, ridOf(abr)]) }
+    })));
+    if (sum.length) {
+      o.push('', '                Summary Net Link States (Area ' + a + ')', '', 'Link ID         ADV Router      Age         Seq#       Checksum');
+      sum.sort((x, y) => num(x[0]) - num(y[0])).forEach(([nw, id]) => o.push(nw.padEnd(16) + id.padEnd(16) + '120         0x80000001 ' + ck(nw)))
+    }
   });
   return o.join('\n')
 }
@@ -9391,7 +9418,7 @@ panel = function() {
 /* remember a successful SSH login during an exercise (the user may exit the session before "בדוק") */
 const outLearn0 = out;
 out = function(d) { const r = outLearn0.apply(this, arguments); if (S.task && !S.task.ssh && modes[d.id]?.rem?.kind == 'ssh') S.task.ssh = true; return r };
-document.head.insertAdjacentHTML('beforeend', "<style>/* share / open-from-link windows */\n#sharebox{position:fixed;inset:0;z-index:41;background:#0009;display:flex;align-items:center;justify-content:center}\n#sharebox .shb{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(560px,94vw);max-height:88vh;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 18px 50px #0007}\n#sharebox .shh{display:flex;align-items:center;justify-content:space-between}\n#sharebox .shh b{font-size:17px}\n#sharebox .shx{font-size:18px;padding:2px 10px}\n#sharebox .shsec{display:flex;flex-direction:column;gap:8px;padding-top:6px}\n#sharebox .shsec+.shsec{border-top:1px solid var(--line);padding-top:12px}\n#sharebox .shl{font-weight:600}\n#sharebox textarea{width:100%;box-sizing:border-box;font:12px monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical;word-break:break-all}\n#sharebox .shrow{display:flex;gap:8px;align-items:center}\n#sharebox .pri{background:var(--acc);color:#fff;border-color:var(--acc)}\n#sharebox .pri:disabled{opacity:.45}\n#sharebox .shtip{font-size:12px;color:var(--muted);line-height:1.5}\n#sharebox .shtip.good{color:#2fbf71;font-size:13px}\n#sharebox .shtip.bad{color:var(--bad);font-size:13px}\n#sharebox #opwhere{display:flex;flex-direction:column;gap:6px;font-size:13px}\n#sharebox #opwhere[hidden]{display:none}\n#sharebox .shwarn{color:#e0a030;font-size:12px}\n#sharebox #shmsg{font-size:12px;color:#2fbf71}\n#sharebox #opwhere label{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:auto}\n#sharebox #opwhere input[type=radio]{margin:0;width:auto !important;flex:none !important}\n/* settings: save folder */\n#foldset{display:flex;flex-direction:column;gap:7px;border-top:1px solid var(--line);padding-top:10px}\n#foldset .fdesc{font-size:12px;color:var(--muted);line-height:1.45}\n#foldset .frow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}\n#foldset #fpath{flex:1;min-width:0;font:12px monospace;background:var(--bg);padding:5px 8px;border-radius:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n#foldset .frow2{display:flex !important;gap:8px;align-items:center;font-size:13px;justify-content:flex-start !important;width:auto}\n#foldset .frow2 input{width:auto !important;flex:none !important;margin:0}\n#foldset #flist{display:flex;flex-direction:column;gap:4px;max-height:180px;overflow:auto}\n#foldset .fitem{display:flex;justify-content:space-between;gap:8px;text-align:start}\n#foldset .fitem small{color:var(--muted)}\n#tabs .tablink{padding:4px 5px;font-size:13px;filter:grayscale(1);opacity:.75}\n#tabs .tablink:hover{filter:none;opacity:1}\n#nltoast{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:60;background:var(--panel);color:var(--ink);border:1px solid var(--acc);border-radius:10px;padding:8px 16px;font-size:14px;box-shadow:0 8px 24px #0006}\n#foldset select{width:auto}</style>");
+document.head.insertAdjacentHTML('beforeend', "<style>/* share / open-from-link windows */\n#sharebox{position:fixed;inset:0;z-index:41;background:#0009;display:flex;align-items:center;justify-content:center}\n#sharebox .shb{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(560px,94vw);max-height:88vh;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 18px 50px #0007}\n#sharebox .shh{display:flex;align-items:center;justify-content:space-between}\n#sharebox .shh b{font-size:17px}\n#sharebox .shx{font-size:18px;padding:2px 10px}\n#sharebox .shsec{display:flex;flex-direction:column;gap:8px;padding-top:6px}\n#sharebox .shsec+.shsec{border-top:1px solid var(--line);padding-top:12px}\n#sharebox .shl{font-weight:600}\n#sharebox textarea{width:100%;box-sizing:border-box;font:12px monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical;word-break:break-all}\n#sharebox .shrow{display:flex;gap:8px;align-items:center}\n#sharebox .pri{background:var(--acc);color:#fff;border-color:var(--acc)}\n#sharebox .pri:disabled{opacity:.45}\n#sharebox .shtip{font-size:12px;color:var(--muted);line-height:1.5}\n#sharebox .shtip.good{color:#2fbf71;font-size:13px}\n#sharebox .shtip.bad{color:var(--bad);font-size:13px}\n#sharebox #opwhere{display:flex;flex-direction:column;gap:6px;font-size:13px}\n#sharebox #opwhere[hidden]{display:none}\n#sharebox .shwarn{color:#e0a030;font-size:12px}\n#sharebox #shmsg{font-size:12px;color:#2fbf71}\n#sharebox #opwhere label{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:auto}\n#sharebox #opwhere input[type=radio]{margin:0;width:auto !important;flex:none !important}\n/* settings: save folder */\n#foldset{display:flex;flex-direction:column;gap:7px;border-top:1px solid var(--line);padding-top:10px}\n#foldset .fdesc{font-size:12px;color:var(--muted);line-height:1.45}\n#foldset .frow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}\n#foldset #fpath{flex:1;min-width:0;font:12px monospace;background:var(--bg);padding:5px 8px;border-radius:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n#foldset .frow2{display:flex !important;gap:8px;align-items:center;font-size:13px;justify-content:flex-start !important;width:auto}\n#foldset .frow2 input{width:auto !important;flex:none !important;margin:0}\n#foldset #flist{display:flex;flex-direction:column;gap:4px;max-height:180px;overflow:auto}\n#foldset .fitem{display:flex;justify-content:space-between;gap:8px;text-align:start}\n#foldset .fitem small{color:var(--muted)}\n#tabs .tablink{padding:4px 5px;font-size:13px;filter:grayscale(1);opacity:.75}\n#tabs .tablink:hover{filter:none;opacity:1}\n#nltoast{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:60;background:var(--panel);color:var(--ink);border:1px solid var(--acc);border-radius:10px;padding:8px 16px;font-size:14px;box-shadow:0 8px 24px #0006}\n#foldset select{width:auto}\n#nlupd{position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:70;display:flex;gap:10px;align-items:center;background:var(--panel);color:var(--ink);border:1px solid var(--acc);border-radius:10px;padding:8px 12px;font-size:14px;box-shadow:0 8px 24px #0006}\n#nlupd button{width:auto;padding:5px 12px}\n#nlupd .x{background:none;border:0;font-size:18px;padding:0 4px}</style>");
 /* Share a lab as a link: netlab://lab?n=<name>&d=<compressed lab>.
    The desktop app opens netlab:// links by itself (desktop/main.js calls netlabOpenLink);
    anywhere else the link (or the old NETLAB1: text) is pasted into "פתיחה מקישור".
@@ -9580,6 +9607,21 @@ async function clipCheck() {
 }
 addEventListener('focus', () => setTimeout(clipCheck, 150));
 addEventListener('load', () => setTimeout(clipCheck, 600));
+
+/* the desktop app tells us a newer NetLab was installed while this one is open */
+window.netlabUpdated = () => {
+  if (document.getElementById('nlupd')) return;
+  const b = document.createElement('div');
+  b.id = 'nlupd';
+  b.innerHTML = '<span>יש גרסה חדשה של NetLab. הפעלה מחדש תפתח אותה (המעבדות נשמרות).</span><button class="pri">הפעלה מחדש</button><button class="x" title="אחר כך">×</button>';
+  document.body.append(b);
+  b.querySelector('.x').onclick = () => b.remove();
+  b.querySelector('.pri').onclick = async () => {
+    save();
+    try { if (typeof foldWrite == 'function' && FOLD.auto && FOLD.path) await foldWrite(T.i) } catch (e) {}
+    window.netlabFS?.relaunch?.()
+  }
+};
 /* Save labs as files in a folder the user picks (Settings → "שמירת מעבדות בתיקייה").
    Desktop app: window.netlabFS from desktop/preload.js (real folder on disk).
    Browser (Chrome/Edge): File System Access API, the folder handle is kept in IndexedDB.
@@ -9745,6 +9787,228 @@ $('#settings').onclick = function(e) {
   const m = document.getElementById('setbox');
   if (m && m !== had) foldSection(m)
 };
+/* Several cables between the same two devices (e.g. two switches, for EtherChannel):
+   - drawn side by side instead of on top of each other (cables, port lights and port names move together)
+   - a bundled EtherChannel gets an oval across its cables with "Po N", like Packet Tracer
+   - "show etherchannel summary" in the real IOS format, and bundled ports show as Po N in "show spanning-tree" */
+const pairKey = l => [l.a, l.b].sort((x, y) => x - y).join('-');
+function parallelGroups() {
+  const g = {};
+  S.l.forEach((l, i) => (g[pairKey(l)] = g[pairKey(l)] || []).push(i));
+  return Object.values(g).filter(x => x.length > 1)
+}
+const PAR_GAP = 16;
+const drawPar0 = draw;
+draw = function() {
+  drawPar0.apply(this, arguments);
+  const g = document.querySelector('#net>g');
+  if (!g) return;
+  g.querySelectorAll(':scope>.ecring').forEach(x => x.remove());
+  let rings = '';
+  parallelGroups().forEach(ix => {
+    const l0 = S.l[ix[0]], A = dev(Math.min(l0.a, l0.b)), B = dev(Math.max(l0.a, l0.b));
+    if (!A || !B) return;
+    const len = Math.hypot(B.x - A.x, B.y - A.y) || 1, nx = -(B.y - A.y) / len, ny = (B.x - A.x) / len;
+    ix.forEach((i, k) => {
+      const o = (k - (ix.length - 1) / 2) * PAR_GAP, t = `translate(${(nx * o).toFixed(1)} ${(ny * o).toFixed(1)})`;
+      g.querySelectorAll(`:scope>[data-l="${i}"],:scope>[data-pl="${i}"],:scope>g[data-x="${i}"]`).forEach(e => {
+        if (e.tagName == 'g') { const m = (e.getAttribute('transform') || '').match(/translate\(([-\d.]+),?\s*([-\d.]+)\)/); if (m) e.setAttribute('transform', `translate(${+m[1] + nx * o},${+m[2] + ny * o})`) }
+        else if (e.tagName == 'text' && o) {
+          /* port names go to the outer side of their own cable, so two names at one switch never overlap */
+          const x = +e.getAttribute('x'), y = +e.getAttribute('y'), d0 = Math.hypot(x - A.x, y - A.y) < Math.hypot(x - B.x, y - B.y) ? A : B;
+          const c = (x - d0.x) * nx + (y - d0.y - 4) * ny, want = o + Math.sign(o) * 11, k = want - c;
+          e.setAttribute('transform', `translate(${(nx * k).toFixed(1)} ${(ny * k).toFixed(1)})`)
+        }
+        else e.setAttribute('transform', t)
+      })
+    });
+    /* EtherChannel: the cables of one bundle get an oval across them */
+    const by = {};
+    ix.forEach((i, k) => { const b = bundle(S.l[i]); if (b) (by[b] = by[b] || []).push(k) });
+    Object.values(by).filter(ks => ks.length > 1).forEach(ks => {
+      const l = S.l[ix[ks[0]]], [[d, p]] = ends(l).filter(([x]) => x.t == 'sw'), n = d?.sw?.[p]?.ch?.n;
+      const mid = (Math.min(...ks) + Math.max(...ks)) / 2 - (ix.length - 1) / 2, cx = (A.x + B.x) / 2 + nx * mid * PAR_GAP, cy = (A.y + B.y) / 2 + ny * mid * PAR_GAP;
+      const ang = Math.atan2(B.y - A.y, B.x - A.x) * 180 / Math.PI, ry = (Math.max(...ks) - Math.min(...ks)) * PAR_GAP / 2 + 10;
+      rings += `<g class="ecring" transform="translate(${cx.toFixed(1)},${cy.toFixed(1)})"><ellipse rx="9" ry="${ry}" transform="rotate(${ang.toFixed(1)})" fill="none" stroke="var(--acc)" stroke-width="2.5"/><text y="${-ry - 8}" style="font-weight:700;fill:var(--acc)">Po${n ?? ''}</text></g>`
+    })
+  });
+  if (rings) g.insertAdjacentHTML('beforeend', rings)
+};
+
+/* --- show etherchannel summary, like IOS --- */
+const ecProto = mode => mode == 'active' || mode == 'passive' ? 'LACP' : mode == 'on' ? '-' : 'PAgP';
+function ecPortFlag(d, p) {
+  const l = S.l.find(l => l.a == d.id && l.ap == p || l.b == d.id && l.bp == p);
+  if (!l || portOff(d, p)) return 'D';
+  if (bundle(l)) return 'P';
+  const [o] = ends(l).filter(([x, q]) => !(x === d && q == p)), oc = o?.[0]?.sw?.[o[1]]?.ch;
+  return oc ? 's' : 'I'
+}
+function showEcSummary(d) {
+  const groups = {};
+  Object.entries(d.sw || {}).forEach(([p, v]) => { if (v.ch) (groups[v.ch.n] = groups[v.ch.n] || []).push([+p, v.ch.mode]) });
+  const o = ['Flags:  D - down        P - bundled in port-channel', '        I - stand-alone s - suspended', '        H - Hot-standby (LACP only)', '        R - Layer3      S - Layer2', '        U - in use      f - failed to allocate aggregator', '', '        M - not in use, minimum links not met', '        u - unsuitable for bundling', '        w - waiting to be aggregated', '        d - default port', '', '',
+    'Number of channel-groups in use: ' + Object.keys(groups).length, 'Number of aggregators:           ' + Object.keys(groups).length, '',
+    'Group  Port-channel  Protocol    Ports', '------+-------------+-----------+-----------------------------------------------'];
+  Object.entries(groups).sort((a, b) => a[0] - b[0]).forEach(([n, ps]) => {
+    const flags = ps.map(([p]) => ecPortFlag(d, p)), up = flags.includes('P');
+    o.push(String(n).padEnd(7) + ('Po' + n + '(S' + (up ? 'U' : 'D') + ')').padEnd(16) + ecProto(ps[0][1]).padEnd(10) + ps.map(([p], k) => ('Fa0/' + (p + 1) + '(' + flags[k] + ')').padEnd(12)).join('').trimEnd())
+  });
+  return o.join('\n')
+}
+function cmdEtherchannelView(d, c, m, say, next) {
+  if (d.t == 'sw' && (m.m == '#' || m.m == '>') && /^sh\w*\s+eth\w*(\s+su\w*)?$/i.test(c.trim())) {
+    say(showEcSummary(d));
+    return true
+  }
+  return next(d, c, m, say)
+}
+/* show spanning-tree: the member ports of a bundled EtherChannel are one line "Po N" */
+const showStpEc0 = showStp;
+showStp = function(d, v) {
+  const t = showStpEc0.apply(this, arguments);
+  if (!t || !d.sw) return t;
+  const po = {};
+  Object.entries(d.sw).forEach(([p, c]) => {
+    const l = c.ch && S.l.find(l => l.a == d.id && l.ap == +p || l.b == d.id && l.bp == +p);
+    if (l && bundle(l)) (po[c.ch.n] = po[c.ch.n] || []).push(+p)
+  });
+  if (!Object.keys(po).length) return t;
+  const member = {};
+  Object.entries(po).forEach(([n, ps]) => ps.forEach(p => member['Fa0/' + (p + 1)] = n));
+  const out = [], done_ = {};
+  t.split('\n').forEach(line => {
+    const k = line.slice(0, 20).trim(), n = member[k];
+    if (n == null) { out.push(line.replace(/Port\s+(\d+)\(FastEthernet0\/(\d+)\)/, (s, a, b) => member['Fa0/' + b] != null ? 'Port        ' + (64 + +member['Fa0/' + b]) + '(Port-channel' + member['Fa0/' + b] + ')' : s)); return }
+    if (done_[n]) return;
+    done_[n] = 1;
+    const cost = po[n].length >= 2 ? 12 : 19;
+    out.push(('Po' + n).padEnd(20) + line.slice(20, 29) + String(cost).padEnd(10) + ('128.' + (64 + +n)).padEnd(9) + 'Shr')
+  });
+  return out.join('\n')
+};
+/* More OSPF for CCNA:
+   - authentication: ip ospf authentication [message-digest|null], ip ospf authentication-key K,
+     ip ospf message-digest-key N md5 K, area N authentication [message-digest]; a mismatch = no neighbor (like IOS)
+   - show ip ospf neighbor detail
+   - router-id changed while OSPF runs: IOS message; the new ID is used after "clear ip ospf process"
+   - "show ip ospf" lists the areas; inter-area routes are "O IA" (ospfAreas, used by ribOf) */
+WORDS.push('authentication', 'authentication-key', 'message-digest', 'message-digest-key', 'md5', 'detail');
+CMDS.push(['ip', 'ospf', 'authentication'], ['ip', 'ospf', 'authentication', '*'], ['ip', 'ospf', 'authentication-key', '*'], ['ip', 'ospf', 'message-digest-key', '*', 'md5', '*'],
+  ['no', 'ip', 'ospf', 'authentication'], ['no', 'ip', 'ospf', 'authentication-key'], ['no', 'ip', 'ospf', 'message-digest-key', '*'],
+  ['area', '*', 'authentication'], ['area', '*', 'authentication', 'message-digest'], ['no', 'area', '*', 'authentication'], ['show', 'ip', 'ospf', 'neighbor', 'detail']);
+
+/* the areas this router has OSPF interfaces in */
+function ospfAreaSet(d) {
+  return new Set(ips(d).map(f => area(d, f)).filter(a => a != null).map(String))
+}
+/* which authentication an OSPF interface uses: the interface setting wins over the area setting */
+function oauthOf(r, p) {
+  const i = r.oauth?.[p] || {}, a = r.oareaAuth?.[String(area(r, { ...(ips(r).find(f => f.p === p) || {}), p }) ?? '')];
+  const type = i.type || a || 'null';
+  return { type, key: i.key || '', md5: i.md5 || null }
+}
+function ospfAuthOK(r, rp, x, xp) {
+  const a = oauthOf(r, rp), b = oauthOf(x, xp);
+  if (a.type != b.type) return false;
+  if (a.type == 'plain') return a.key == b.key;
+  if (a.type == 'md5') return !!a.md5 && !!b.md5 && a.md5.n == b.md5.n && a.md5.k == b.md5.k;
+  return true
+}
+const ospfTimersOK0 = ospfTimersOK;
+ospfTimersOK = function(r, rp, x, xp) { return ospfTimersOK0(r, rp, x, xp) && ospfAuthOK(r, rp, x, xp) };
+
+/* router-id: changing it while OSPF has neighbors waits for "clear ip ospf process" */
+const ridOf0 = ridOf;
+ridOf = function(r) { return r.ridAct || ridOf0(r) };
+
+function cmdOspfMore(d, c, m, say, next) {
+  if (d.t != 'rt' || m.ask) return next(d, c, m, say);
+  let r;
+  const ok = () => { save(); draw(); return true };
+  if (m.m == 'i' && !m.s && d.t == 'rt') {
+    const ps = m.range || [m.p], set = f => { snap(); d.oauth = d.oauth || {}; ps.forEach(p => { d.oauth[p] = d.oauth[p] || {}; f(d.oauth[p]) }); return ok() };
+    if ((r = c.match(/^ip\s+ospf\s+authentication(?:\s+(message-digest|null))?$/i))) return set(o => o.type = !r[1] ? 'plain' : /^m/i.test(r[1]) ? 'md5' : 'null');
+    if ((r = c.match(/^ip\s+ospf\s+authentication-key\s+(\S+)$/i))) return set(o => o.key = r[1]);
+    if ((r = c.match(/^ip\s+ospf\s+message-digest-key\s+(\d+)\s+md5\s+(\S+)$/i))) return set(o => o.md5 = { n: +r[1], k: r[2] });
+    if (/^no\s+ip\s+ospf\s+authentication$/i.test(c)) return set(o => delete o.type);
+    if (/^no\s+ip\s+ospf\s+authentication-key/i.test(c)) return set(o => delete o.key);
+    if (/^no\s+ip\s+ospf\s+message-digest-key/i.test(c)) return set(o => delete o.md5);
+  }
+  if (m.m == 'r' && (!m.proto || m.proto == 'ospf')) {
+    if ((r = c.match(/^area\s+(\S+)\s+authentication(\s+message-digest)?$/i))) { snap(); d.oareaAuth = d.oareaAuth || {}; d.oareaAuth[r[1]] = r[2] ? 'md5' : 'plain'; return ok() }
+    if ((r = c.match(/^no\s+area\s+(\S+)\s+authentication/i))) { snap(); if (d.oareaAuth) delete d.oareaAuth[r[1]]; return ok() }
+    if ((r = c.match(/^router-id\s+(\d+\.\d+\.\d+\.\d+)$/i)) && d.ospf && nbrs(d).length && r[1] != ridOf(d)) {
+      if (!d.ridAct) d.ridAct = ridOf(d);
+      if (r[1] == d.ridAct) delete d.ridAct;
+      const res = next(d, c, m, say);
+      if (d.ridAct) say('% OSPF: Reload or use "clear ip ospf process" command, for this to take effect');
+      return res
+    }
+  }
+  if ((m.m == '#') && /^clear\s+ip\s+ospf(\s+\d+)?\s+process$/i.test(c)) {
+    if (d.ridAct) { delete d.ridAct; save(); draw() }
+    return next(d, c, m, say)
+  }
+  if ((m.m == '#' || m.m == '>') && /^sh\w*\s+ip\s+ospf\s+nei\w*\s+det\w*$/i.test(c)) {
+    ospfSync();
+    const rows = ospfNbrRows(d);
+    say(rows.map(x => {
+      const st = S.odr?.[d.id + ':' + x.p] || {}, dr = st.dr ? dev(st.dr) : null, bdr = st.bdr ? dev(st.bdr) : null;
+      const drIp = dr ? (ips(dr).find(f => same(f.ip, x.ip, (ips(d).find(g => g.p === x.p) || {}).mask || '255.255.255.0')) || {}).ip || '0.0.0.0' : '0.0.0.0';
+      const bdrIp = bdr ? (ips(bdr).find(f => same(f.ip, x.ip, (ips(d).find(g => g.p === x.p) || {}).mask || '255.255.255.0')) || {}).ip || '0.0.0.0' : '0.0.0.0';
+      const a = area(d, { ...(ips(d).find(f => f.p === x.p) || {}), p: x.p });
+      const p2p = d.onet?.[x.p] == 'point-to-point';
+      return [' Neighbor ' + x.rid + ', interface address ' + x.ip, '    In the area ' + a + ' via interface ' + ifLong(d, x.p), '    Neighbor priority is ' + x.pri + ', State is ' + x.state.split('/')[0] + ', 6 state changes',
+        '    DR is ' + (p2p ? '0.0.0.0' : drIp) + ' BDR is ' + (p2p ? '0.0.0.0' : bdrIp), '    Options is 0x12 in Hello (E-bit, L-bit)', '    Options is 0x52 in DBD (E-bit, L-bit, O-bit)', '    LLS Options is 0x1 (LR)',
+        '    Dead timer due in 00:00:3' + (1 + x.x.id % 9), '    Neighbor is up for 00:09:4' + (x.x.id % 10), '    Index 1/1/1, retransmission queue length 0, number of retransmission 0',
+        '    First 0x0(0)/0x0(0)/0x0(0) Next 0x0(0)/0x0(0)/0x0(0)', '    Last retransmission scan length is 0, maximum is 0', '    Last retransmission scan time is 0 msec, maximum is 0 msec'].join('\n')
+    }).join('\n'));
+    return true
+  }
+  /* show ip ospf interface: the authentication line; show ip ospf: the areas */
+  if ((m.m == '#' || m.m == '>') && (/^sh\w*\s+ip\s+ospf\s+int\w*(\s+(?!br)\S+)?$/i.test(c) || /^sh\w*\s+ip\s+ospf$/i.test(c))) {
+    const buf = [];
+    const res = next(d, c, m, t => buf.push(t));
+    let t = buf.join('\n');
+    if (/\s+int/i.test(c)) {
+      t = t.split(/\n(?=\S)/).map(block => {
+        const f = ips(d).find(f => typeof f.p == 'number' && block.startsWith(ifLong(d, f.p) + ' '));
+        if (!f) return block;
+        const a = oauthOf(d, f.p), line = a.type == 'plain' ? '  Simple password authentication enabled' : a.type == 'md5' ? '  Cryptographic authentication enabled\n    Youngest key id is ' + (a.md5?.n ?? 0) : '';
+        return line ? block.replace(/(\n  Neighbor Count is [^\n]*)/, '$1\n' + line) : block
+      }).join('\n')
+    } else if (d.ospf) {
+      const per = {};
+      ips(d).forEach(f => { const a = area(d, f); if (a != null) per[a] = (per[a] || 0) + 1 });
+      t += '\n' + Object.keys(per).sort((x, y) => x - y).map(a => '    Area ' + (a == '0' ? 'BACKBONE(0)' : a) + '\n        Number of interfaces in this area is ' + per[a] + '\n        Area has ' + (d.oareaAuth?.[a] == 'md5' ? 'message digest authentication' : d.oareaAuth?.[a] ? 'simple password authentication' : 'no authentication') + '\n        SPF algorithm executed 4 times\n        Number of LSA ' + (2 + per[a]) + '. Checksum Sum 0x01e3a2').join('\n')
+    }
+    say(t);
+    return res
+  }
+  return next(d, c, m, say)
+}
+/* running-config: authentication lines */
+/* layer of config() - priority order: 90-layers.js */
+function cfgOspfMore(d, next) {
+  let t = next(d);
+  if (d.t != 'rt' || typeof t != 'string') return t;
+  const L = t.split('\n');
+  Object.entries(d.oauth || {}).forEach(([p, o]) => {
+    const i = L.findIndex(l => l.trim().toLowerCase() == ('interface ' + pname(d, +p)).toLowerCase() || l.trim() == 'interface ' + ifLong(d, +p));
+    if (i < 0) return;
+    const add = [];
+    if (o.type) add.push(' ip ospf authentication' + (o.type == 'md5' ? ' message-digest' : o.type == 'null' ? ' null' : ''));
+    if (o.key) add.push(' ip ospf authentication-key ' + o.key);
+    if (o.md5) add.push(' ip ospf message-digest-key ' + o.md5.n + ' md5 ' + o.md5.k);
+    let j = i + 1;
+    while (j < L.length && L[j].startsWith(' ')) j++;
+    L.splice(j, 0, ...add)
+  });
+  const ri = L.findIndex(l => /^router ospf /.test(l));
+  if (ri >= 0 && d.oareaAuth) L.splice(ri + 1, 0, ...Object.entries(d.oareaAuth).map(([a, ty]) => ' area ' + a + ' authentication' + (ty == 'md5' ? ' message-digest' : '')));
+  return L.join('\n')
+}
 document.head.insertAdjacentHTML('beforeend', "<style>/* ===== New design: colors, top bar, equipment bar, minimap, color terminal ===== */\n\n/* theme colors (dark is the default, set on <html> in index.html) */\n:root[data-theme=dark] {\n  --bg: #0f1720; --panel: #141f2b; --ink: #d7e3ec; --line: #26384a; --acc: #3cc4a0;\n  --cab: #3d5468; --bad: #f07a7a; --muted: #8aa0b2; --term: #0a1118; --side: #121c27;\n  --pc-f: #0c447c; --pc-s: #4a9be6; --sw-f: #27500a; --sw-s: #74b02e;\n  --rt-f: #633806; --rt-s: #ef9f27; --sv-f: #3c3489; --sv-s: #8f88e6;\n  --t-prompt: #5dcaa5; --t-ok: #97c459; --t-err: #f09595; --t-dim: #8aa0b2;\n}\n:root[data-theme=light], :root:not([data-theme]) {\n  --bg: #eef2f5; --panel: #fff; --ink: #16242e; --line: #cfd9e0; --acc: #0f7c68;\n  --cab: #8ea3b3; --bad: #c73a3a; --muted: #5d7180; --term: #f7f9fb; --side: #f6f8fa;\n  --pc-f: #e6f1fb; --pc-s: #185fa5; --sw-f: #eaf3de; --sw-s: #3b6d11;\n  --rt-f: #faeeda; --rt-s: #a8650d; --sv-f: #eeedfe; --sv-s: #534ab7;\n  --t-prompt: #0f6e56; --t-ok: #3b6d11; --t-err: #b32d2d; --t-dim: #5d7180;\n}\n\n/* top bar: brand, lab tabs, tool buttons */\n#top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none }\n#brand { font-weight: 600; font-size: 16px; color: var(--acc); padding-inline-end: 4px }\n#top #tabs { flex: 1 1 auto; padding: 0 !important; min-width: 120px; overflow-x: auto; scrollbar-width: thin }\n#tabs > * { flex: 0 0 auto }\n#tabs button { border: 0; background: transparent; color: var(--muted); padding: 4px 10px }\n#tabs button.on { background: var(--line); color: var(--ink) }\n#top header { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; padding: 0; background: none; border: 0; gap: 2px; align-items: center }\n#top #pv, #top #sim { flex: 0 0 100% }\nheader button[id] { font-size: 0; min-width: 46px; height: 46px; padding: 3px 4px 2px; border: 0; background: transparent; color: var(--ink); border-radius: 8px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px }\nheader button[id]:hover { background: var(--line) }\nheader button[id].on { background: var(--acc); color: var(--panel) }\n/* icon on top, a small word under it */\nheader button[id]::after { content: ''; order: -1; width: 20px; height: 20px; flex: none; background: currentColor; -webkit-mask: var(--ic) center/contain no-repeat; mask: var(--ic) center/contain no-repeat }\nheader button[id]::before { content: attr(data-lb); font-size: 11px; line-height: 1.1; white-space: nowrap; color: var(--muted) }\nheader button[id].on::before { color: inherit }\n/* show the full words while arranging buttons, or while a button asks to confirm */\nheader button[id][data-ok], #arr.on { font-size: 13px; flex-direction: row; height: 34px; padding: 4px 10px }\nheader button[id][data-ok]::after, #arr.on::after, header button[id][data-ok]::before, #arr.on::before { display: none }\n#undo, #cable, #demo, #arr { margin-inline-start: 12px }\n#settings { font-size: 0 !important; position: relative !important; inset: auto !important; bottom: auto !important; right: auto !important; width: auto !important; height: 46px !important; border-radius: 7px !important; box-shadow: none !important; z-index: auto !important }\n\n/* equipment bar on the side of the canvas */\n#stage { flex: 1; display: flex; min-width: 0; min-height: 0; position: relative }\n#palette { flex: none; width: 92px; background: var(--side); border-inline-start: 1px solid var(--line); padding: 8px 6px; display: flex; flex-direction: column; gap: 6px; overflow: auto }\n#ipmode { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; margin: 2px 0 }\n#ipmode > span { color: var(--muted); min-width: 70px }\n#ipmode label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; margin: 0 }\n#ipmode input { accent-color: var(--acc); width: 15px; height: 15px; margin: 0 }\n#ipmode button { padding: 2px 10px; font-size: 12px }\n#side input.auto { opacity: .65; cursor: default }\n#palette .pt { font-size: 11px; color: var(--muted); text-align: center; display: flex; align-items: center; justify-content: center; gap: 4px }\n#palette .pt button { all: unset; cursor: pointer; font-size: 12px; padding: 1px 5px; border-radius: 5px; color: var(--muted) }\n#palette .pt button:hover { color: var(--acc) }\n#palette.edit .pt button { background: var(--acc); color: var(--panel); font-size: 11px }\n#palette button.off { display: none }\n/* editing the equipment bar: red − hides an item, green + brings it back */\n#palette.edit button[data-add] { cursor: pointer; outline: 1px dashed var(--line); outline-offset: -1px; position: relative }\n#palette.edit button[data-add]::before { content: '−'; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; line-height: 15px; border-radius: 50%; background: #d12f2f; color: #fff; font-weight: 700; font-size: 13px }\n#palette.edit button[data-add].off { display: flex; opacity: .45 }\n#palette.edit button[data-add].off::before { content: '+'; background: #23834f }\n#palette button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 9px; font-size: 12px; line-height: 1.2; touch-action: none; cursor: grab }\n#palette button svg { width: 46px; height: 26px; flex: none; background: none; pointer-events: none }\n#palette button small { color: var(--muted); font-size: 10px }\n#palette button[data-add=pc] { border-color: var(--pc-s); background: color-mix(in srgb, var(--pc-s) 14%, transparent) }\n#palette button[data-add=sw] { border-color: var(--sw-s); background: color-mix(in srgb, var(--sw-s) 14%, transparent) }\n#palette button[data-add=rt] { border-color: var(--rt-s); background: color-mix(in srgb, var(--rt-s) 14%, transparent) }\n#palette button[data-add=sv] { border-color: var(--sv-s); background: color-mix(in srgb, var(--sv-s) 14%, transparent) }\n#ghost { position: fixed; z-index: 50; pointer-events: none; opacity: .8; transform: translate(-50%, -50%) }\n@media (max-width: 700px) { #palette { width: 70px } #palette button small { display: none } }\n\n/* canvas */\nsvg#net { background: radial-gradient(color-mix(in srgb, var(--ink) 13%, transparent) 1px, transparent 1px) 0 0/22px 22px }\n.vz text { font-size: 11px; text-anchor: start; stroke: none !important }\n\n/* minimap (top-left corner of the canvas) */\n#mini { position: absolute; bottom: 10px; left: 10px; width: 130px; height: 84px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; z-index: 4; cursor: pointer; opacity: .92; direction: ltr }\n#mini[hidden] { display: none }\n#mini svg { width: 100%; height: 100%; display: block; background: none }\n\n/* side panel and terminal */\naside { background: var(--side) }\n#term { background: var(--term) !important; border: 1px solid var(--line); line-height: 1.55 }\n#term .tp { color: var(--t-prompt) }\n#term .tok { color: var(--t-ok) }\n#term .terr { color: var(--t-err) }\n#term .tdim { color: var(--t-dim) }\n#ports { display: flex; flex-direction: column; gap: 2px; font-size: 12px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel) }\n#ports .r { display: flex; justify-content: space-between; gap: 8px; direction: ltr }\n#ports .r span:first-child { color: var(--muted) }\n#ports i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 6px }\n@media (max-width: 700px) { #top { gap: 4px; padding: 4px 6px } #top header { flex: 1 1 100%; justify-content: center } #undo, #cable, #demo, #arr { margin-inline-start: 4px } header button[id] { min-width: 34px; height: 34px } header button[id]::before { display: none } }\n@media (max-width: 700px) { #mini { width: 96px; height: 62px } }\n#tabs .tabpen { padding: 4px 6px; color: var(--muted); font-size: 13px }\n#tabs .tabpen:hover { color: var(--acc) }\n#tabs input { width: 130px; padding: 3px 8px; direction: rtl }\n/* customize toolbar: buttons keep their icon and word; a red − (hide) or green + (show) badge in the corner */\nheader button[id].off:not(#arr) { display: none }\nheader.arr button[id]:not(#arr) { outline: 1px dashed var(--line); outline-offset: -1px; cursor: move;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, radial-gradient(circle at 9px 9px, #d12f2f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id].off:not(#arr) { display: inline-flex; opacity: .5;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, linear-gradient(#fff, #fff) 8px 5px / 2px 8px no-repeat, radial-gradient(circle at 9px 9px, #23834f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id]:not(#arr)::before { content: attr(data-lb); display: block; width: auto; height: auto; line-height: 1.1; margin: 0; border-radius: 0; background: none; color: var(--muted); font-weight: 400; font-size: 11px }</style>");
 /* ===== New design: top bar with icons, equipment bar, device colors, VLAN zones, minimap, color terminal ===== */
 
@@ -10165,6 +10429,8 @@ function layers(core, outerFirst) {
 
 /* extra: commands that change state or print output, by topic */
 var extra = layers(cmdCore, [
+  cmdOspfMore,
+  cmdEtherchannelView,
   cmdCcnaExtras,
   cmdNameResolution,
   cmdRoutingRib,
@@ -10189,6 +10455,7 @@ var extra = layers(cmdCore, [
 
 /* config: running-config lines */
 var config = layers(cfgCore, [
+  cfgOspfMore,
   cfgCcnaExtras,
   cfgNameResolution,
   cfgRoutingRib,

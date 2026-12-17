@@ -232,7 +232,31 @@ function ospfDb(d) {
     ospfDomain(d).filter(r => ospfAreas(r).includes(a)).sort((x, y) => num(ridOf(x)) - num(ridOf(y))).forEach(r => {
       const id = ridOf(r), ck = '0x00' + ((num(id) * 7 + 0x3a1) & 0xffff).toString(16).padStart(4, '0');
       o.push(id.padEnd(16) + id.padEnd(16) + '120         0x80000003 ' + ck.padEnd(9) + ips(r).filter(f => String(area(r, f)) == a).length)
-    })
+    });
+    /* type 2: one per broadcast segment, from its DR */
+    if (typeof ospfSync == 'function') ospfSync();
+    const ck = x => '0x00' + ((num(x) * 13 + 0x1f7) & 0xffff).toString(16).padStart(4, '0'), dom = ospfDomain(d);
+    const net2 = [];
+    dom.forEach(r => ips(r).forEach(f => {
+      if (typeof f.p != 'number' || String(area(r, f)) != a || r.onet?.[f.p] == 'point-to-point' || r.passive?.includes(f.p)) return;
+      if (S.odr?.[r.id + ':' + f.p]?.dr == r.id && nbrs(r).some(n => n.p == f.p)) net2.push([f.ip, ridOf(r)])
+    }));
+    if (net2.length) {
+      o.push('', '                Net Link States (Area ' + a + ')', '', 'Link ID         ADV Router      Age         Seq#       Checksum');
+      net2.sort((x, y) => num(x[0]) - num(y[0])).forEach(([ip, id]) => o.push(ip.padEnd(16) + id.padEnd(16) + '120         0x80000002 ' + ck(ip)))
+    }
+    /* type 3: networks of the other areas, sent into this area by its ABRs */
+    const sum = [], seenS = new Set();
+    dom.filter(r => ospfAreas(r).includes(a) && ospfAreas(r).length > 1).forEach(abr => dom.forEach(r => ips(r).forEach(f => {
+      const fa = area(r, f);
+      if (fa == null || String(fa) == a) return;
+      const m = isLo(f.p) ? '255.255.255.255' : f.mask, nw = [24, 16, 8, 0].map(s => (num(f.ip) & num(m)) >>> s & 255).join('.'), k = nw + '|' + ridOf(abr);
+      if (!seenS.has(k)) { seenS.add(k); sum.push([nw, ridOf(abr)]) }
+    })));
+    if (sum.length) {
+      o.push('', '                Summary Net Link States (Area ' + a + ')', '', 'Link ID         ADV Router      Age         Seq#       Checksum');
+      sum.sort((x, y) => num(x[0]) - num(y[0])).forEach(([nw, id]) => o.push(nw.padEnd(16) + id.padEnd(16) + '120         0x80000001 ' + ck(nw)))
+    }
   });
   return o.join('\n')
 }

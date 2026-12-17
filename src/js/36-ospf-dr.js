@@ -212,7 +212,7 @@ function cmdOspfDr(d, c, m, say, next) {
     let r;
     if (/^sh\w*\s+ip\s+ospf\s+nei/i.test(c)) {
       const t = showOspfNbr(d);
-      say(t || '(אין שכנים)');
+      say(t || 'Neighbor ID     Pri   State           Dead Time   Address         Interface');
       return true
     }
     if (/^sh\w*\s+ip\s+ospf\s+int\w*\s+br\w*$/i.test(c)) {
