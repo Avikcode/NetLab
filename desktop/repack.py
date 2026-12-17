@@ -32,5 +32,10 @@ if plist:
         d['ElectronAsarIntegrity']['Resources/app.asar']['hash'] = hashlib.sha256(js).hexdigest()
     # netlab:// links open this app (Mac reads the scheme from Info.plist)
     d['CFBundleURLTypes'] = [{'CFBundleURLName': 'NetLab lab link', 'CFBundleURLSchemes': ['netlab']}]
+    # .netlab files open with NetLab (double-click in Finder)
+    d['UTExportedTypeDeclarations'] = [{'UTTypeIdentifier': 'com.netlab.lab', 'UTTypeDescription': 'NetLab lab', 'UTTypeConformsTo': ['public.data', 'public.content'],
+                                        'UTTypeTagSpecification': {'public.filename-extension': ['netlab']}}]
+    d['CFBundleDocumentTypes'] = [{'CFBundleTypeName': 'NetLab lab', 'CFBundleTypeRole': 'Editor', 'LSHandlerRank': 'Owner', 'LSItemContentTypes': ['com.netlab.lab'],
+                                   'CFBundleTypeExtensions': ['netlab'], 'CFBundleTypeIconFile': 'electron.icns'}]
     plist.write_bytes(plistlib.dumps(d))
 print('ok', asar, len(new['NetLab.html']), 'bytes')

@@ -22,8 +22,14 @@ ipcMain.handle('nl-reveal', async (e, dir) => { shell.openPath(dir); return true
 /* netlab://lab?... links open a shared lab in the app */
 const PROTO = 'netlab';
 let win = null, pending = null;
-const linkIn = argv => (argv || []).find(a => typeof a === 'string' && a.startsWith(PROTO + '://'));
-function openLink(url) {
+const linkIn = argv => (argv || []).find(a => typeof a === 'string' && (a.startsWith(PROTO + '://') || /\.netlab$/i.test(a)));
+/* a .netlab file (double-click in Finder / Explorer) is read here and handed to the page like a link */
+async function asText(x) {
+  if (!x || x.startsWith(PROTO + '://')) return x;
+  try { return await fs.promises.readFile(x, 'utf8'); } catch (e) { return null; }
+}
+async function openLink(x) {
+  const url = await asText(x);
   if (!url) return;
   if (!win || win.webContents.isLoading()) { pending = url; return; }
   if (win.isMinimized()) win.restore();
@@ -37,9 +43,16 @@ else {
   app.on('second-instance', (e, argv) => openLink(linkIn(argv)));
   // Mac: the system sends the link to the running app
   app.on('open-url', (e, url) => { e.preventDefault(); openLink(url); });
+  app.on('open-file', (e, file) => { e.preventDefault(); if (/\.netlab$/i.test(file)) openLink(file); });
   pending = linkIn(process.argv);
   if (process.defaultApp) app.setAsDefaultProtocolClient(PROTO, process.execPath, [path.resolve(process.argv[1] || '')]);
   else app.setAsDefaultProtocolClient(PROTO);
+  /* Windows: .netlab files open with NetLab (per user, no admin needed). Mac does it from Info.plist. */
+  if (process.platform === 'win32' && app.isPackaged) {
+    const { execFile } = require('child_process'), exe = process.execPath, K = 'HKCU\\Software\\Classes\\';
+    [[K + '.netlab', 'NetLab.Lab'], [K + 'NetLab.Lab', 'מעבדת NetLab'], [K + 'NetLab.Lab\\DefaultIcon', '"' + exe + '",0'], [K + 'NetLab.Lab\\shell\\open\\command', '"' + exe + '" "%1"']]
+      .forEach(([key, val]) => execFile('reg', ['add', key, '/ve', '/d', val, '/f'], () => {}));
+  }
 }
 
 function createWindow() {
