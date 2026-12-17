@@ -132,3 +132,37 @@ $('#exp').insertAdjacentHTML('beforebegin', '<button id="share">שיתוף</butt
 $('#share').onclick = shareOpen;
 /* the old "import" button opens the same window (accepts NETLAB1: text too, and asks where) */
 $('#imp').onclick = () => openLinkBox('');
+
+/* a small 🔗 next to the open lab's name: copies its link at once */
+function toast(t) {
+  document.getElementById('nltoast')?.remove();
+  const e = document.createElement('div');
+  e.id = 'nltoast';
+  e.textContent = t;
+  document.body.append(e);
+  setTimeout(() => e.remove(), 2200)
+}
+async function copyLabLink() {
+  save();
+  const link = await shareLink();
+  let ok = false;
+  try { await navigator.clipboard.writeText(link); ok = true } catch (e) {
+    const ta = document.createElement('textarea'); ta.value = link; document.body.append(ta); ta.select();
+    try { ok = document.execCommand('copy') } catch (e2) {} ta.remove()
+  }
+  toast(ok ? 'הקישור למעבדה הועתק ✓ אפשר להדביק ולשלוח' : 'לא הצלחתי להעתיק. נסו דרך "שיתוף"');
+  return ok
+}
+const tabsShare0 = tabs;
+tabs = function() {
+  tabsShare0.apply(this, arguments);
+  const on = $('#tabs button.on');
+  if (!on) return;
+  const b = document.createElement('button');
+  b.className = 'tablink';
+  b.textContent = '🔗';
+  b.title = 'העתקת קישור למעבדה הזאת';
+  b.setAttribute('aria-label', 'העתקת קישור למעבדה הזאת');
+  b.onclick = copyLabLink;
+  on.after(b)
+};

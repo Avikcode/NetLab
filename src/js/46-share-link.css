@@ -30,3 +30,7 @@
 #foldset #flist{display:flex;flex-direction:column;gap:4px;max-height:180px;overflow:auto}
 #foldset .fitem{display:flex;justify-content:space-between;gap:8px;text-align:start}
 #foldset .fitem small{color:var(--muted)}
+#tabs .tablink{padding:4px 5px;font-size:13px;filter:grayscale(1);opacity:.75}
+#tabs .tablink:hover{filter:none;opacity:1}
+#nltoast{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:60;background:var(--panel);color:var(--ink);border:1px solid var(--acc);border-radius:10px;padding:8px 16px;font-size:14px;box-shadow:0 8px 24px #0006}
+#foldset select{width:auto}

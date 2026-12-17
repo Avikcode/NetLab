@@ -5,5 +5,6 @@ contextBridge.exposeInMainWorld('netlabFS', {
   write: (dir, name, text) => ipcRenderer.invoke('nl-write', dir, name, text),
   list: dir => ipcRenderer.invoke('nl-list', dir),
   read: (dir, name) => ipcRenderer.invoke('nl-read', dir, name),
+  remove: (dir, name) => ipcRenderer.invoke('nl-remove', dir, name),
   reveal: dir => ipcRenderer.invoke('nl-reveal', dir)
 });

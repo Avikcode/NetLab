@@ -16,6 +16,7 @@ ipcMain.handle('nl-list', async (e, dir) => {
     return Promise.all(names.map(async n => ({ name: n, mtime: (await fs.promises.stat(path.join(dir, n))).mtimeMs })));
   } catch (err) { return null; }
 });
+ipcMain.handle('nl-remove', async (e, dir, name) => { try { await fs.promises.unlink(path.join(dir, safeName(name))); } catch (err) {} return true; });
 ipcMain.handle('nl-reveal', async (e, dir) => { shell.openPath(dir); return true; });
 
 /* netlab://lab?... links open a shared lab in the app */
