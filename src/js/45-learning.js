@@ -27,22 +27,22 @@ function topoTwo() {
   [[p1, s1], [s1, r1], [r1, r2], [r2, s2], [s2, p2]].forEach(([a, b]) => connect(a, b));
   return { p1, s1, r1, r2, s2, p2 }
 }
-const twoIfs = (r1, r2) => { cfgRun(r1, 'en;conf t;int g0/0;ip address 192.168.1.1 255.255.255.0;no shut;int g0/1;ip address 10.0.0.1 255.255.255.252;no shut;end'); cfgRun(r2, 'en;conf t;int g0/0;ip address 10.0.0.2 255.255.255.252;no shut;int g0/1;ip address 192.168.2.1 255.255.255.0;no shut;end') };
-const twoHosts = (p1, p2) => { hostSet(p1, '192.168.1.10', '255.255.255.0', '192.168.1.1'); hostSet(p2, '192.168.2.10', '255.255.255.0', '192.168.2.1') };
+const twoIfs = (r1, r2) => { cfgRun(r1, 'en;conf t;int g0/0;ip address 192.168.1.254 255.255.255.0;no shut;int g0/1;ip address 10.0.0.1 255.255.255.252;no shut;end'); cfgRun(r2, 'en;conf t;int g0/0;ip address 10.0.0.2 255.255.255.252;no shut;int g0/1;ip address 192.168.2.254 255.255.255.0;no shut;end') };
+const twoHosts = (p1, p2) => { hostSet(p1, '192.168.1.10', '255.255.255.0', '192.168.1.254'); hostSet(p2, '192.168.2.10', '255.255.255.0', '192.168.2.254') };
 
 /* ---------- exercises ---------- */
 const EXS = [{
   id: 'basic', lvl: 'מתחילים', title: 'הגדרה בסיסית של נתב',
   intro: 'נתב חדש מהקופסה. תנו לו שם, סיסמה ותחברו אליו מחשב.',
-  build() { const { p1, p2, r } = topoLan(); hostSet(p2, '192.168.1.11', '255.255.255.0', '192.168.1.1') },
+  build() { const { p1, p2, r } = topoLan(); hostSet(p2, '192.168.1.11', '255.255.255.0', '192.168.1.254') },
   steps: [
     ['שם הנתב R1-HQ', () => byName('R1-HQ')?.t == 'rt', 'במצב config: hostname R1-HQ'],
     ['סיסמה מוצפנת למצב enable: cisco', () => S.d.find(d => d.t == 'rt')?.secret == 'cisco', 'enable secret cisco'],
-    ['g0/0 עם כתובת 192.168.1.1/24 ופעיל', () => ifUp(S.d.find(d => d.t == 'rt'), 0, '192.168.1.1'), 'interface g0/0 ← ip address 192.168.1.1 255.255.255.0 ← no shutdown'],
-    ['PC1: כתובת 192.168.1.10, מסכה /24, שער 192.168.1.1', () => { const d = byName('PC1'); return d.if[0]?.ip == '192.168.1.10' && d.if[0].mask == '255.255.255.0' && d.gw == '192.168.1.1' }, 'לחצו על PC1 ומלאו את השדות בצד'],
-    ['PC1 מצליח לעשות ping לנתב', () => pingOk('PC1', '192.168.1.1'), 'אם נכשל: בדקו שה-g0/0 ב-no shutdown ושהכתובות באותה רשת'],
+    ['g0/0 עם כתובת 192.168.1.254/24 ופעיל', () => ifUp(S.d.find(d => d.t == 'rt'), 0, '192.168.1.254'), 'interface g0/0 ← ip address 192.168.1.254 255.255.255.0 ← no shutdown'],
+    ['PC1: כתובת 192.168.1.10, מסכה /24, שער 192.168.1.254', () => { const d = byName('PC1'); return d.if[0]?.ip == '192.168.1.10' && d.if[0].mask == '255.255.255.0' && d.gw == '192.168.1.254' }, 'לחצו על PC1 ומלאו את השדות בצד'],
+    ['PC1 מצליח לעשות ping לנתב', () => pingOk('PC1', '192.168.1.254'), 'אם נכשל: בדקו שה-g0/0 ב-no shutdown ושהכתובות באותה רשת'],
   ],
-  sol: { R1: ['enable', 'configure terminal', 'hostname R1-HQ', 'enable secret cisco', 'interface g0/0', 'ip address 192.168.1.1 255.255.255.0', 'no shutdown', 'end'], PC1: ['IP 192.168.1.10 · מסכה 255.255.255.0 · שער 192.168.1.1'] }
+  sol: { R1: ['enable', 'configure terminal', 'hostname R1-HQ', 'enable secret cisco', 'interface g0/0', 'ip address 192.168.1.254 255.255.255.0', 'no shutdown', 'end'], PC1: ['IP 192.168.1.10 · מסכה 255.255.255.0 · שער 192.168.1.254'] }
 }, {
   id: 'two', lvl: 'מתחילים', title: 'שתי רשתות ונתב אחד',
   intro: 'שני מחשבים בשתי רשתות שונות. הנתב יחבר ביניהן.',
@@ -51,11 +51,11 @@ const EXS = [{
     [[p1, s1], [s1, r], [r, s2], [s2, p2]].forEach(([a, b]) => connect(a, b)); twoHosts(p1, p2)
   },
   steps: [
-    ['g0/0 = 192.168.1.1/24 ופעיל', () => ifUp(byName('R1'), 0, '192.168.1.1'), 'interface g0/0 ← ip address 192.168.1.1 255.255.255.0 ← no shutdown'],
-    ['g0/1 = 192.168.2.1/24 ופעיל', () => ifUp(byName('R1'), 1, '192.168.2.1'), 'interface g0/1 ← ip address 192.168.2.1 255.255.255.0 ← no shutdown'],
+    ['g0/0 = 192.168.1.254/24 ופעיל', () => ifUp(byName('R1'), 0, '192.168.1.254'), 'interface g0/0 ← ip address 192.168.1.254 255.255.255.0 ← no shutdown'],
+    ['g0/1 = 192.168.2.254/24 ופעיל', () => ifUp(byName('R1'), 1, '192.168.2.254'), 'interface g0/1 ← ip address 192.168.2.254 255.255.255.0 ← no shutdown'],
     ['PC1 מצליח לעשות ping ל-PC2', () => pingOk('PC1', 'PC2'), 'בדקו ב-PC1 וב-PC2 שהשער הוא כתובת הנתב ברשת שלהם. אפשר להריץ סימולציה ולראות איפה החבילה נעצרת'],
   ],
-  sol: { R1: ['enable', 'configure terminal', 'interface g0/0', 'ip address 192.168.1.1 255.255.255.0', 'no shutdown', 'interface g0/1', 'ip address 192.168.2.1 255.255.255.0', 'no shutdown', 'end'] }
+  sol: { R1: ['enable', 'configure terminal', 'interface g0/0', 'ip address 192.168.1.254 255.255.255.0', 'no shutdown', 'interface g0/1', 'ip address 192.168.2.254 255.255.255.0', 'no shutdown', 'end'] }
 }, {
   id: 'vlan', lvl: 'בינוני', title: 'VLANים בסוויץ\'',
   intro: 'שלושה מחשבים על סוויץ\' אחד. PC1 ו-PC2 במחלקת מכירות, PC3 בהנהלה. הם לא אמורים לראות אחד את השני.',
@@ -79,15 +79,15 @@ const EXS = [{
     const r = lnew('rt', 'R1', 500, 160), s = lnew('sw', 'SW1', 500, 320), a = lnew('pc', 'PC1', 300, 480), b = lnew('pc', 'PC2', 700, 480);
     connect(s, a); connect(s, b); connect(s, r);
     cfgRun(s, 'en;conf t;vlan 10;vlan 20;int f0/1;switchport mode access;switchport access vlan 10;int f0/2;switchport mode access;switchport access vlan 20;end');
-    hostSet(a, '192.168.10.10', '255.255.255.0', '192.168.10.1'); hostSet(b, '192.168.20.10', '255.255.255.0', '192.168.20.1')
+    hostSet(a, '192.168.10.10', '255.255.255.0', '192.168.10.254'); hostSet(b, '192.168.20.10', '255.255.255.0', '192.168.20.254')
   },
   steps: [
     ['f0/3 בסוויץ\' במצב trunk', () => swp('SW1', 2).mode == 'trunk', 'interface f0/3 ← switchport mode trunk'],
-    ['תת-ממשק g0/0.10: dot1Q 10, כתובת 192.168.10.1', () => (byName('R1').sub || []).some(x => x.v == 10 && x.ip == '192.168.10.1'), 'interface g0/0 ← no shutdown, ואז interface g0/0.10 ← encapsulation dot1Q 10 ← ip address 192.168.10.1 255.255.255.0'],
-    ['תת-ממשק g0/0.20: dot1Q 20, כתובת 192.168.20.1', () => (byName('R1').sub || []).some(x => x.v == 20 && x.ip == '192.168.20.1'), 'interface g0/0.20 ← encapsulation dot1Q 20 ← ip address 192.168.20.1 255.255.255.0'],
+    ['תת-ממשק g0/0.10: dot1Q 10, כתובת 192.168.10.254', () => (byName('R1').sub || []).some(x => x.v == 10 && x.ip == '192.168.10.254'), 'interface g0/0 ← no shutdown, ואז interface g0/0.10 ← encapsulation dot1Q 10 ← ip address 192.168.10.254 255.255.255.0'],
+    ['תת-ממשק g0/0.20: dot1Q 20, כתובת 192.168.20.254', () => (byName('R1').sub || []).some(x => x.v == 20 && x.ip == '192.168.20.254'), 'interface g0/0.20 ← encapsulation dot1Q 20 ← ip address 192.168.20.254 255.255.255.0'],
     ['PC1 מצליח לעשות ping ל-PC2', () => pingOk('PC1', 'PC2'), 'הריצו סימולציה: אפשר לראות את התג 802.1Q על כבל ה-trunk'],
   ],
-  sol: { SW1: ['enable', 'configure terminal', 'interface f0/3', 'switchport mode trunk', 'end'], R1: ['enable', 'configure terminal', 'interface g0/0', 'no shutdown', 'interface g0/0.10', 'encapsulation dot1Q 10', 'ip address 192.168.10.1 255.255.255.0', 'interface g0/0.20', 'encapsulation dot1Q 20', 'ip address 192.168.20.1 255.255.255.0', 'end'] }
+  sol: { SW1: ['enable', 'configure terminal', 'interface f0/3', 'switchport mode trunk', 'end'], R1: ['enable', 'configure terminal', 'interface g0/0', 'no shutdown', 'interface g0/0.10', 'encapsulation dot1Q 10', 'ip address 192.168.10.254 255.255.255.0', 'interface g0/0.20', 'encapsulation dot1Q 20', 'ip address 192.168.20.254 255.255.255.0', 'end'] }
 }, {
   id: 'static', lvl: 'בינוני', title: 'ניתוב סטטי',
   intro: 'שני נתבים, שלוש רשתות. הממשקים כבר מוגדרים, אבל כל נתב מכיר רק את הרשתות שמחוברות אליו.',
@@ -113,39 +113,39 @@ const EXS = [{
   id: 'dhcp', lvl: 'בינוני', title: 'שרת DHCP בנתב',
   intro: 'המחשבים מוגדרים לקבל כתובת אוטומטית (DHCP). הנתב יהיה שרת ה-DHCP.',
   build() {
-    const { p1, p2, r } = topoLan(); cfgRun(r, 'en;conf t;int g0/0;ip address 192.168.1.1 255.255.255.0;no shut;end');
+    const { p1, p2, r } = topoLan(); cfgRun(r, 'en;conf t;int g0/0;ip address 192.168.1.254 255.255.255.0;no shut;end');
     [p1, p2].forEach(p => { p.dhcpOn = true; const f = iface(p, 0); f.ip = ''; f.mask = ''; p.gw = '' })
   },
   steps: [
-    ['הכתובות 192.168.1.1 עד 192.168.1.10 לא יחולקו', () => (byName('R1').excl || []).some(e => e.a == '192.168.1.1' && e.b == '192.168.1.10'), 'ip dhcp excluded-address 192.168.1.1 192.168.1.10'],
-    ['pool עם הרשת 192.168.1.0/24, שער 192.168.1.1 ו-DNS 8.8.8.8', () => (byName('R1').pools || []).some(p => p.net == '192.168.1.0' && p.mask == '255.255.255.0' && p.gw == '192.168.1.1' && p.dns == '8.8.8.8'), 'ip dhcp pool LAN ← network 192.168.1.0 255.255.255.0 ← default-router 192.168.1.1 ← dns-server 8.8.8.8'],
-    ['PC1 ו-PC2 קיבלו כתובת מה-pool', () => ['PC1', 'PC2'].every(n => { const d = byName(n); if (!/^192\.168\.1\./.test(d.if[0]?.ip || '')) dhcpRetry(d); const ip = d.if[0]?.ip || ''; return /^192\.168\.1\.(\d+)$/.test(ip) && +ip.split('.')[3] > 10 }), 'לחצו על מחשב ואז "חידוש", או בשורת הפקודה: ipconfig /renew'],
+    ['הכתובות 192.168.1.254 עד 192.168.1.10 לא יחולקו', () => (byName('R1').excl || []).some(e => e.a == '192.168.1.250' && e.b == '192.168.1.254'), 'ip dhcp excluded-address 192.168.1.250 192.168.1.254'],
+    ['pool עם הרשת 192.168.1.0/24, שער 192.168.1.254 ו-DNS 8.8.8.8', () => (byName('R1').pools || []).some(p => p.net == '192.168.1.0' && p.mask == '255.255.255.0' && p.gw == '192.168.1.254' && p.dns == '8.8.8.8'), 'ip dhcp pool LAN ← network 192.168.1.0 255.255.255.0 ← default-router 192.168.1.254 ← dns-server 8.8.8.8'],
+    ['PC1 ו-PC2 קיבלו כתובת מה-pool', () => ['PC1', 'PC2'].every(n => { const d = byName(n); if (!/^192\.168\.1\./.test(d.if[0]?.ip || '')) dhcpRetry(d); const ip = d.if[0]?.ip || ''; return /^192\.168\.1\.(\d+)$/.test(ip) && +ip.split('.')[3] < 250 }), 'לחצו על מחשב ואז "חידוש", או בשורת הפקודה: ipconfig /renew'],
     ['PC1 מצליח לעשות ping ל-PC2', () => pingOk('PC1', 'PC2'), ''],
   ],
-  sol: { R1: ['enable', 'configure terminal', 'ip dhcp excluded-address 192.168.1.1 192.168.1.10', 'ip dhcp pool LAN', 'network 192.168.1.0 255.255.255.0', 'default-router 192.168.1.1', 'dns-server 8.8.8.8', 'end'], PC1: ['ipconfig /renew'] }
+  sol: { R1: ['enable', 'configure terminal', 'ip dhcp excluded-address 192.168.1.250 192.168.1.254', 'ip dhcp pool LAN', 'network 192.168.1.0 255.255.255.0', 'default-router 192.168.1.254', 'dns-server 8.8.8.8', 'end'], PC1: ['ipconfig /renew'] }
 }, {
   id: 'ssh', lvl: 'מתקדם', title: 'אבטחה ו-SSH',
   intro: 'מאבטחים את הנתב: סיסמאות מוצפנות, באנר, וגישה מרחוק רק ב-SSH עם משתמש.',
-  build() { const { p1, r } = topoLan(); cfgRun(r, 'en;conf t;int g0/0;ip address 192.168.1.1 255.255.255.0;no shut;end'); hostSet(p1, '192.168.1.10', '255.255.255.0', '192.168.1.1') },
+  build() { const { p1, r } = topoLan(); cfgRun(r, 'en;conf t;int g0/0;ip address 192.168.1.254 255.255.255.0;no shut;end'); hostSet(p1, '192.168.1.10', '255.255.255.0', '192.168.1.254') },
   steps: [
     ['שם הנתב R1 ושם דומיין netlab.local', () => byName('R1')?.domain == 'netlab.local', 'ip domain-name netlab.local'],
     ['משתמש admin עם secret', () => byName('R1')?.user?.name == 'admin', 'username admin secret cisco123'],
     ['מפתח RSA נוצר', () => !!byName('R1')?.rsa, 'crypto key generate rsa ← 1024'],
     ['קווי vty: login local ו-transport input ssh', () => Object.entries(byName('R1')?.lines || {}).some(([k, l]) => /^vty/.test(k) && l.login == 'local' && l.transport == 'ssh'), 'line vty 0 4 ← login local ← transport input ssh'],
-    ['PC1 מתחבר בהצלחה: ssh -l admin 192.168.1.1', () => !!S.task?.ssh || modes[byName('PC1').id]?.rem?.kind == 'ssh', 'בשורת הפקודה של PC1: ssh -l admin 192.168.1.1 ואז הסיסמה של המשתמש'],
+    ['PC1 מתחבר בהצלחה: ssh -l admin 192.168.1.254', () => !!S.task?.ssh || modes[byName('PC1').id]?.rem?.kind == 'ssh', 'בשורת הפקודה של PC1: ssh -l admin 192.168.1.254 ואז הסיסמה של המשתמש'],
   ],
-  sol: { R1: ['enable', 'configure terminal', 'ip domain-name netlab.local', 'username admin secret cisco123', 'crypto key generate rsa', '1024', 'line vty 0 4', 'login local', 'transport input ssh', 'end'], PC1: ['ssh -l admin 192.168.1.1', 'cisco123   (הסיסמה)'] }
+  sol: { R1: ['enable', 'configure terminal', 'ip domain-name netlab.local', 'username admin secret cisco123', 'crypto key generate rsa', '1024', 'line vty 0 4', 'login local', 'transport input ssh', 'end'], PC1: ['ssh -l admin 192.168.1.254', 'cisco123   (הסיסמה)'] }
 }];
 
 /* ---------- troubleshooting: one working network, one hidden fault ---------- */
 const FAULTS = [
   { k: 'shut', apply: t => cfgRun(t.r1, 'en;conf t;int g0/0;shutdown;end'), h: ['הבעיה בצד של PC1, בין המחשב לנתב הראשון.', 'בדקו ב-R1: show ip interface brief. אחד הממשקים לא up.'], fix: 'ב-R1 הממשק g0/0 היה כבוי (administratively down). התיקון: interface g0/0 ← no shutdown' },
-  { k: 'gw', apply: t => { t.p1.gw = '192.168.1.254' }, h: ['הנתבים בסדר. הבעיה באחד המחשבים.', 'בדקו את שער ברירת המחדל של PC1 (ipconfig).'], fix: 'ל-PC1 היה שער ברירת מחדל שגוי (192.168.1.254). צריך להיות 192.168.1.1.' },
+  { k: 'gw', apply: t => { t.p1.gw = '192.168.1.1' }, h: ['הנתבים בסדר. הבעיה באחד המחשבים.', 'בדקו את שער ברירת המחדל של PC1 (ipconfig).'], fix: 'ל-PC1 היה שער ברירת מחדל שגוי (192.168.1.1). צריך להיות 192.168.1.254, הכתובת של הנתב.' },
   { k: 'mask', apply: t => { iface(t.p2, 0).mask = '255.255.255.252' }, h: ['הבעיה בצד של PC2.', 'השוו את המסכה של PC2 למסכה של הנתב ברשת שלו.'], fix: 'ל-PC2 הייתה מסכה /30 (255.255.255.252), אז השער שלו לא נמצא באותה רשת. צריך 255.255.255.0.' },
   { k: 'route', apply: t => { t.r2.routes = [] }, h: ['החבילה מגיעה ל-PC2, אבל התשובה לא חוזרת.', 'בדקו את טבלת הניתוב של R2: show ip route. חסרה רשת.'], fix: 'ל-R2 לא היה נתיב חזרה לרשת 192.168.1.0/24. התיקון: ip route 192.168.1.0 255.255.255.0 10.0.0.1' },
   { k: 'nh', apply: t => { t.r1.routes = [{ net: '192.168.2.0', mask: '255.255.255.0', nh: '10.0.0.3', exit: null }] }, h: ['R1 יודע על הרשת של PC2, אבל משהו בנתיב לא נכון.', 'בדקו את ה-next hop בנתיב הסטטי של R1 (show ip route / show run).'], fix: 'ב-R1 הנתיב ל-192.168.2.0 הצביע על next hop לא קיים (10.0.0.3). צריך 10.0.0.2: no ip route 192.168.2.0 255.255.255.0 10.0.0.3, ואז ip route 192.168.2.0 255.255.255.0 10.0.0.2' },
   { k: 'vlan', apply: t => cfgRun(t.s1, 'en;conf t;vlan 99;int f0/1;switchport mode access;switchport access vlan 99;end'), h: ['הנתבים והמחשבים מוגדרים נכון. חפשו בסוויצ\'ים.', 'ב-SW1: show vlan brief. באיזה VLAN נמצא הפורט של PC1?'], fix: 'ב-SW1 הפורט f0/1 של PC1 היה ב-VLAN 99, והנתב נמצא ב-VLAN 1. התיקון: interface f0/1 ← switchport access vlan 1' },
-  { k: 'ip', apply: t => cfgRun(t.r2, 'en;conf t;int g0/1;ip address 192.168.3.1 255.255.255.0;end'), h: ['הבעיה ברשת של PC2.', 'השוו את הכתובת של g0/1 ב-R2 לשער של PC2.'], fix: 'ב-R2 הממשק g0/1 קיבל כתובת של רשת אחרת (192.168.3.1). התיקון: interface g0/1 ← ip address 192.168.2.1 255.255.255.0' },
+  { k: 'ip', apply: t => cfgRun(t.r2, 'en;conf t;int g0/1;ip address 192.168.3.254 255.255.255.0;end'), h: ['הבעיה ברשת של PC2.', 'השוו את הכתובת של g0/1 ב-R2 לשער של PC2.'], fix: 'ב-R2 הממשק g0/1 קיבל כתובת של רשת אחרת (192.168.3.254). התיקון: interface g0/1 ← ip address 192.168.2.254 255.255.255.0' },
   { k: 'acl', apply: t => cfgRun(t.r2, 'en;conf t;access-list 10 deny 192.168.1.0 0.0.0.255;access-list 10 permit any;int g0/0;ip access-group 10 in;end'), h: ['כל הכתובות והנתיבים נכונים. משהו חוסם.', 'בדקו ב-R2: show access-lists ו-show ip interface.'], fix: 'ב-R2 היה ACL 10 על g0/0 (in) שחוסם את 192.168.1.0/24. התיקון: interface g0/0 ← no ip access-group 10 in' },
 ];
 function buildTrouble(fk) {
@@ -265,7 +265,7 @@ function learnOpen(tab) {
   const done = DONE();
   /* exercises grouped by topic (cat, from 50-more-exercises.js), easiest first inside each topic */
   const LV = ['מתחילים', 'בינוני', 'מתקדם'], cats = typeof CATS != 'undefined' ? CATS : LV, keyOf = e => typeof CATS != 'undefined' ? e.cat : e.lvl;
-  const exBtn = e => `<button class="lx${done['ex-' + e.id] ? ' done' : ''}" data-ex="${e.id}"><b>${done['ex-' + e.id] ? '✓ ' : ''}${esc(e.title)} <i class="lv lv${LV.indexOf(e.lvl)}">${e.lvl}</i></b><span>${esc(e.intro)}</span></button>`;
+  const exBtn = e => `<button class="lx${done['ex-' + e.id] ? ' done' : ''}" data-ex="${e.id}"><b><span>${done['ex-' + e.id] ? '✓ ' : ''}${fmt(e.title, 1)}</span><i class="lv lv${LV.indexOf(e.lvl)}">${e.lvl}</i></b><span>${esc(e.intro)}</span></button>`;
   const exDone = EXS.filter(e => done['ex-' + e.id]).length;
   const exHtml = `<div class="lprog"><div style="width:${Math.round(exDone * 100 / EXS.length)}%"></div></div><p class="lprogt">השלמתם ${exDone} מתוך ${EXS.length} תרגילים</p>` +
     cats.map(c => { const L = EXS.filter(e => keyOf(e) == c).sort((a, b) => LV.indexOf(a.lvl) - LV.indexOf(b.lvl)); return L.length ? `<h4>${esc(c)} <small>${L.filter(e => done['ex-' + e.id]).length}/${L.length}</small></h4>` + L.map(exBtn).join('') : '' }).join('');

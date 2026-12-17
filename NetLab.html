@@ -9000,22 +9000,22 @@ function topoTwo() {
   [[p1, s1], [s1, r1], [r1, r2], [r2, s2], [s2, p2]].forEach(([a, b]) => connect(a, b));
   return { p1, s1, r1, r2, s2, p2 }
 }
-const twoIfs = (r1, r2) => { cfgRun(r1, 'en;conf t;int g0/0;ip address 192.168.1.1 255.255.255.0;no shut;int g0/1;ip address 10.0.0.1 255.255.255.252;no shut;end'); cfgRun(r2, 'en;conf t;int g0/0;ip address 10.0.0.2 255.255.255.252;no shut;int g0/1;ip address 192.168.2.1 255.255.255.0;no shut;end') };
-const twoHosts = (p1, p2) => { hostSet(p1, '192.168.1.10', '255.255.255.0', '192.168.1.1'); hostSet(p2, '192.168.2.10', '255.255.255.0', '192.168.2.1') };
+const twoIfs = (r1, r2) => { cfgRun(r1, 'en;conf t;int g0/0;ip address 192.168.1.254 255.255.255.0;no shut;int g0/1;ip address 10.0.0.1 255.255.255.252;no shut;end'); cfgRun(r2, 'en;conf t;int g0/0;ip address 10.0.0.2 255.255.255.252;no shut;int g0/1;ip address 192.168.2.254 255.255.255.0;no shut;end') };
+const twoHosts = (p1, p2) => { hostSet(p1, '192.168.1.10', '255.255.255.0', '192.168.1.254'); hostSet(p2, '192.168.2.10', '255.255.255.0', '192.168.2.254') };
 
 /* ---------- exercises ---------- */
 const EXS = [{
   id: 'basic', lvl: 'מתחילים', title: 'הגדרה בסיסית של נתב',
   intro: 'נתב חדש מהקופסה. תנו לו שם, סיסמה ותחברו אליו מחשב.',
-  build() { const { p1, p2, r } = topoLan(); hostSet(p2, '192.168.1.11', '255.255.255.0', '192.168.1.1') },
+  build() { const { p1, p2, r } = topoLan(); hostSet(p2, '192.168.1.11', '255.255.255.0', '192.168.1.254') },
   steps: [
     ['שם הנתב R1-HQ', () => byName('R1-HQ')?.t == 'rt', 'במצב config: hostname R1-HQ'],
     ['סיסמה מוצפנת למצב enable: cisco', () => S.d.find(d => d.t == 'rt')?.secret == 'cisco', 'enable secret cisco'],
-    ['g0/0 עם כתובת 192.168.1.1/24 ופעיל', () => ifUp(S.d.find(d => d.t == 'rt'), 0, '192.168.1.1'), 'interface g0/0 ← ip address 192.168.1.1 255.255.255.0 ← no shutdown'],
-    ['PC1: כתובת 192.168.1.10, מסכה /24, שער 192.168.1.1', () => { const d = byName('PC1'); return d.if[0]?.ip == '192.168.1.10' && d.if[0].mask == '255.255.255.0' && d.gw == '192.168.1.1' }, 'לחצו על PC1 ומלאו את השדות בצד'],
-    ['PC1 מצליח לעשות ping לנתב', () => pingOk('PC1', '192.168.1.1'), 'אם נכשל: בדקו שה-g0/0 ב-no shutdown ושהכתובות באותה רשת'],
+    ['g0/0 עם כתובת 192.168.1.254/24 ופעיל', () => ifUp(S.d.find(d => d.t == 'rt'), 0, '192.168.1.254'), 'interface g0/0 ← ip address 192.168.1.254 255.255.255.0 ← no shutdown'],
+    ['PC1: כתובת 192.168.1.10, מסכה /24, שער 192.168.1.254', () => { const d = byName('PC1'); return d.if[0]?.ip == '192.168.1.10' && d.if[0].mask == '255.255.255.0' && d.gw == '192.168.1.254' }, 'לחצו על PC1 ומלאו את השדות בצד'],
+    ['PC1 מצליח לעשות ping לנתב', () => pingOk('PC1', '192.168.1.254'), 'אם נכשל: בדקו שה-g0/0 ב-no shutdown ושהכתובות באותה רשת'],
   ],
-  sol: { R1: ['enable', 'configure terminal', 'hostname R1-HQ', 'enable secret cisco', 'interface g0/0', 'ip address 192.168.1.1 255.255.255.0', 'no shutdown', 'end'], PC1: ['IP 192.168.1.10 · מסכה 255.255.255.0 · שער 192.168.1.1'] }
+  sol: { R1: ['enable', 'configure terminal', 'hostname R1-HQ', 'enable secret cisco', 'interface g0/0', 'ip address 192.168.1.254 255.255.255.0', 'no shutdown', 'end'], PC1: ['IP 192.168.1.10 · מסכה 255.255.255.0 · שער 192.168.1.254'] }
 }, {
   id: 'two', lvl: 'מתחילים', title: 'שתי רשתות ונתב אחד',
   intro: 'שני מחשבים בשתי רשתות שונות. הנתב יחבר ביניהן.',
@@ -9024,11 +9024,11 @@ const EXS = [{
     [[p1, s1], [s1, r], [r, s2], [s2, p2]].forEach(([a, b]) => connect(a, b)); twoHosts(p1, p2)
   },
   steps: [
-    ['g0/0 = 192.168.1.1/24 ופעיל', () => ifUp(byName('R1'), 0, '192.168.1.1'), 'interface g0/0 ← ip address 192.168.1.1 255.255.255.0 ← no shutdown'],
-    ['g0/1 = 192.168.2.1/24 ופעיל', () => ifUp(byName('R1'), 1, '192.168.2.1'), 'interface g0/1 ← ip address 192.168.2.1 255.255.255.0 ← no shutdown'],
+    ['g0/0 = 192.168.1.254/24 ופעיל', () => ifUp(byName('R1'), 0, '192.168.1.254'), 'interface g0/0 ← ip address 192.168.1.254 255.255.255.0 ← no shutdown'],
+    ['g0/1 = 192.168.2.254/24 ופעיל', () => ifUp(byName('R1'), 1, '192.168.2.254'), 'interface g0/1 ← ip address 192.168.2.254 255.255.255.0 ← no shutdown'],
     ['PC1 מצליח לעשות ping ל-PC2', () => pingOk('PC1', 'PC2'), 'בדקו ב-PC1 וב-PC2 שהשער הוא כתובת הנתב ברשת שלהם. אפשר להריץ סימולציה ולראות איפה החבילה נעצרת'],
   ],
-  sol: { R1: ['enable', 'configure terminal', 'interface g0/0', 'ip address 192.168.1.1 255.255.255.0', 'no shutdown', 'interface g0/1', 'ip address 192.168.2.1 255.255.255.0', 'no shutdown', 'end'] }
+  sol: { R1: ['enable', 'configure terminal', 'interface g0/0', 'ip address 192.168.1.254 255.255.255.0', 'no shutdown', 'interface g0/1', 'ip address 192.168.2.254 255.255.255.0', 'no shutdown', 'end'] }
 }, {
   id: 'vlan', lvl: 'בינוני', title: 'VLANים בסוויץ\'',
   intro: 'שלושה מחשבים על סוויץ\' אחד. PC1 ו-PC2 במחלקת מכירות, PC3 בהנהלה. הם לא אמורים לראות אחד את השני.',
@@ -9052,15 +9052,15 @@ const EXS = [{
     const r = lnew('rt', 'R1', 500, 160), s = lnew('sw', 'SW1', 500, 320), a = lnew('pc', 'PC1', 300, 480), b = lnew('pc', 'PC2', 700, 480);
     connect(s, a); connect(s, b); connect(s, r);
     cfgRun(s, 'en;conf t;vlan 10;vlan 20;int f0/1;switchport mode access;switchport access vlan 10;int f0/2;switchport mode access;switchport access vlan 20;end');
-    hostSet(a, '192.168.10.10', '255.255.255.0', '192.168.10.1'); hostSet(b, '192.168.20.10', '255.255.255.0', '192.168.20.1')
+    hostSet(a, '192.168.10.10', '255.255.255.0', '192.168.10.254'); hostSet(b, '192.168.20.10', '255.255.255.0', '192.168.20.254')
   },
   steps: [
     ['f0/3 בסוויץ\' במצב trunk', () => swp('SW1', 2).mode == 'trunk', 'interface f0/3 ← switchport mode trunk'],
-    ['תת-ממשק g0/0.10: dot1Q 10, כתובת 192.168.10.1', () => (byName('R1').sub || []).some(x => x.v == 10 && x.ip == '192.168.10.1'), 'interface g0/0 ← no shutdown, ואז interface g0/0.10 ← encapsulation dot1Q 10 ← ip address 192.168.10.1 255.255.255.0'],
-    ['תת-ממשק g0/0.20: dot1Q 20, כתובת 192.168.20.1', () => (byName('R1').sub || []).some(x => x.v == 20 && x.ip == '192.168.20.1'), 'interface g0/0.20 ← encapsulation dot1Q 20 ← ip address 192.168.20.1 255.255.255.0'],
+    ['תת-ממשק g0/0.10: dot1Q 10, כתובת 192.168.10.254', () => (byName('R1').sub || []).some(x => x.v == 10 && x.ip == '192.168.10.254'), 'interface g0/0 ← no shutdown, ואז interface g0/0.10 ← encapsulation dot1Q 10 ← ip address 192.168.10.254 255.255.255.0'],
+    ['תת-ממשק g0/0.20: dot1Q 20, כתובת 192.168.20.254', () => (byName('R1').sub || []).some(x => x.v == 20 && x.ip == '192.168.20.254'), 'interface g0/0.20 ← encapsulation dot1Q 20 ← ip address 192.168.20.254 255.255.255.0'],
     ['PC1 מצליח לעשות ping ל-PC2', () => pingOk('PC1', 'PC2'), 'הריצו סימולציה: אפשר לראות את התג 802.1Q על כבל ה-trunk'],
   ],
-  sol: { SW1: ['enable', 'configure terminal', 'interface f0/3', 'switchport mode trunk', 'end'], R1: ['enable', 'configure terminal', 'interface g0/0', 'no shutdown', 'interface g0/0.10', 'encapsulation dot1Q 10', 'ip address 192.168.10.1 255.255.255.0', 'interface g0/0.20', 'encapsulation dot1Q 20', 'ip address 192.168.20.1 255.255.255.0', 'end'] }
+  sol: { SW1: ['enable', 'configure terminal', 'interface f0/3', 'switchport mode trunk', 'end'], R1: ['enable', 'configure terminal', 'interface g0/0', 'no shutdown', 'interface g0/0.10', 'encapsulation dot1Q 10', 'ip address 192.168.10.254 255.255.255.0', 'interface g0/0.20', 'encapsulation dot1Q 20', 'ip address 192.168.20.254 255.255.255.0', 'end'] }
 }, {
   id: 'static', lvl: 'בינוני', title: 'ניתוב סטטי',
   intro: 'שני נתבים, שלוש רשתות. הממשקים כבר מוגדרים, אבל כל נתב מכיר רק את הרשתות שמחוברות אליו.',
@@ -9086,39 +9086,39 @@ const EXS = [{
   id: 'dhcp', lvl: 'בינוני', title: 'שרת DHCP בנתב',
   intro: 'המחשבים מוגדרים לקבל כתובת אוטומטית (DHCP). הנתב יהיה שרת ה-DHCP.',
   build() {
-    const { p1, p2, r } = topoLan(); cfgRun(r, 'en;conf t;int g0/0;ip address 192.168.1.1 255.255.255.0;no shut;end');
+    const { p1, p2, r } = topoLan(); cfgRun(r, 'en;conf t;int g0/0;ip address 192.168.1.254 255.255.255.0;no shut;end');
     [p1, p2].forEach(p => { p.dhcpOn = true; const f = iface(p, 0); f.ip = ''; f.mask = ''; p.gw = '' })
   },
   steps: [
-    ['הכתובות 192.168.1.1 עד 192.168.1.10 לא יחולקו', () => (byName('R1').excl || []).some(e => e.a == '192.168.1.1' && e.b == '192.168.1.10'), 'ip dhcp excluded-address 192.168.1.1 192.168.1.10'],
-    ['pool עם הרשת 192.168.1.0/24, שער 192.168.1.1 ו-DNS 8.8.8.8', () => (byName('R1').pools || []).some(p => p.net == '192.168.1.0' && p.mask == '255.255.255.0' && p.gw == '192.168.1.1' && p.dns == '8.8.8.8'), 'ip dhcp pool LAN ← network 192.168.1.0 255.255.255.0 ← default-router 192.168.1.1 ← dns-server 8.8.8.8'],
-    ['PC1 ו-PC2 קיבלו כתובת מה-pool', () => ['PC1', 'PC2'].every(n => { const d = byName(n); if (!/^192\.168\.1\./.test(d.if[0]?.ip || '')) dhcpRetry(d); const ip = d.if[0]?.ip || ''; return /^192\.168\.1\.(\d+)$/.test(ip) && +ip.split('.')[3] > 10 }), 'לחצו על מחשב ואז "חידוש", או בשורת הפקודה: ipconfig /renew'],
+    ['הכתובות 192.168.1.254 עד 192.168.1.10 לא יחולקו', () => (byName('R1').excl || []).some(e => e.a == '192.168.1.250' && e.b == '192.168.1.254'), 'ip dhcp excluded-address 192.168.1.250 192.168.1.254'],
+    ['pool עם הרשת 192.168.1.0/24, שער 192.168.1.254 ו-DNS 8.8.8.8', () => (byName('R1').pools || []).some(p => p.net == '192.168.1.0' && p.mask == '255.255.255.0' && p.gw == '192.168.1.254' && p.dns == '8.8.8.8'), 'ip dhcp pool LAN ← network 192.168.1.0 255.255.255.0 ← default-router 192.168.1.254 ← dns-server 8.8.8.8'],
+    ['PC1 ו-PC2 קיבלו כתובת מה-pool', () => ['PC1', 'PC2'].every(n => { const d = byName(n); if (!/^192\.168\.1\./.test(d.if[0]?.ip || '')) dhcpRetry(d); const ip = d.if[0]?.ip || ''; return /^192\.168\.1\.(\d+)$/.test(ip) && +ip.split('.')[3] < 250 }), 'לחצו על מחשב ואז "חידוש", או בשורת הפקודה: ipconfig /renew'],
     ['PC1 מצליח לעשות ping ל-PC2', () => pingOk('PC1', 'PC2'), ''],
   ],
-  sol: { R1: ['enable', 'configure terminal', 'ip dhcp excluded-address 192.168.1.1 192.168.1.10', 'ip dhcp pool LAN', 'network 192.168.1.0 255.255.255.0', 'default-router 192.168.1.1', 'dns-server 8.8.8.8', 'end'], PC1: ['ipconfig /renew'] }
+  sol: { R1: ['enable', 'configure terminal', 'ip dhcp excluded-address 192.168.1.250 192.168.1.254', 'ip dhcp pool LAN', 'network 192.168.1.0 255.255.255.0', 'default-router 192.168.1.254', 'dns-server 8.8.8.8', 'end'], PC1: ['ipconfig /renew'] }
 }, {
   id: 'ssh', lvl: 'מתקדם', title: 'אבטחה ו-SSH',
   intro: 'מאבטחים את הנתב: סיסמאות מוצפנות, באנר, וגישה מרחוק רק ב-SSH עם משתמש.',
-  build() { const { p1, r } = topoLan(); cfgRun(r, 'en;conf t;int g0/0;ip address 192.168.1.1 255.255.255.0;no shut;end'); hostSet(p1, '192.168.1.10', '255.255.255.0', '192.168.1.1') },
+  build() { const { p1, r } = topoLan(); cfgRun(r, 'en;conf t;int g0/0;ip address 192.168.1.254 255.255.255.0;no shut;end'); hostSet(p1, '192.168.1.10', '255.255.255.0', '192.168.1.254') },
   steps: [
     ['שם הנתב R1 ושם דומיין netlab.local', () => byName('R1')?.domain == 'netlab.local', 'ip domain-name netlab.local'],
     ['משתמש admin עם secret', () => byName('R1')?.user?.name == 'admin', 'username admin secret cisco123'],
     ['מפתח RSA נוצר', () => !!byName('R1')?.rsa, 'crypto key generate rsa ← 1024'],
     ['קווי vty: login local ו-transport input ssh', () => Object.entries(byName('R1')?.lines || {}).some(([k, l]) => /^vty/.test(k) && l.login == 'local' && l.transport == 'ssh'), 'line vty 0 4 ← login local ← transport input ssh'],
-    ['PC1 מתחבר בהצלחה: ssh -l admin 192.168.1.1', () => !!S.task?.ssh || modes[byName('PC1').id]?.rem?.kind == 'ssh', 'בשורת הפקודה של PC1: ssh -l admin 192.168.1.1 ואז הסיסמה של המשתמש'],
+    ['PC1 מתחבר בהצלחה: ssh -l admin 192.168.1.254', () => !!S.task?.ssh || modes[byName('PC1').id]?.rem?.kind == 'ssh', 'בשורת הפקודה של PC1: ssh -l admin 192.168.1.254 ואז הסיסמה של המשתמש'],
   ],
-  sol: { R1: ['enable', 'configure terminal', 'ip domain-name netlab.local', 'username admin secret cisco123', 'crypto key generate rsa', '1024', 'line vty 0 4', 'login local', 'transport input ssh', 'end'], PC1: ['ssh -l admin 192.168.1.1', 'cisco123   (הסיסמה)'] }
+  sol: { R1: ['enable', 'configure terminal', 'ip domain-name netlab.local', 'username admin secret cisco123', 'crypto key generate rsa', '1024', 'line vty 0 4', 'login local', 'transport input ssh', 'end'], PC1: ['ssh -l admin 192.168.1.254', 'cisco123   (הסיסמה)'] }
 }];
 
 /* ---------- troubleshooting: one working network, one hidden fault ---------- */
 const FAULTS = [
   { k: 'shut', apply: t => cfgRun(t.r1, 'en;conf t;int g0/0;shutdown;end'), h: ['הבעיה בצד של PC1, בין המחשב לנתב הראשון.', 'בדקו ב-R1: show ip interface brief. אחד הממשקים לא up.'], fix: 'ב-R1 הממשק g0/0 היה כבוי (administratively down). התיקון: interface g0/0 ← no shutdown' },
-  { k: 'gw', apply: t => { t.p1.gw = '192.168.1.254' }, h: ['הנתבים בסדר. הבעיה באחד המחשבים.', 'בדקו את שער ברירת המחדל של PC1 (ipconfig).'], fix: 'ל-PC1 היה שער ברירת מחדל שגוי (192.168.1.254). צריך להיות 192.168.1.1.' },
+  { k: 'gw', apply: t => { t.p1.gw = '192.168.1.1' }, h: ['הנתבים בסדר. הבעיה באחד המחשבים.', 'בדקו את שער ברירת המחדל של PC1 (ipconfig).'], fix: 'ל-PC1 היה שער ברירת מחדל שגוי (192.168.1.1). צריך להיות 192.168.1.254, הכתובת של הנתב.' },
   { k: 'mask', apply: t => { iface(t.p2, 0).mask = '255.255.255.252' }, h: ['הבעיה בצד של PC2.', 'השוו את המסכה של PC2 למסכה של הנתב ברשת שלו.'], fix: 'ל-PC2 הייתה מסכה /30 (255.255.255.252), אז השער שלו לא נמצא באותה רשת. צריך 255.255.255.0.' },
   { k: 'route', apply: t => { t.r2.routes = [] }, h: ['החבילה מגיעה ל-PC2, אבל התשובה לא חוזרת.', 'בדקו את טבלת הניתוב של R2: show ip route. חסרה רשת.'], fix: 'ל-R2 לא היה נתיב חזרה לרשת 192.168.1.0/24. התיקון: ip route 192.168.1.0 255.255.255.0 10.0.0.1' },
   { k: 'nh', apply: t => { t.r1.routes = [{ net: '192.168.2.0', mask: '255.255.255.0', nh: '10.0.0.3', exit: null }] }, h: ['R1 יודע על הרשת של PC2, אבל משהו בנתיב לא נכון.', 'בדקו את ה-next hop בנתיב הסטטי של R1 (show ip route / show run).'], fix: 'ב-R1 הנתיב ל-192.168.2.0 הצביע על next hop לא קיים (10.0.0.3). צריך 10.0.0.2: no ip route 192.168.2.0 255.255.255.0 10.0.0.3, ואז ip route 192.168.2.0 255.255.255.0 10.0.0.2' },
   { k: 'vlan', apply: t => cfgRun(t.s1, 'en;conf t;vlan 99;int f0/1;switchport mode access;switchport access vlan 99;end'), h: ['הנתבים והמחשבים מוגדרים נכון. חפשו בסוויצ\'ים.', 'ב-SW1: show vlan brief. באיזה VLAN נמצא הפורט של PC1?'], fix: 'ב-SW1 הפורט f0/1 של PC1 היה ב-VLAN 99, והנתב נמצא ב-VLAN 1. התיקון: interface f0/1 ← switchport access vlan 1' },
-  { k: 'ip', apply: t => cfgRun(t.r2, 'en;conf t;int g0/1;ip address 192.168.3.1 255.255.255.0;end'), h: ['הבעיה ברשת של PC2.', 'השוו את הכתובת של g0/1 ב-R2 לשער של PC2.'], fix: 'ב-R2 הממשק g0/1 קיבל כתובת של רשת אחרת (192.168.3.1). התיקון: interface g0/1 ← ip address 192.168.2.1 255.255.255.0' },
+  { k: 'ip', apply: t => cfgRun(t.r2, 'en;conf t;int g0/1;ip address 192.168.3.254 255.255.255.0;end'), h: ['הבעיה ברשת של PC2.', 'השוו את הכתובת של g0/1 ב-R2 לשער של PC2.'], fix: 'ב-R2 הממשק g0/1 קיבל כתובת של רשת אחרת (192.168.3.254). התיקון: interface g0/1 ← ip address 192.168.2.254 255.255.255.0' },
   { k: 'acl', apply: t => cfgRun(t.r2, 'en;conf t;access-list 10 deny 192.168.1.0 0.0.0.255;access-list 10 permit any;int g0/0;ip access-group 10 in;end'), h: ['כל הכתובות והנתיבים נכונים. משהו חוסם.', 'בדקו ב-R2: show access-lists ו-show ip interface.'], fix: 'ב-R2 היה ACL 10 על g0/0 (in) שחוסם את 192.168.1.0/24. התיקון: interface g0/0 ← no ip access-group 10 in' },
 ];
 function buildTrouble(fk) {
@@ -9238,7 +9238,7 @@ function learnOpen(tab) {
   const done = DONE();
   /* exercises grouped by topic (cat, from 50-more-exercises.js), easiest first inside each topic */
   const LV = ['מתחילים', 'בינוני', 'מתקדם'], cats = typeof CATS != 'undefined' ? CATS : LV, keyOf = e => typeof CATS != 'undefined' ? e.cat : e.lvl;
-  const exBtn = e => `<button class="lx${done['ex-' + e.id] ? ' done' : ''}" data-ex="${e.id}"><b>${done['ex-' + e.id] ? '✓ ' : ''}${esc(e.title)} <i class="lv lv${LV.indexOf(e.lvl)}">${e.lvl}</i></b><span>${esc(e.intro)}</span></button>`;
+  const exBtn = e => `<button class="lx${done['ex-' + e.id] ? ' done' : ''}" data-ex="${e.id}"><b><span>${done['ex-' + e.id] ? '✓ ' : ''}${fmt(e.title, 1)}</span><i class="lv lv${LV.indexOf(e.lvl)}">${e.lvl}</i></b><span>${esc(e.intro)}</span></button>`;
   const exDone = EXS.filter(e => done['ex-' + e.id]).length;
   const exHtml = `<div class="lprog"><div style="width:${Math.round(exDone * 100 / EXS.length)}%"></div></div><p class="lprogt">השלמתם ${exDone} מתוך ${EXS.length} תרגילים</p>` +
     cats.map(c => { const L = EXS.filter(e => keyOf(e) == c).sort((a, b) => LV.indexOf(a.lvl) - LV.indexOf(b.lvl)); return L.length ? `<h4>${esc(c)} <small>${L.filter(e => done['ex-' + e.id]).length}/${L.length}</small></h4>` + L.map(exBtn).join('') : '' }).join('');
@@ -10117,20 +10117,20 @@ EXS.push({
   id: 'pwd', cat: 'יסודות', lvl: 'מתחילים', title: 'סיסמאות לקונסול ול-Telnet',
   intro: 'מגנים על הנתב: סיסמה לכבל הקונסול, סיסמה לגישה מרחוק, והצפנה של כל הסיסמאות.',
   about: 'line console 0 הוא הכניסה עם כבל ישירות לנתב. line vty 0 4 הם 5 החיבורים מרחוק (Telnet/SSH). login אומר "תבקש סיסמה". service password-encryption מסתיר את הסיסמאות ב-show run.',
-  build() { const { p1, r } = topoLan(); cfgRun(r, 'en;conf t;int g0/0;ip address 192.168.1.1 255.255.255.0;no shut;end'); hostSet(p1, '192.168.1.10', '255.255.255.0', '192.168.1.1') },
+  build() { const { p1, r } = topoLan(); cfgRun(r, 'en;conf t;int g0/0;ip address 192.168.1.254 255.255.255.0;no shut;end'); hostSet(p1, '192.168.1.10', '255.255.255.0', '192.168.1.254') },
   steps: [
     ['קונסול: סיסמה cisco ו-login', () => lineOf('R1', /^con/)?.password == 'cisco' && !!lineOf('R1', /^con/)?.login, 'line console 0 ← password cisco ← login'],
     ['vty 0 4: סיסמה class ו-login', () => lineOf('R1', /^vty/)?.password == 'class' && !!lineOf('R1', /^vty/)?.login, 'line vty 0 4 ← password class ← login'],
     ['סיסמה מוצפנת ל-enable: secret', () => !!byName('R1').secret, 'enable secret secret'],
     ['כל הסיסמאות מוצפנות ב-show run', () => !!byName('R1')?.pwenc && / password 7 /.test(cfgOf('R1')), 'service password-encryption'],
-    ['PC1 מתחבר ב-Telnet לנתב (השאירו את החיבור פתוח ולחצו "בדוק")', () => modes[byName('PC1').id]?.rem?.kind == 'telnet' || !!S.task?.tel, 'בשורת הפקודה של PC1: telnet 192.168.1.1 ואז הסיסמה class'],
+    ['PC1 מתחבר ב-Telnet לנתב (השאירו את החיבור פתוח ולחצו "בדוק")', () => modes[byName('PC1').id]?.rem?.kind == 'telnet' || !!S.task?.tel, 'בשורת הפקודה של PC1: telnet 192.168.1.254 ואז הסיסמה class'],
   ],
-  sol: { R1: ['enable', 'configure terminal', 'line console 0', 'password cisco', 'login', 'line vty 0 4', 'password class', 'login', 'exit', 'enable secret secret', 'service password-encryption', 'end'], PC1: ['telnet 192.168.1.1', 'class   (הסיסמה)'] }
+  sol: { R1: ['enable', 'configure terminal', 'line console 0', 'password cisco', 'login', 'line vty 0 4', 'password class', 'login', 'exit', 'enable secret secret', 'service password-encryption', 'end'], PC1: ['telnet 192.168.1.254', 'class   (הסיסמה)'] }
 }, {
   id: 'save', cat: 'יסודות', lvl: 'מתחילים', title: 'תיאור, באנר ושמירה',
   intro: 'מוסיפים תיאור לממשק, הודעה למי שמתחבר, ושומרים את ההגדרות כדי שלא ילכו לאיבוד באתחול.',
   about: 'running-config הוא מה שרץ עכשיו בזיכרון, ו-startup-config הוא מה שנטען אחרי אתחול. אם לא שומרים (copy run start), אחרי reload הכל נמחק.',
-  build() { const { p1, r } = topoLan(); cfgRun(r, 'en;conf t;int g0/0;ip address 192.168.1.1 255.255.255.0;no shut;end'); hostSet(p1, '192.168.1.10', '255.255.255.0', '192.168.1.1') },
+  build() { const { p1, r } = topoLan(); cfgRun(r, 'en;conf t;int g0/0;ip address 192.168.1.254 255.255.255.0;no shut;end'); hostSet(p1, '192.168.1.10', '255.255.255.0', '192.168.1.254') },
   steps: [
     ['ל-g0/0 יש תיאור: LAN', () => /interface (g0\/0|GigabitEthernet0\/0)\n(?: [^\n]*\n)*? description LAN/.test(cfgOf('R1') + '\n'), 'interface g0/0 ← description LAN'],
     ['באנר: banner motd #Authorized only#', () => cfgHas('R1', /^banner motd/m), 'banner motd #Authorized only#'],
@@ -10188,13 +10188,13 @@ EXS.push({
   id: 'portsec', cat: 'אבטחה', lvl: 'בינוני', title: 'Port Security',
   intro: 'רק המחשב של PC1 מורשה בפורט f0/1. מחשב אחר שיתחבר שם יגרום לפורט להיסגר.',
   about: 'Port security זוכר את כתובות ה-MAC שמותרות בפורט. sticky לומד את ה-MAC הראשון לבד. violation shutdown סוגר את הפורט (err-disabled) אם מגיע MAC אחר.',
-  build() { const { p1, p2, r } = topoLan(); cfgRun(r, 'en;conf t;int g0/0;ip address 192.168.1.1 255.255.255.0;no shut;end'); hostSet(p1, '192.168.1.10', '255.255.255.0', '192.168.1.1'); hostSet(p2, '192.168.1.11', '255.255.255.0', '192.168.1.1') },
+  build() { const { p1, p2, r } = topoLan(); cfgRun(r, 'en;conf t;int g0/0;ip address 192.168.1.254 255.255.255.0;no shut;end'); hostSet(p1, '192.168.1.10', '255.255.255.0', '192.168.1.254'); hostSet(p2, '192.168.1.11', '255.255.255.0', '192.168.1.254') },
   steps: [
     ['f0/1 ב-SW1 במצב access עם port-security', () => /interface (f0\/1|FastEthernet0\/1)\n(?: [^\n]*\n)*? switchport port-security\n/.test(cfgOf('SW1') + '\n') && swp('SW1', 0).mode == 'access', 'interface f0/1 ← switchport mode access ← switchport port-security'],
     ['מקסימום כתובת MAC אחת', () => /switchport port-security maximum 1/.test(cfgOf('SW1')) || /Maximum MAC Addresses\s*:\s*1/.test(outOf('SW1', 'show port-security interface f0/1')), 'switchport port-security maximum 1'],
     ['במקרה של הפרה: shutdown', () => /Violation Mode\s*:\s*Shutdown/i.test(outOf('SW1', 'show port-security interface f0/1')), 'switchport port-security violation shutdown'],
     ['לומד את ה-MAC לבד (sticky)', () => /port-security mac-address sticky/.test(cfgOf('SW1')), 'switchport port-security mac-address sticky'],
-    ['PC1 עדיין מצליח לעשות ping לנתב', () => pingOk('PC1', '192.168.1.1'), ''],
+    ['PC1 עדיין מצליח לעשות ping לנתב', () => pingOk('PC1', '192.168.1.254'), ''],
   ],
   sol: { SW1: ['enable', 'configure terminal', 'interface f0/1', 'switchport mode access', 'switchport port-security', 'switchport port-security maximum 1', 'switchport port-security violation shutdown', 'switchport port-security mac-address sticky', 'end'] }
 }, {
@@ -10217,13 +10217,13 @@ EXS.push({
   id: 'svi', cat: 'סוויצ\'ים ו-VLAN', lvl: 'מתחילים', title: 'כתובת ניהול לסוויץ\'',
   intro: 'נותנים לסוויץ\' כתובת IP כדי שאפשר יהיה להתחבר אליו מרחוק, גם מרשת אחרת.',
   about: 'סוויץ\' L2 לא צריך IP כדי להעביר מסגרות. כדי לנהל אותו מרחוק נותנים IP לממשק VLAN (SVI), ו-ip default-gateway כדי שיוכל לענות גם לרשתות אחרות.',
-  build() { const { p1, r } = topoLan(); cfgRun(r, 'en;conf t;int g0/0;ip address 192.168.1.1 255.255.255.0;no shut;end'); hostSet(p1, '192.168.1.10', '255.255.255.0', '192.168.1.1') },
+  build() { const { p1, r } = topoLan(); cfgRun(r, 'en;conf t;int g0/0;ip address 192.168.1.254 255.255.255.0;no shut;end'); hostSet(p1, '192.168.1.10', '255.255.255.0', '192.168.1.254') },
   steps: [
     ['interface vlan 1 עם 192.168.1.2/24 ופעיל', () => /interface Vlan1\n(?: [^\n]*\n)*? ip address 192\.168\.1\.2 255\.255\.255\.0/i.test(cfgOf('SW1') + '\n') && !/interface Vlan1\n(?: [^\n]*\n)*? shutdown\n/i.test(cfgOf('SW1') + '\n'), 'interface vlan 1 ← ip address 192.168.1.2 255.255.255.0 ← no shutdown'],
-    ['שער ברירת מחדל לסוויץ\': 192.168.1.1', () => cfgHas('SW1', /^ip default-gateway 192\.168\.1\.1/m), 'ip default-gateway 192.168.1.1 (במצב config, לא בתוך הממשק)'],
+    ['שער ברירת מחדל לסוויץ\': 192.168.1.254', () => cfgHas('SW1', /^ip default-gateway 192\.168\.1\.254/m), 'ip default-gateway 192.168.1.254 (במצב config, לא בתוך הממשק)'],
     ['PC1 מצליח לעשות ping לסוויץ\'', () => pingOk('PC1', '192.168.1.2'), 'ping 192.168.1.2 מ-PC1'],
   ],
-  sol: { SW1: ['enable', 'configure terminal', 'interface vlan 1', 'ip address 192.168.1.2 255.255.255.0', 'no shutdown', 'exit', 'ip default-gateway 192.168.1.1', 'end'] }
+  sol: { SW1: ['enable', 'configure terminal', 'interface vlan 1', 'ip address 192.168.1.2 255.255.255.0', 'no shutdown', 'exit', 'ip default-gateway 192.168.1.254', 'end'] }
 }, {
   id: 'l3sw', cat: 'סוויצ\'ים ו-VLAN', lvl: 'מתקדם', title: 'ניתוב בין VLANים בסוויץ\' L3',
   intro: 'סוויץ\' 3650 יכול לנתב בעצמו. ה-VLANים והפורטים מוכנים. מוסיפים ip routing וממשק VLAN לכל רשת.',
@@ -10232,23 +10232,23 @@ EXS.push({
     const s = lnew3650('SW1', 500, 280), a = lnew('pc', 'PC1', 330, 460), b = lnew('pc', 'PC2', 670, 460);
     connect(s, a); connect(s, b);
     cfgRun(s, 'en;conf t;vlan 10;vlan 20;int f0/1;switchport mode access;switchport access vlan 10;int f0/2;switchport mode access;switchport access vlan 20;end');
-    hostSet(a, '192.168.10.10', '255.255.255.0', '192.168.10.1'); hostSet(b, '192.168.20.10', '255.255.255.0', '192.168.20.1')
+    hostSet(a, '192.168.10.10', '255.255.255.0', '192.168.10.254'); hostSet(b, '192.168.20.10', '255.255.255.0', '192.168.20.254')
   },
   steps: [
     ['ניתוב מופעל בסוויץ\'', () => !!byName('SW1').l3, 'ip routing'],
-    ['interface vlan 10 עם 192.168.10.1/24', () => byName('SW1').svi?.[10]?.ip == '192.168.10.1', 'interface vlan 10 ← ip address 192.168.10.1 255.255.255.0 ← no shutdown'],
-    ['interface vlan 20 עם 192.168.20.1/24', () => byName('SW1').svi?.[20]?.ip == '192.168.20.1', 'interface vlan 20 ← ip address 192.168.20.1 255.255.255.0 ← no shutdown'],
+    ['interface vlan 10 עם 192.168.10.254/24', () => byName('SW1').svi?.[10]?.ip == '192.168.10.254', 'interface vlan 10 ← ip address 192.168.10.254 255.255.255.0 ← no shutdown'],
+    ['interface vlan 20 עם 192.168.20.254/24', () => byName('SW1').svi?.[20]?.ip == '192.168.20.254', 'interface vlan 20 ← ip address 192.168.20.254 255.255.255.0 ← no shutdown'],
     ['PC1 מצליח לעשות ping ל-PC2', () => pingOk('PC1', 'PC2'), 'show ip route בסוויץ\': שתי הרשתות צריכות להופיע כ-C'],
   ],
-  sol: { SW1: ['enable', 'configure terminal', 'ip routing', 'interface vlan 10', 'ip address 192.168.10.1 255.255.255.0', 'no shutdown', 'interface vlan 20', 'ip address 192.168.20.1 255.255.255.0', 'no shutdown', 'end'] }
+  sol: { SW1: ['enable', 'configure terminal', 'ip routing', 'interface vlan 10', 'ip address 192.168.10.254 255.255.255.0', 'no shutdown', 'interface vlan 20', 'ip address 192.168.20.254 255.255.255.0', 'no shutdown', 'end'] }
 }, {
   id: 'default', cat: 'ניתוב', lvl: 'מתחילים', title: 'Default route לאינטרנט',
   intro: 'R1 מחובר לספק האינטרנט (ISP). במקום נתיב לכל רשת בעולם, מגדירים נתיב ברירת מחדל אחד.',
   about: 'ip route 0.0.0.0 0.0.0.0 פירושו "כל מה שאין לי נתיב מדויק אליו": שולחים אותו לספק. ב-show ip route הוא מופיע כ-S* ו-Gateway of last resort.',
   build() {
     const { p1, r } = topoLan(); ispRouter(820, 380, true); connect(r, byName('ISP'));
-    cfgRun(r, 'en;conf t;int g0/0;ip address 192.168.1.1 255.255.255.0;no shut;int g0/1;ip address 203.0.113.1 255.255.255.248;no shut;end');
-    hostSet(p1, '192.168.1.10', '255.255.255.0', '192.168.1.1')
+    cfgRun(r, 'en;conf t;int g0/0;ip address 192.168.1.254 255.255.255.0;no shut;int g0/1;ip address 203.0.113.1 255.255.255.248;no shut;end');
+    hostSet(p1, '192.168.1.10', '255.255.255.0', '192.168.1.254')
   },
   steps: [
     ['ב-R1: נתיב ברירת מחדל ל-203.0.113.2', () => (byName('R1').routes || []).some(x => x.net == '0.0.0.0' && x.mask == '0.0.0.0'), 'ip route 0.0.0.0 0.0.0.0 203.0.113.2'],
@@ -10262,8 +10262,8 @@ EXS.push({
   about: 'לכל נתיב יש AD (מרחק מנהלי). נתיב סטטי רגיל הוא AD 1. נתיב עם AD גבוה יותר (למשל 5) לא ייכנס לטבלה כל עוד הראשי קיים. זה נקרא floating route.',
   build() {
     const t = topoTwo(); connect(t.r1, t.r2);
-    cfgRun(t.r1, 'en;conf t;int g0/0;ip address 192.168.1.1 255.255.255.0;no shut;int g0/1;ip address 10.0.0.1 255.255.255.252;no shut;int g0/2;ip address 10.0.1.1 255.255.255.252;no shut;end');
-    cfgRun(t.r2, 'en;conf t;int g0/0;ip address 10.0.0.2 255.255.255.252;no shut;int g0/1;ip address 192.168.2.1 255.255.255.0;no shut;int g0/2;ip address 10.0.1.2 255.255.255.252;no shut;ip route 192.168.1.0 255.255.255.0 10.0.0.1;ip route 192.168.1.0 255.255.255.0 10.0.1.1 5;end');
+    cfgRun(t.r1, 'en;conf t;int g0/0;ip address 192.168.1.254 255.255.255.0;no shut;int g0/1;ip address 10.0.0.1 255.255.255.252;no shut;int g0/2;ip address 10.0.1.1 255.255.255.252;no shut;end');
+    cfgRun(t.r2, 'en;conf t;int g0/0;ip address 10.0.0.2 255.255.255.252;no shut;int g0/1;ip address 192.168.2.254 255.255.255.0;no shut;int g0/2;ip address 10.0.1.2 255.255.255.252;no shut;ip route 192.168.1.0 255.255.255.0 10.0.0.1;ip route 192.168.1.0 255.255.255.0 10.0.1.1 5;end');
     twoHosts(t.p1, t.p2)
   },
   steps: [
@@ -10322,8 +10322,8 @@ EXS.push({
   about: 'PAT (NAT overload) מאפשר לכל המחשבים לצאת לאינטרנט עם כתובת ציבורית אחת, עם מספר פורט שונה לכל חיבור. inside = הצד הפרטי, outside = הצד של האינטרנט.',
   build() {
     const { p1, p2, r } = topoLan(); ispRouter(820, 380, false); connect(r, byName('ISP'));
-    cfgRun(r, 'en;conf t;int g0/0;ip address 192.168.1.1 255.255.255.0;no shut;int g0/1;ip address 203.0.113.1 255.255.255.248;no shut;ip route 0.0.0.0 0.0.0.0 203.0.113.2;end');
-    hostSet(p1, '192.168.1.10', '255.255.255.0', '192.168.1.1'); hostSet(p2, '192.168.1.11', '255.255.255.0', '192.168.1.1')
+    cfgRun(r, 'en;conf t;int g0/0;ip address 192.168.1.254 255.255.255.0;no shut;int g0/1;ip address 203.0.113.1 255.255.255.248;no shut;ip route 0.0.0.0 0.0.0.0 203.0.113.2;end');
+    hostSet(p1, '192.168.1.10', '255.255.255.0', '192.168.1.254'); hostSet(p2, '192.168.1.11', '255.255.255.0', '192.168.1.254')
   },
   steps: [
     ['g0/0 הוא inside ו-g0/1 הוא outside', () => /interface (g0\/0|GigabitEthernet0\/0)\n(?: [^\n]*\n)*? ip nat inside/.test(cfgOf('R1') + '\n') && /interface (g0\/1|GigabitEthernet0\/1)\n(?: [^\n]*\n)*? ip nat outside/.test(cfgOf('R1') + '\n'), 'interface g0/0 ← ip nat inside, ואז interface g0/1 ← ip nat outside'],
@@ -10339,8 +10339,8 @@ EXS.push({
   build() {
     const s = lnew('sw', 'SW1', 300, 380), sv = lnew('sv', 'WEB', 120, 380), r = lnew('rt', 'R1', 520, 380); connect(sv, s); connect(s, r);
     ispRouter(800, 380, false); connect(r, byName('ISP'));
-    cfgRun(r, 'en;conf t;int g0/0;ip address 192.168.1.1 255.255.255.0;no shut;int g0/1;ip address 203.0.113.1 255.255.255.248;no shut;ip route 0.0.0.0 0.0.0.0 203.0.113.2;end');
-    hostSet(sv, '192.168.1.100', '255.255.255.0', '192.168.1.1')
+    cfgRun(r, 'en;conf t;int g0/0;ip address 192.168.1.254 255.255.255.0;no shut;int g0/1;ip address 203.0.113.1 255.255.255.248;no shut;ip route 0.0.0.0 0.0.0.0 203.0.113.2;end');
+    hostSet(sv, '192.168.1.100', '255.255.255.0', '192.168.1.254')
   },
   steps: [
     ['inside ו-outside על הממשקים הנכונים', () => /ip nat inside\n/.test(cfgOf('R1') + '\n') && /ip nat outside\n/.test(cfgOf('R1') + '\n'), 'interface g0/0 ← ip nat inside, interface g0/1 ← ip nat outside'],
@@ -10355,13 +10355,13 @@ EXS.push({
   build() {
     const s = lnew('sw', 'SW1', 300, 380), p1 = lnew('pc', 'PC1', 120, 300), p2 = lnew('pc', 'PC2', 120, 460), r1 = lnew('rt', 'R1', 520, 380), r2 = lnew('rt', 'R2', 780, 380);
     connect(p1, s); connect(p2, s); connect(s, r1); connect(r1, r2);
-    cfgRun(r1, 'en;conf t;int g0/0;ip address 192.168.1.1 255.255.255.0;no shut;int g0/1;ip address 10.0.0.1 255.255.255.252;no shut;end');
-    cfgRun(r2, 'en;conf t;int g0/0;ip address 10.0.0.2 255.255.255.252;no shut;ip route 192.168.1.0 255.255.255.0 10.0.0.1;ip dhcp excluded-address 192.168.1.1 192.168.1.10;ip dhcp pool LAN1;network 192.168.1.0 255.255.255.0;default-router 192.168.1.1;dns-server 8.8.8.8;end');
+    cfgRun(r1, 'en;conf t;int g0/0;ip address 192.168.1.254 255.255.255.0;no shut;int g0/1;ip address 10.0.0.1 255.255.255.252;no shut;end');
+    cfgRun(r2, 'en;conf t;int g0/0;ip address 10.0.0.2 255.255.255.252;no shut;ip route 192.168.1.0 255.255.255.0 10.0.0.1;ip dhcp excluded-address 192.168.1.250 192.168.1.254;ip dhcp pool LAN1;network 192.168.1.0 255.255.255.0;default-router 192.168.1.254;dns-server 8.8.8.8;end');
     [p1, p2].forEach(p => { p.dhcpOn = true; const f = iface(p, 0); f.ip = ''; f.mask = ''; p.gw = '' })
   },
   steps: [
     ['ב-R1: ip helper-address 10.0.0.2 על g0/0', () => /interface (g0\/0|GigabitEthernet0\/0)\n(?: [^\n]*\n)*? ip helper-address 10\.0\.0\.2/.test(cfgOf('R1') + '\n'), 'interface g0/0 ← ip helper-address 10.0.0.2'],
-    ['PC1 ו-PC2 קיבלו כתובת מה-pool', () => ['PC1', 'PC2'].every(n => { const d = byName(n); if (!/^192\.168\.1\./.test(d.if[0]?.ip || '')) dhcpRetry(d); return /^192\.168\.1\.(\d+)$/.test(d.if[0]?.ip || '') && +d.if[0].ip.split('.')[3] > 10 }), 'בשורת הפקודה של כל מחשב: ipconfig /renew'],
+    ['PC1 ו-PC2 קיבלו כתובת מה-pool', () => ['PC1', 'PC2'].every(n => { const d = byName(n); if (!/^192\.168\.1\./.test(d.if[0]?.ip || '')) dhcpRetry(d); return /^192\.168\.1\.(\d+)$/.test(d.if[0]?.ip || '') && +d.if[0].ip.split('.')[3] < 250 }), 'בשורת הפקודה של כל מחשב: ipconfig /renew'],
     ['PC1 מצליח לעשות ping ל-10.0.0.2', () => pingOk('PC1', '10.0.0.2'), ''],
   ],
   sol: { R1: ['enable', 'configure terminal', 'interface g0/0', 'ip helper-address 10.0.0.2', 'end'], PC1: ['ipconfig /renew'], PC2: ['ipconfig /renew'] }
@@ -10381,12 +10381,12 @@ EXS.push({
   sol: { R2: ['enable', 'configure terminal', 'ntp master', 'end'], R1: ['enable', 'configure terminal', 'ntp server 10.0.0.2', 'end'] }
 }, {
   id: 'hsrp', cat: 'שירותי IP', lvl: 'מתקדם', title: 'HSRP: שער גיבוי',
-  intro: 'לרשת יש שני נתבים. המחשבים משתמשים בשער וירטואלי 192.168.1.254. אם R1 נופל, R2 לוקח את השער.',
+  intro: 'לרשת יש שני נתבים: R1 (192.168.1.252) ו-R2 (192.168.1.253). המחשבים משתמשים בשער וירטואלי 192.168.1.254. אם R1 נופל, R2 לוקח את השער.',
   about: 'HSRP נותן לשני נתבים כתובת שער משותפת (וירטואלית). אחד Active ועונה, השני Standby. priority גבוה יותר + preempt קובעים מי יהיה Active.',
   build() {
     const s = lnew('sw', 'SW1', 500, 420), p1 = lnew('pc', 'PC1', 500, 580), r1 = lnew('rt', 'R1', 330, 250), r2 = lnew('rt', 'R2', 670, 250);
     connect(p1, s); connect(s, r1); connect(s, r2);
-    cfgRun(r1, 'en;conf t;int g0/0;ip address 192.168.1.1 255.255.255.0;no shut;end'); cfgRun(r2, 'en;conf t;int g0/0;ip address 192.168.1.2 255.255.255.0;no shut;end');
+    cfgRun(r1, 'en;conf t;int g0/0;ip address 192.168.1.252 255.255.255.0;no shut;end'); cfgRun(r2, 'en;conf t;int g0/0;ip address 192.168.1.253 255.255.255.0;no shut;end');
     hostSet(p1, '192.168.1.10', '255.255.255.0', '192.168.1.254')
   },
   steps: [
@@ -10402,8 +10402,8 @@ EXS.push({
   about: 'standard ACL בודקת רק את כתובת המקור. הכללים נקראים מלמעלה למטה, ובסוף יש deny any נסתר, לכן צריך permit any. standard ACL שמים קרוב ליעד.',
   build() {
     const t = topoTwo(); twoIfs(t.r1, t.r2); twoHosts(t.p1, t.p2);
-    t.p2.name = 'SERVER'; t.p2.t = 'sv'; hostSet(t.p2, '192.168.2.100', '255.255.255.0', '192.168.2.1');
-    const p3 = lnew('pc', 'PC2', 90, 520); connect(p3, t.s1); hostSet(p3, '192.168.1.20', '255.255.255.0', '192.168.1.1');
+    t.p2.name = 'SERVER'; t.p2.t = 'sv'; hostSet(t.p2, '192.168.2.100', '255.255.255.0', '192.168.2.254');
+    const p3 = lnew('pc', 'PC2', 90, 520); connect(p3, t.s1); hostSet(p3, '192.168.1.20', '255.255.255.0', '192.168.1.254');
     cfgRun(t.r1, 'en;conf t;ip route 192.168.2.0 255.255.255.0 10.0.0.2;end'); cfgRun(t.r2, 'en;conf t;ip route 192.168.1.0 255.255.255.0 10.0.0.1;end')
   },
   steps: [
@@ -10419,7 +10419,7 @@ EXS.push({
   about: 'extended ACL בודקת מקור, יעד ופרוטוקול (למשל icmp, tcp eq 80). לכן אפשר לחסום רק ping ולהשאיר את השאר. שמים אותה קרוב למקור, כדי שתעבורה חסומה לא תעבור ברשת בכלל.',
   build() {
     const t = topoTwo(); twoIfs(t.r1, t.r2); twoHosts(t.p1, t.p2);
-    t.p2.name = 'SERVER'; t.p2.t = 'sv'; hostSet(t.p2, '192.168.2.100', '255.255.255.0', '192.168.2.1');
+    t.p2.name = 'SERVER'; t.p2.t = 'sv'; hostSet(t.p2, '192.168.2.100', '255.255.255.0', '192.168.2.254');
     cfgRun(t.r1, 'en;conf t;ip route 192.168.2.0 255.255.255.0 10.0.0.2;end'); cfgRun(t.r2, 'en;conf t;ip route 192.168.1.0 255.255.255.0 10.0.0.1;end')
   },
   steps: [
@@ -10435,13 +10435,13 @@ EXS.push({
   intro: 'מגנים מפני שרת DHCP מזויף: רק הפורט שמחובר לנתב (השרת האמיתי) מסומן כ-trusted.',
   about: 'DHCP snooping חוסם תשובות DHCP שמגיעות מפורטים לא מהימנים (untrusted). כך מחשב של תוקף לא יכול להתחזות לשרת DHCP ולשלוח שער מזויף.',
   build() {
-    const { p1, p2, r } = topoLan(); cfgRun(r, 'en;conf t;int g0/0;ip address 192.168.1.1 255.255.255.0;no shut;ip dhcp excluded-address 192.168.1.1 192.168.1.10;ip dhcp pool LAN;network 192.168.1.0 255.255.255.0;default-router 192.168.1.1;end');
+    const { p1, p2, r } = topoLan(); cfgRun(r, 'en;conf t;int g0/0;ip address 192.168.1.254 255.255.255.0;no shut;ip dhcp excluded-address 192.168.1.250 192.168.1.254;ip dhcp pool LAN;network 192.168.1.0 255.255.255.0;default-router 192.168.1.254;end');
     [p1, p2].forEach(p => { p.dhcpOn = true; const f = iface(p, 0); f.ip = ''; f.mask = ''; p.gw = '' })
   },
   steps: [
     ['DHCP snooping מופעל ב-SW1 ל-VLAN 1', () => cfgHas('SW1', /^ip dhcp snooping$/m) && cfgHas('SW1', /^ip dhcp snooping vlan 1/m), 'ip dhcp snooping ← ip dhcp snooping vlan 1'],
     ['f0/3 (לכיוון הנתב) trusted', () => /interface (f0\/3|FastEthernet0\/3)\n(?: [^\n]*\n)*? ip dhcp snooping trust/.test(cfgOf('SW1') + '\n'), 'interface f0/3 ← ip dhcp snooping trust'],
-    ['PC1 ו-PC2 עדיין מקבלים כתובת', () => ['PC1', 'PC2'].every(n => { const d = byName(n); if (!/^192\.168\.1\./.test(d.if[0]?.ip || '')) dhcpRetry(d); return /^192\.168\.1\.(\d+)$/.test(d.if[0]?.ip || '') && +d.if[0].ip.split('.')[3] > 10 }), 'אם לא: בדקו שה-trust על הפורט של הנתב, ואז ipconfig /renew'],
+    ['PC1 ו-PC2 עדיין מקבלים כתובת', () => ['PC1', 'PC2'].every(n => { const d = byName(n); if (!/^192\.168\.1\./.test(d.if[0]?.ip || '')) dhcpRetry(d); return /^192\.168\.1\.(\d+)$/.test(d.if[0]?.ip || '') && +d.if[0].ip.split('.')[3] < 250 }), 'אם לא: בדקו שה-trust על הפורט של הנתב, ואז ipconfig /renew'],
   ],
   sol: { SW1: ['enable', 'configure terminal', 'ip dhcp snooping', 'ip dhcp snooping vlan 1', 'no ip dhcp snooping information option', 'interface f0/3', 'ip dhcp snooping trust', 'end'], PC1: ['ipconfig /renew'], PC2: ['ipconfig /renew'] }
 }, {
@@ -10539,6 +10539,690 @@ taskOpen = function (kind, id) {
   const r = taskOpen50.apply(this, arguments);
   if (S.task && S.task.kind == kind && S.task.id == id) { taskFit(); save(); draw() }
   return r
+};
+/* Lessons ("שיעורים" tab in the learning window): the CCNA basics, by topic.
+   Each lesson: id, cat (topic from CATS), title, sum (one line), min (minutes to read),
+   parts: strings ("## " heading, "- " bullet, else a paragraph) or arrays (a table, first row = header),
+   cmds: [command, what it does], err: common mistakes, tip: exam tip,
+   quiz: [question, [options], index of the right one, why], ex: exercise ids to practise, sub: link to the Subnetting tab.
+   In text, `x` marks a command or address (shown left-to-right, monospace).
+   The default gateway in the examples is .254, as the user learns it. */
+const LESSONS = [
+{
+  id: "devices", cat: "יסודות", title: "רכיבי רשת, כבלים וטופולוגיות", min: 5,
+  sum: "מה עושה כל מכשיר, איזה כבל לאן ואיך בונים רשת",
+  parts: [
+    "## המכשירים",
+    [["מכשיר", "שכבה", "תפקיד"],
+     ["Hub", "1", "מעביר כל ביט לכל הפורטים (כבר לא בשימוש)"],
+     ["Switch", "2", "מחבר מחשבים באותה רשת, לפי כתובת MAC"],
+     ["Router", "3", "מחבר בין רשתות שונות, לפי כתובת IP"],
+     ["Firewall", "3–7", "מסנן תעבורה לפי חוקים, בדרך כלל בכניסה לאינטרנט"],
+     ["Access Point", "2", "מחבר מכשירים אלחוטיים לרשת"],
+     ["WLC", "—", "מנהל הרבה Access Points ממקום אחד"]],
+    "## כבלים",
+    "- נחושת (UTP): עד 100 מטר. Straight-through בין מכשירים שונים (מחשב–סוויץ'), Crossover בין מכשירים דומים (סוויץ'–סוויץ'). היום רוב הציוד עושה Auto-MDIX ומסתדר לבד.",
+    "- סיב אופטי: מרחקים ארוכים ולא מושפע מהפרעות חשמליות. Multimode למרחק קצר (בתוך בניין), Singlemode למרחק ארוך (קילומטרים).",
+    "## Duplex ומהירות",
+    "- Full duplex: שולחים ומקבלים באותו זמן. Half duplex: לסירוגין (כמו ב-hub).",
+    "- Duplex mismatch (צד אחד full והשני half) גורם לרשת איטית ולשגיאות late collisions.",
+    "## טופולוגיות",
+    "- Star: כולם מחוברים לסוויץ' מרכזי. הנפוץ ביותר.",
+    "- Mesh: כל מכשיר מחובר לכל השאר. הכי הרבה גיבוי, הכי יקר.",
+    "- 2-tier / 3-tier: Access (המחשבים) ← Distribution ← Core. ב-2-tier ה-Core וה-Distribution מאוחדים (Collapsed Core).",
+    "- Spine-Leaf: בחוות שרתים, כל Leaf מחובר לכל Spine."
+  ],
+  cmds: [["show interfaces", "מצב הממשק: מהירות, duplex ושגיאות"], ["show interfaces status", "בסוויץ': כל הפורטים בטבלה אחת"], ["duplex full", "קובע full duplex בממשק"], ["speed 100", "קובע מהירות בממשק"]],
+  err: ["לחשוב שסוויץ' מחבר בין רשתות שונות. רק נתב (או סוויץ' L3) עושה את זה.", "כבל UTP ארוך מ-100 מטר."],
+  tip: "שאלה נפוצה: איזה מכשיר עובד באיזו שכבה. Hub = 1, Switch = 2, Router = 3.",
+  quiz: [
+    ["איזה מכשיר מחבר בין רשתות IP שונות?", ["Router", "Switch", "Hub"], 0, "הנתב עובד בשכבה 3 ומחליט לאן לשלוח לפי כתובת IP."],
+    ["מה האורך המקסימלי של כבל UTP?", ["100 מטר", "1000 מטר", "10 מטר"], 0, "כבל נחושת מוגבל ל-100 מטר. למרחק ארוך יותר משתמשים בסיב."],
+    ["איזה סיב מתאים לטווח ארוך?", ["Singlemode", "Multimode", "UTP"], 0, "Singlemode עובר קילומטרים. Multimode מתאים למרחקים קצרים."]
+  ],
+  ex: ["pcs"]
+}, {
+  id: "osi", cat: "יסודות", title: "מודל OSI ו-TCP/IP", min: 6,
+  sum: "7 השכבות, מה כל אחת עושה ואיך חבילה נבנית",
+  parts: [
+    "## למה צריך מודל?",
+    "תקשורת ברשת מחולקת לשכבות. כל שכבה עושה תפקיד אחד ומדברת רק עם השכבה שמעליה ועם השכבה שמתחתיה. כשיש תקלה, יודעים באיזו שכבה לחפש.",
+    "## 7 השכבות",
+    [["#", "שם", "מה עושה", "דוגמה", "יחידת מידע"],
+     ["7", "Application", "השירות שהמשתמש רואה", "HTTP, DNS, DHCP", "Data"],
+     ["6", "Presentation", "קידוד והצפנה", "TLS, JPEG", "Data"],
+     ["5", "Session", "פתיחה וסגירה של שיחה", "—", "Data"],
+     ["4", "Transport", "חלוקה לחלקים, פורטים, אמינות", "TCP, UDP", "Segment"],
+     ["3", "Network", "כתובות IP וניתוב בין רשתות", "IP, ICMP, OSPF", "Packet"],
+     ["2", "Data Link", "כתובות MAC בתוך אותה רשת", "Ethernet, 802.1Q", "Frame"],
+     ["1", "Physical", "ביטים על הכבל", "כבלים, מחברים", "Bits"]],
+    "## מודל TCP/IP",
+    "המודל שהאינטרנט באמת עובד לפיו, עם 4 שכבות: Application (שכבות 5–7), Transport (4), Internet (3), Link (1–2). במבחן מדברים בעיקר לפי המספרים של OSI.",
+    "## Encapsulation: איך חבילה נבנית",
+    "כשמחשב שולח, כל שכבה מוסיפה כותרת משלה: נתונים ← Segment (עם פורטים) ← Packet (עם כתובות IP) ← Frame (עם כתובות MAC) ← ביטים. בצד המקבל מורידים את הכותרות בסדר הפוך.",
+    "- בסימולציה של NetLab רואים את זה: בכל נתב נבנה Frame חדש (MAC חדש), אבל ה-Packet עם כתובות ה-IP נשאר אותו דבר."
+  ],
+  cmds: [],
+  err: ["לבלבל בין Segment, Packet ו-Frame.", "לחשוב שנתב משנה את כתובת ה-IP. הוא משנה רק את ה-MAC (כתובות IP משתנות רק ב-NAT)."],
+  tip: "משפט לזכירה מ-7 ל-1: All People Seem To Need Data Processing.",
+  quiz: [
+    ["באיזו שכבה עובד נתב?", ["שכבה 3", "שכבה 2", "שכבה 4"], 0, "נתב מחליט לפי כתובת IP, וזו שכבה 3 (Network)."],
+    ["איך נקראת יחידת המידע בשכבה 2?", ["Frame", "Packet", "Segment"], 0, "שכבה 2 = Frame, שכבה 3 = Packet, שכבה 4 = Segment."],
+    ["מה משתנה כשחבילה עוברת דרך נתב?", ["כתובות ה-MAC", "כתובת ה-IP של היעד", "מספר הפורט"], 0, "הנתב בונה Frame חדש עם MAC מקור ויעד חדשים. ה-IP נשאר (אם אין NAT)."]
+  ],
+  ex: ["two"]
+}, {
+  id: "ipv4", cat: "יסודות", title: "כתובות IPv4, מסכות ושער", min: 6,
+  sum: "איך כתובת בנויה, מה המסכה אומרת ולמה צריך default gateway",
+  parts: [
+    "## מבנה הכתובת",
+    "כתובת IPv4 היא 32 ביט, כתובה כ-4 מספרים בין 0 ל-255, למשל `192.168.1.10`. המסכה (Subnet Mask) אומרת איזה חלק מהכתובת הוא הרשת ואיזה חלק הוא המכשיר.",
+    "- `255.255.255.0` = /24: שלושת המספרים הראשונים הם הרשת (`192.168.1`), והאחרון הוא המכשיר.",
+    "- שני מחשבים באותה רשת מדברים ישירות דרך הסוויץ'. לרשת אחרת המחשב שולח לשער ברירת המחדל (Default Gateway), שהוא הנתב.",
+    "- אצלנו נותנים לנתב את הכתובת האחרונה ברשת: `192.168.1.254`. המחשבים מקבלים `192.168.1.1`, `192.168.1.2` וכן הלאה.",
+    "## כתובות מיוחדות בכל רשת",
+    "- כתובת הרשת: כל ביטי המכשיר 0, למשל `192.168.1.0`. לא נותנים אותה למכשיר.",
+    "- כתובת Broadcast: כל ביטי המכשיר 1, למשל `192.168.1.255`. הודעה לכל הרשת.",
+    "- כל השאר למכשירים: ב-/24 יש 254 כתובות (`.1` עד `.254`).",
+    "## כתובות פרטיות (RFC 1918)",
+    [["טווח", "מסכה"], ["10.0.0.0 – 10.255.255.255", "/8"], ["172.16.0.0 – 172.31.255.255", "/12"], ["192.168.0.0 – 192.168.255.255", "/16"]],
+    "כתובות פרטיות לא עוברות באינטרנט. כדי לצאת לאינטרנט צריך NAT.",
+    "- `127.0.0.1` = Loopback (המחשב עצמו). `169.254.x.x` = APIPA: המחשב לא קיבל כתובת מ-DHCP.",
+    "## Classes (היסטוריה, עדיין שואלים)",
+    [["Class", "המספר הראשון", "מסכה רגילה"], ["A", "1–126", "/8"], ["B", "128–191", "/16"], ["C", "192–223", "/24"], ["D", "224–239", "Multicast"]]
+  ],
+  cmds: [["ipconfig", "במחשב: הכתובת, המסכה והשער"], ["ip address 192.168.1.254 255.255.255.0", "בממשק של נתב: הכתובת שתהיה השער של הרשת"], ["show ip interface brief", "בנתב: כל הממשקים, הכתובות והמצב"]],
+  err: ["שער ברירת מחדל ברשת אחרת מזו של המחשב.", "מסכה שונה בשני מחשבים באותה רשת.", "לתת למחשב את כתובת הרשת (`.0`) או ה-Broadcast (`.255`)."],
+  tip: "כשמחשב לא מגיע לרשת אחרת, בדקו קודם את השער שלו ב-ipconfig.",
+  quiz: [
+    ["מחשב קיבל את הכתובת 169.254.20.5. מה זה אומר?", ["הוא לא קיבל כתובת מ-DHCP", "הוא מחובר לאינטרנט", "יש לו כתובת ציבורית"], 0, "169.254.x.x (APIPA) היא כתובת שהמחשב נותן לעצמו כשאין תשובה משרת DHCP."],
+    ["איזו כתובת היא פרטית?", ["172.20.1.1", "172.32.1.1", "11.0.0.1"], 0, "הטווח הפרטי הוא 172.16 עד 172.31. 172.32 כבר מחוץ לטווח."],
+    ["כמה מכשירים אפשר לחבר ברשת /24?", ["254", "256", "255"], 0, "256 כתובות פחות כתובת הרשת ופחות ה-Broadcast."]
+  ],
+  ex: ["pcs", "two"]
+}, {
+  id: "subnet", cat: "יסודות", title: "Subnetting בקלות", min: 7,
+  sum: "לחלק רשת לרשתות קטנות בשיטת הקפיצה, בלי מחשבון",
+  parts: [
+    "## הרעיון",
+    "Subnetting = לחלק רשת גדולה לרשתות קטנות. מזיזים את קו המסכה ימינה: כל ביט שעובר לחלק של הרשת מכפיל את מספר הרשתות ומחלק בחצי את מספר המכשירים.",
+    "## הטבלה שכדאי לזכור בעל פה",
+    [["Prefix", "מסכה", "קפיצה", "מכשירים"],
+     ["/24", "255.255.255.0", "256", "254"], ["/25", "255.255.255.128", "128", "126"], ["/26", "255.255.255.192", "64", "62"], ["/27", "255.255.255.224", "32", "30"],
+     ["/28", "255.255.255.240", "16", "14"], ["/29", "255.255.255.248", "8", "6"], ["/30", "255.255.255.252", "4", "2"]],
+    "## שיטת הקפיצה: דוגמה",
+    "מה הרשת של `192.168.1.77/26`?",
+    "- הקפיצה ב-/26 היא 64. הרשתות: `.0`, `.64`, `.128`, `.192`.",
+    "- 77 נמצא בין 64 ל-128, אז הרשת היא `192.168.1.64`.",
+    "- ה-Broadcast הוא אחד לפני הרשת הבאה: `192.168.1.127`.",
+    "- כתובות למכשירים: `.65` עד `.126`. השער (הכתובת האחרונה): `192.168.1.126`.",
+    "## נוסחאות",
+    "- מספר מכשירים = 2 בחזקת מספר ביטי המכשיר, פחות 2.",
+    "- מספר רשתות = 2 בחזקת מספר הביטים שהושאלו.",
+    "- הקפיצה = 256 פחות המספר במסכה (למשל 256 − 192 = 64).",
+    "- /30 משמש לקישור בין שני נתבים: בדיוק 2 כתובות."
+  ],
+  cmds: [],
+  err: ["לשכוח להוריד 2 (רשת ו-Broadcast) כשסופרים מכשירים.", "לחשב את הקפיצה במספר הלא נכון של המסכה (תמיד במספר הראשון שאינו 255)."],
+  tip: "במבחן אין מחשבון. תרגלו בלשונית Subnetting עד שכל שאלה לוקחת פחות מ-30 שניות.",
+  quiz: [
+    ["מה ה-Broadcast של 10.1.1.40/29?", ["10.1.1.47", "10.1.1.48", "10.1.1.39"], 0, "ב-/29 הקפיצה היא 8: הרשת 40, הבאה 48, וה-Broadcast אחד לפניה: 47."],
+    ["כמה מכשירים יש ב-/27?", ["30", "32", "28"], 0, "5 ביטי מכשיר: 2 בחזקת 5 = 32, פחות 2 = 30."],
+    ["איזו מסכה מתאימה לקישור בין שני נתבים?", ["/30", "/24", "/32"], 0, "/30 נותן בדיוק 2 כתובות שימושיות, אחת לכל נתב."]
+  ],
+  ex: [], sub: true
+}, {
+  id: "switch", cat: "יסודות", title: "MAC, ARP ואיך סוויץ' עובד", min: 5,
+  sum: "איך סוויץ' לומד כתובות ואיך מחשב מוצא MAC",
+  parts: [
+    "## כתובת MAC",
+    "הכתובת הפיזית של כרטיס הרשת: 48 ביט, למשל `00a0.c912.3456`. משתמשים בה רק בתוך אותה רשת (שכבה 2).",
+    "## איך סוויץ' לומד",
+    "- כשמגיעה מסגרת, הסוויץ' רושם בטבלת MAC: כתובת המקור נמצאת בפורט הזה.",
+    "- אם הוא מכיר את כתובת היעד, הוא שולח רק לפורט שלה (Forward).",
+    "- אם הוא לא מכיר אותה, או שזה Broadcast, הוא שולח לכל הפורטים חוץ מהפורט שממנו הגיעה (Flood).",
+    "## ARP",
+    "המחשב יודע את ה-IP של היעד, אבל כדי לבנות Frame הוא צריך MAC. ARP שואל את כל הרשת (Broadcast): למי יש את ה-IP הזה? ובעל הכתובת עונה עם ה-MAC שלו.",
+    "- אם היעד ברשת אחרת, המחשב שואל ARP על ה-MAC של השער (`192.168.1.254`), לא של היעד.",
+    "- לכן בנתב ה-ping הראשון לפעמים מאבד חבילה אחת (`.!!!!`): הזמן הלך ל-ARP.",
+    "## Collision ו-Broadcast domain",
+    "- כל פורט בסוויץ' הוא Collision Domain נפרד.",
+    "- כל הסוויץ' (או כל VLAN) הוא Broadcast Domain אחד. נתב עוצר Broadcast."
+  ],
+  cmds: [["show mac address-table", "טבלת ה-MAC של הסוויץ'"], ["arp -a", "במחשב: טבלת ה-ARP"], ["show arp", "בנתב: טבלת ה-ARP"], ["clear arp-cache", "מוחק את טבלת ה-ARP"]],
+  err: ["לחשוב שסוויץ' רגיל מסתכל על כתובות IP.", "לחשוב שה-ARP נשלח ליעד שנמצא ברשת אחרת."],
+  tip: "",
+  quiz: [
+    ["מה עושה סוויץ' כשהוא לא מכיר את ה-MAC של היעד?", ["שולח לכל הפורטים חוץ מהמקור", "זורק את המסגרת", "שולח לנתב"], 0, "זה נקרא Flooding. כשהיעד יענה, הסוויץ' ילמד איפה הוא."],
+    ["PC1 שולח ping לכתובת ברשת אחרת. את ה-MAC של מי הוא מחפש ב-ARP?", ["של השער (הנתב)", "של מחשב היעד", "של הסוויץ'"], 0, "ה-Frame הולך רק עד הנתב, אז צריך את ה-MAC של השער."],
+    ["מה עוצר Broadcast?", ["נתב", "סוויץ'", "כבל"], 0, "נתב לא מעביר Broadcast בין רשתות. סוויץ' מעביר אותו לכל הפורטים באותו VLAN."]
+  ],
+  ex: ["pcs"]
+}, {
+  id: "tcpudp", cat: "יסודות", title: "TCP, UDP ופורטים", min: 5,
+  sum: "ההבדל בין TCP ל-UDP והפורטים שחייבים לזכור",
+  parts: [
+    "## שתי דרכים לשלוח",
+    [["", "TCP", "UDP"], ["חיבור", "כן (Three-way handshake)", "לא"], ["אמינות", "מאשר קבלה ושולח מחדש", "לא בודק"], ["סדר", "מסדר את החלקים", "לא"], ["מהירות", "איטי יותר", "מהיר"], ["שימוש", "אתרים, מייל, קבצים", "קול, וידאו, DNS, DHCP"]],
+    "## Three-way handshake",
+    "לפני שליחה ב-TCP: `SYN` ← `SYN-ACK` ← `ACK`. רק אחרי זה מתחילים להעביר נתונים.",
+    "## פורטים חשובים",
+    [["פורט", "שירות", "פרוטוקול"], ["20, 21", "FTP", "TCP"], ["22", "SSH", "TCP"], ["23", "Telnet", "TCP"], ["25", "SMTP (מייל)", "TCP"], ["53", "DNS", "UDP (וגם TCP)"], ["67, 68", "DHCP", "UDP"], ["69", "TFTP", "UDP"], ["80", "HTTP", "TCP"], ["123", "NTP", "UDP"], ["161", "SNMP", "UDP"], ["443", "HTTPS", "TCP"], ["514", "Syslog", "UDP"]],
+    "פורט המקור הוא מספר אקראי גבוה, ופורט היעד הוא של השירות. כך מחשב פותח כמה חיבורים בבת אחת (וכך עובד גם PAT)."
+  ],
+  cmds: [],
+  err: ["DHCP ו-DNS עובדים ב-UDP, לא ב-TCP.", "Telnet (23) לא מוצפן. SSH (22) מוצפן."],
+  tip: "את טבלת הפורטים כדאי לדעת בעל פה, היא מופיעה גם בשאלות על ACL.",
+  quiz: [
+    ["מה הפורט של SSH?", ["22", "23", "443"], 0, "SSH = 22, Telnet = 23, HTTPS = 443."],
+    ["למה שיחת וידאו משתמשת ב-UDP?", ["כי הוא מהיר ולא מחכה לשליחה מחדש", "כי הוא מאובטח יותר", "כי הוא מסדר את החבילות"], 0, "בשיחה חי עדיף לאבד חבילה מאשר לחכות לה."],
+    ["מה הסדר של ה-handshake ב-TCP?", ["SYN, SYN-ACK, ACK", "SYN, ACK, SYN-ACK", "ACK, SYN, FIN"], 0, "הצד הפותח שולח SYN, הצד השני עונה SYN-ACK, והראשון מאשר ב-ACK."]
+  ],
+  ex: ["aclx"]
+}, {
+  id: "cli", cat: "יסודות", title: "ה-CLI של סיסקו", min: 6,
+  sum: "מצבי העבודה, קיצורים, עזרה ושמירת הגדרות",
+  parts: [
+    "## המצבים",
+    [["מצב", "איך נראה", "איך נכנסים"], ["User EXEC", "R1>", "מתחברים"], ["Privileged EXEC", "R1#", "enable"], ["Global config", "R1(config)#", "configure terminal"], ["Interface", "R1(config-if)#", "interface g0/0"], ["Line", "R1(config-line)#", "line vty 0 4"], ["Router", "R1(config-router)#", "router ospf 1"]],
+    "- `exit` עולה רמה אחת. `end` (או Ctrl+Z) חוזר ישר ל-`#`.",
+    "- פקודות `show` רצות במצב `#`. מתוך מצב config אפשר להוסיף לפניהן `do`.",
+    "## עזרה וקיצורים",
+    "- `?` מראה מה אפשר להקליד כאן. `show ?` מראה מה בא אחרי show.",
+    "- אפשר לקצר כל מילה כל עוד אין פקודה אחרת שמתחילה כך: `conf t`, `sh ip int br`.",
+    "- Tab משלים את המילה.",
+    "- `no` לפני פקודה מבטל אותה: `no shutdown`, `no ip route ...`.",
+    "## שמירה",
+    "- running-config: מה שרץ עכשיו בזיכרון (RAM).",
+    "- startup-config: מה שנטען אחרי אתחול (NVRAM).",
+    "- `copy running-config startup-config` (או `write`) שומר. בלי זה, אחרי `reload` השינויים נמחקים.",
+    "## הודעות שגיאה",
+    "- `% Invalid input detected at '^' marker.` = טעות במקום שהחץ מראה.",
+    "- `% Incomplete command.` = חסר משהו בסוף הפקודה.",
+    "- `% Ambiguous command` = הקיצור מתאים ליותר מפקודה אחת."
+  ],
+  cmds: [["show running-config", "ההגדרות שרצות עכשיו"], ["show ip interface brief", "כל הממשקים בשורה אחת לכל ממשק"], ["show version", "דגם, גרסת IOS וזמן פעילות"], ["hostname R1", "שם למכשיר"], ["enable secret cisco", "סיסמה מוצפנת לכניסה ל-#"]],
+  err: ["להקליד פקודת config במצב `#`.", "לשכוח `no shutdown` בממשק של נתב. בנתב הממשקים כבויים כברירת מחדל, בסוויץ' הם דולקים."],
+  tip: "",
+  quiz: [
+    ["איזו פקודה מעבירה מ-R1> ל-R1#?", ["enable", "configure terminal", "login"], 0, "enable נכנס ל-Privileged EXEC. configure terminal נכנס משם ל-config."],
+    ["איפה נשמרת ה-startup-config?", ["NVRAM", "RAM", "Flash"], 0, "running-config ב-RAM, startup-config ב-NVRAM, ומערכת ההפעלה (IOS) ב-Flash."],
+    ["מה עושה end?", ["חוזר ישר למצב #", "יוצא מהנתב", "שומר את ההגדרות"], 0, "end לא שומר כלום, הוא רק מחזיר למצב Privileged EXEC."]
+  ],
+  ex: ["basic", "save", "pwd"]
+}, {
+  id: "vlan", cat: "סוויצ'ים ו-VLAN", title: "VLAN ו-Trunk", min: 6,
+  sum: "לחלק סוויץ' לכמה רשתות, ולהעביר כמה VLANים בכבל אחד",
+  parts: [
+    "## מה זה VLAN",
+    "VLAN מחלק סוויץ' אחד לכמה רשתות נפרדות. כל VLAN הוא Broadcast Domain נפרד, ובדרך כלל גם רשת IP נפרדת. מחשבים ב-VLANים שונים לא מדברים בלי נתב.",
+    "- למה? אבטחה (הנהלה בנפרד מאורחים), פחות Broadcast, וסדר.",
+    "- VLAN 1 הוא ברירת המחדל: כל הפורטים נמצאים בו בהתחלה.",
+    "## Access ו-Trunk",
+    "- פורט Access שייך ל-VLAN אחד. לשם מחברים מחשבים.",
+    "- פורט Trunk מעביר הרבה VLANים בכבל אחד, בין סוויצ'ים או לנתב. כל מסגרת מקבלת תג 802.1Q עם מספר ה-VLAN שלה.",
+    "- Native VLAN: המסגרות שלו עוברות ב-Trunk בלי תג. חייב להיות זהה בשני הצדדים.",
+    "## DTP",
+    "סוויצ'ים יכולים להחליט לבד על Trunk (dynamic desirable / auto). מקובל להגדיר ידנית `switchport mode trunk` ולכבות את DTP עם `switchport nonegotiate`."
+  ],
+  cmds: [["vlan 10", "יוצר VLAN 10 (ואחריו name SALES נותן לו שם)"], ["switchport mode access", "הפורט שייך ל-VLAN אחד"], ["switchport access vlan 10", "שם את הפורט ב-VLAN 10"], ["switchport mode trunk", "הפורט מעביר הרבה VLANים"], ["switchport trunk native vlan 99", "ה-VLAN שעובר בלי תג"], ["switchport trunk allowed vlan 10,20", "אילו VLANים מותרים ב-Trunk"], ["show vlan brief", "אילו VLANים יש ואילו פורטים בכל אחד"], ["show interfaces trunk", "הפורטים במצב Trunk ומה עובר בהם"]],
+  err: ["ליצור את ה-VLAN רק בסוויץ' אחד. צריך אותו בכל סוויץ' שמעביר אותו.", "Native VLAN שונה בשני צדי ה-Trunk.", "ה-VLAN לא ברשימת allowed."],
+  tip: "",
+  quiz: [
+    ["PC1 ב-VLAN 10 ו-PC2 ב-VLAN 20, על אותו סוויץ'. האם ping ביניהם יעבוד?", ["לא, בלי נתב לא", "כן, הם על אותו סוויץ'", "רק אם יש Trunk"], 0, "כל VLAN הוא רשת נפרדת. צריך מכשיר שכבה 3 כדי לעבור ביניהן."],
+    ["מה Trunk מוסיף למסגרת?", ["תג 802.1Q עם מספר ה-VLAN", "כתובת IP", "כתובת MAC חדשה"], 0, "התג אומר לסוויץ' בצד השני לאיזה VLAN המסגרת שייכת."],
+    ["באיזו פקודה רואים לאיזה VLAN שייך כל פורט?", ["show vlan brief", "show ip route", "show interfaces trunk"], 0, "show vlan brief מציג כל VLAN ואת פורטי ה-Access שלו."]
+  ],
+  ex: ["vlan", "trunk", "native"]
+}, {
+  id: "stp", cat: "סוויצ'ים ו-VLAN", title: "Spanning Tree (STP)", min: 7,
+  sum: "איך STP מונע לולאות ואיך הוא בוחר מה לחסום",
+  parts: [
+    "## הבעיה: לולאות",
+    "כשיש שני מסלולים בין סוויצ'ים (בשביל גיבוי), Broadcast מסתובב במעגל בלי סוף (Broadcast Storm) והרשת קורסת. STP חוסם פורטים כך שיישאר מסלול אחד, ואם הוא נופל STP פותח את הגיבוי.",
+    "## איך STP בוחר",
+    "- 1. Root Bridge: הסוויץ' עם ה-Bridge ID הכי נמוך (קודם Priority, ואם שווה אז ה-MAC הכי נמוך). ברירת המחדל: 32768 ועוד מספר ה-VLAN.",
+    "- 2. Root Port: בכל סוויץ' אחר, הפורט עם הדרך הכי זולה ל-Root.",
+    "- 3. Designated Port: בכל כבל, הצד שקרוב יותר ל-Root.",
+    "- 4. כל פורט שנשאר נחסם (Blocking). ב-NetLab זו הנורה הכתומה.",
+    "## Cost לפי מהירות",
+    [["מהירות", "Cost"], ["10 Mbps", "100"], ["100 Mbps", "19"], ["1 Gbps", "4"], ["10 Gbps", "2"]],
+    "## Rapid PVST+ ו-PortFast",
+    "- PVST+ = עץ נפרד לכל VLAN. Rapid PVST+ (802.1w) מתכנס תוך שניות.",
+    "- PortFast: פורט שמחובר למחשב עובר מיד ל-Forwarding. BPDU Guard סוגר את הפורט אם מחברים אליו סוויץ'."
+  ],
+  cmds: [["show spanning-tree", "מי ה-Root ומה מצב כל פורט"], ["spanning-tree vlan 1 root primary", "הופך את הסוויץ' ל-Root של VLAN 1"], ["spanning-tree vlan 1 priority 4096", "קובע Priority (כפולה של 4096)"], ["spanning-tree portfast", "בפורט של מחשב: עובר מיד ל-Forwarding"], ["spanning-tree bpduguard enable", "סוגר את הפורט אם מגיע BPDU"], ["spanning-tree mode rapid-pvst", "מעבר ל-Rapid PVST+"]],
+  err: ["Priority שאינו כפולה של 4096.", "לחפש Root Port ב-Root Bridge. ל-Root אין Root Port, כל הפורטים שלו Designated."],
+  tip: "",
+  quiz: [
+    ["איזה סוויץ' נבחר ל-Root Bridge?", ["זה עם ה-Bridge ID הכי נמוך", "זה עם הכי הרבה פורטים", "זה עם ה-MAC הכי גבוה"], 0, "קודם משווים Priority, ואם הוא שווה, ה-MAC הנמוך מנצח."],
+    ["האם ל-Root Bridge יש Root Port?", ["לא, כל הפורטים שלו Designated", "כן, אחד", "כן, אחד לכל VLAN"], 0, "Root Port הוא הדרך אל ה-Root, ולכן יש אותו רק בסוויצ'ים האחרים."],
+    ["לאיזה פורט מתאים PortFast?", ["פורט שמחובר למחשב", "פורט Trunk", "חיבור בין סוויצ'ים"], 0, "על פורט לסוויץ' אחר PortFast עלול ליצור לולאה."]
+  ],
+  ex: ["stp"]
+}, {
+  id: "ether", cat: "סוויצ'ים ו-VLAN", title: "EtherChannel", min: 4,
+  sum: "לאחד כמה כבלים לקישור אחד מהיר",
+  parts: [
+    "## הרעיון",
+    "מאחדים 2 עד 8 כבלים בין אותם שני מכשירים לקישור לוגי אחד (Port-channel). STP רואה אותם כקישור אחד ולא חוסם אף אחד, אז כל הכבלים עובדים, ואם אחד נופל השאר ממשיכים.",
+    "## פרוטוקולים",
+    [["פרוטוקול", "מצבים", "הערה"], ["LACP (802.3ad)", "active / passive", "סטנדרטי"], ["PAgP", "desirable / auto", "של סיסקו"], ["ידני", "on", "בלי פרוטוקול"]],
+    "- active עם active או active עם passive עובד. passive עם passive לא עובד: אף צד לא מתחיל.",
+    "- כל הפורטים בקבוצה חייבים להיות זהים: מהירות, duplex, ו-VLAN או Trunk."
+  ],
+  cmds: [["interface range f0/1 - 2", "בוחר כמה פורטים יחד"], ["channel-group 1 mode active", "מכניס אותם לקבוצה 1 עם LACP"], ["interface port-channel 1", "ההגדרות של הקישור המאוחד"], ["show etherchannel summary", "מצב הקבוצה וכל פורט בה"]],
+  err: ["passive בשני הצדדים.", "הגדרות שונות בין הפורטים בקבוצה."],
+  tip: "",
+  quiz: [
+    ["איזה שילוב LACP לא יוצר EtherChannel?", ["passive – passive", "active – active", "active – passive"], 0, "passive רק מחכה. אם שני הצדדים מחכים, אף אחד לא מתחיל."],
+    ["מהו הפרוטוקול הסטנדרטי (לא רק של סיסקו)?", ["LACP", "PAgP", "DTP"], 0, "LACP הוא 802.3ad. PAgP ו-DTP של סיסקו."],
+    ["בפלט show etherchannel summary, מה אומר SU?", ["שכבה 2 ובשימוש", "כבוי", "מושעה"], 0, "S = Layer 2, U = In use."]
+  ],
+  ex: ["ether"]
+}, {
+  id: "routing", cat: "ניתוב", title: "איך נתב מחליט: טבלת ניתוב", min: 6,
+  sum: "Longest match, AD ו-Metric, ואיך קוראים שורה בטבלה",
+  parts: [
+    "## טבלת הניתוב",
+    "לכל חבילה הנתב מסתכל על כתובת היעד ומחפש בטבלה לאן לשלוח. אם אין התאמה (וגם אין Default Route), החבילה נזרקת.",
+    [["קוד", "מקור", "AD"], ["C / L", "רשת מחוברת / הכתובת של הנתב עצמו", "0"], ["S", "Static Route", "1"], ["D", "EIGRP", "90"], ["O", "OSPF", "110"], ["R", "RIP", "120"], ["S*", "Default Route", "1"]],
+    "## 1. Longest Prefix Match",
+    "אם כמה שורות מתאימות, מנצחת השורה עם המסכה הארוכה ביותר. ליעד `10.1.1.5` השורה `10.1.1.0/24` מנצחת את `10.0.0.0/8`.",
+    "## 2. Administrative Distance",
+    "אם אותה רשת בדיוק נלמדה משני מקורות, מנצח ה-AD הנמוך (כמה אמין המקור). Static (1) מנצח OSPF (110).",
+    "## 3. Metric",
+    "בתוך אותו פרוטוקול מנצח ה-Metric הנמוך: ב-OSPF לפי Cost, ב-RIP לפי מספר נתבים בדרך (Hops).",
+    "## לקרוא שורה",
+    "`O 192.168.2.0/24 [110/2] via 10.0.0.2, GigabitEthernet0/1`: נלמדה מ-OSPF, AD 110, Metric 2, שולחים ל-10.0.0.2 דרך g0/1."
+  ],
+  cmds: [["show ip route", "טבלת הניתוב"], ["show ip route 192.168.2.0", "פרטים על רשת אחת"], ["traceroute 192.168.2.10", "דרך אילו נתבים החבילה עוברת"]],
+  err: ["לבחור לפי AD לפני Longest Match. הסדר: קודם המסכה הארוכה.", "לשכוח שגם הנתב בצד השני צריך נתיב חזרה."],
+  tip: "",
+  quiz: [
+    ["יש נתיב ל-10.0.0.0/8 דרך R2 ונתיב ל-10.1.0.0/16 דרך R3. לאן תישלח חבילה ל-10.1.5.5?", ["R3", "R2", "לשניהם"], 0, "/16 ארוך יותר מ-/8, ולכן הוא מנצח (Longest Match)."],
+    ["אותה רשת נלמדה גם מ-OSPF וגם מ-Static. מה ייכנס לטבלה?", ["Static", "OSPF", "שניהם"], 0, "ל-Static AD 1, ל-OSPF AD 110. ה-AD הנמוך מנצח."],
+    ["מה ה-AD של OSPF?", ["110", "90", "120"], 0, "EIGRP 90, OSPF 110, RIP 120."]
+  ],
+  ex: ["static", "default"]
+}, {
+  id: "static", cat: "ניתוב", title: "ניתוב סטטי ו-Default Route", min: 5,
+  sum: "ip route, נתיב ברירת מחדל ונתיב גיבוי",
+  parts: [
+    "## הפקודה",
+    "`ip route <רשת> <מסכה> <next-hop>`. ה-next-hop הוא כתובת ה-IP של הנתב הבא, ברשת שמחוברת אליך.",
+    "- דוגמה: `ip route 192.168.2.0 255.255.255.0 10.0.0.2`.",
+    "## Default Route",
+    "`ip route 0.0.0.0 0.0.0.0 203.0.113.2`: לכל יעד שאין לו שורה מדויקת. משמש ליציאה לאינטרנט. ב-show ip route מופיע `S*` ו-Gateway of last resort.",
+    "## Floating Static Route",
+    "נתיב גיבוי עם AD גבוה: `ip route 192.168.2.0 255.255.255.0 10.0.1.2 5`. הוא לא נכנס לטבלה כל עוד הנתיב הראשי (AD 1) קיים. כשהראשי נופל, הגיבוי נכנס.",
+    "## סוגים נוספים",
+    "- Host Route: מסכה `255.255.255.255`, לכתובת אחת בלבד.",
+    "- Summary Route: נתיב אחד שמכסה כמה רשתות, למשל `192.168.0.0 255.255.252.0` לארבע רשתות /24.",
+    "- נתיב IPv6: `ipv6 route 2001:db8:2::/64 2001:db8:12::2`."
+  ],
+  cmds: [["ip route 192.168.2.0 255.255.255.0 10.0.0.2", "נתיב לרשת 192.168.2.0/24 דרך 10.0.0.2"], ["ip route 0.0.0.0 0.0.0.0 203.0.113.2", "Default Route"], ["show ip route static", "רק הנתיבים הסטטיים"]],
+  err: ["next-hop שהוא הכתובת של הנתב עצמו.", "לשכוח נתיב חזרה בנתב השני (ping צריך הלוך וחזור).", "מסכה שלא מתאימה לרשת."],
+  tip: "",
+  quiz: [
+    ["מה אומרת הפקודה ip route 0.0.0.0 0.0.0.0 10.0.0.1?", ["כל יעד לא מוכר נשלח ל-10.0.0.1", "מוחקת את כל הנתיבים", "חוסמת את 10.0.0.1"], 0, "זה Default Route: 0.0.0.0/0 מתאים לכל כתובת."],
+    ["ping מ-PC1 ל-PC2 נכשל. ב-R1 יש נתיב לרשת של R2. מה עוד צריך?", ["נתיב ב-R2 חזרה לרשת של R1", "עוד נתיב ב-R1", "שום דבר"], 0, "התשובה של PC2 צריכה דרך חזרה, וזה נקבע ב-R2."],
+    ["איך הופכים נתיב סטטי לנתיב גיבוי (Floating)?", ["נותנים לו AD גבוה יותר", "נותנים לו מסכה ארוכה יותר", "משנים רק את ה-next-hop"], 0, "נתיב עם AD גבוה נכנס לטבלה רק כשהנתיב הראשי נעלם."]
+  ],
+  ex: ["static", "default", "float"]
+}, {
+  id: "intervlan", cat: "ניתוב", title: "ניתוב בין VLANים", min: 5,
+  sum: "Router-on-a-stick וסוויץ' L3",
+  parts: [
+    "## למה צריך",
+    "כל VLAN הוא רשת נפרדת, ולכן כדי שמחשבים ב-VLANים שונים ידברו צריך מכשיר שכבה 3.",
+    "## שלוש דרכים",
+    "- 1. נתב עם ממשק נפרד לכל VLAN: פשוט, אבל צריך הרבה כבלים ופורטים.",
+    "- 2. Router-on-a-stick: כבל Trunk אחד לנתב ותת-ממשק לכל VLAN: `interface g0/0.10`, `encapsulation dot1Q 10`, `ip address 192.168.10.254 255.255.255.0`.",
+    "- 3. סוויץ' L3: `ip routing` וממשק `interface vlan 10` (SVI) לכל VLAN. הכי מהיר והכי נפוץ בארגונים.",
+    "- בכל הדרכים, השער של המחשבים הוא הכתובת של תת-הממשק או של ה-SVI של ה-VLAN שלהם (למשל `192.168.10.254`)."
+  ],
+  cmds: [["interface g0/0.10", "תת-ממשק ל-VLAN 10"], ["encapsulation dot1Q 10", "תת-הממשק מקבל מסגרות עם תג 10"], ["ip routing", "בסוויץ' L3: מפעיל ניתוב"], ["interface vlan 10", "SVI: ממשק שכבה 3 של VLAN 10"]],
+  err: ["הפורט בסוויץ' לכיוון הנתב לא במצב Trunk.", "מספר ה-VLAN ב-encapsulation לא תואם.", "שכחו `ip routing` בסוויץ' L3.", "הממשק הראשי (g0/0) כבוי: צריך `no shutdown` עליו, לא רק על תתי-הממשקים."],
+  tip: "",
+  quiz: [
+    ["ב-Router-on-a-stick, מה מגדירים בפורט של הסוויץ' לכיוון הנתב?", ["Trunk", "Access", "Shutdown"], 0, "בכבל אחד עוברים כל ה-VLANים, ולכן הוא חייב להיות Trunk."],
+    ["מה צריך בסוויץ' 3650 כדי לנתב בין VLANים?", ["ip routing ו-SVI לכל VLAN", "רק VLANים", "Spanning-tree"], 0, "בלי ip routing הסוויץ' לא מעביר חבילות בין ה-SVIים."],
+    ["מה השער של מחשב ב-VLAN 10?", ["הכתובת של ה-SVI או תת-הממשק של VLAN 10", "הכתובת של הסוויץ'", "הכתובת של המחשב עצמו"], 0, "כל VLAN מקבל שער משלו, בתוך הרשת שלו."]
+  ],
+  ex: ["roas", "l3sw"]
+}, {
+  id: "ospf", cat: "OSPF", title: "OSPF", min: 9,
+  sum: "שכנות, Router ID, DR/BDR, Cost ו-Areas",
+  parts: [
+    "## מה זה",
+    "OSPF הוא פרוטוקול ניתוב Link-State: כל נתב מכיר את כל המפה של האזור (LSDB) ומחשב לבד את הדרך הקצרה ביותר (אלגוריתם SPF). AD 110.",
+    "## שכנות",
+    "- נתבים שולחים Hello כל 10 שניות (Dead אחרי 40) לכתובת `224.0.0.5`.",
+    "- כדי להיות שכנים חייבים להתאים: Area, מסכה, Hello ו-Dead timers ו-Authentication. ה-Router ID חייב להיות שונה.",
+    "- המצבים: Down ← Init ← 2-Way ← ExStart ← Exchange ← Loading ← Full. Full = הכל תקין.",
+    "## Router ID",
+    "המזהה של הנתב. נבחר לפי הסדר: `router-id` שהוגדר ← ה-Loopback עם ה-IP הגבוה ← הממשק הפעיל עם ה-IP הגבוה.",
+    "## DR ו-BDR",
+    "ברשת עם סוויץ' (Broadcast) נבחרים DR ו-BDR כדי לחסוך: כולם מחליפים מידע רק איתם. מנצח ה-Priority הגבוה (ברירת מחדל 1, ו-0 = לא משתתף), ואם שווה, ה-Router ID הגבוה. אין החלפה אוטומטית: בחירה חדשה רק כשה-DR נופל או אחרי `clear ip ospf process`.",
+    "## Cost",
+    "Cost = 100 Mbps חלקי מהירות הממשק. FastEthernet = 1, וגם GigabitEthernet = 1. לכן מגדירים `auto-cost reference-bandwidth`.",
+    "## Areas",
+    "Area 0 הוא ה-Backbone. כל Area אחר חייב לגעת ב-Area 0. נתב שנמצא בשני Areas נקרא ABR. מסלול מ-Area אחר מופיע בטבלה כ-`O IA`."
+  ],
+  cmds: [["router ospf 1", "מפעיל OSPF (המספר מקומי לנתב)"], ["network 192.168.1.0 0.0.0.255 area 0", "מפעיל OSPF על הממשקים שבטווח"], ["ip ospf 1 area 0", "בממשק: דרך אחרת להפעיל OSPF"], ["passive-interface g0/0", "מפרסם את הרשת בלי לשלוח Hello"], ["show ip ospf neighbor", "השכנים ומצבם"], ["show ip ospf interface", "Cost, DR/BDR ו-timers בכל ממשק"], ["default-information originate", "מפרסם את ה-Default Route לשאר הנתבים"]],
+  err: ["מסכה במקום Wildcard ב-network (`0.0.0.255` ולא `255.255.255.0`).", "Area שונה בשני צדי הקישור.", "Hello timer שונה.", "לשכוח לפרסם את רשת המחשבים."],
+  tip: "Wildcard = 255.255.255.255 פחות המסכה.",
+  quiz: [
+    ["מה ה-Wildcard של /30?", ["0.0.0.3", "255.255.255.252", "0.0.0.4"], 0, "255.255.255.255 פחות 255.255.255.252 = 0.0.0.3."],
+    ["שני נתבים לא נהיים שכנים. מה מהבאים יכול להיות הסיבה?", ["Hello timer שונה", "Router ID שונה", "Process ID שונה"], 0, "ה-timers חייבים להתאים. Router ID צריך להיות שונה, ו-Process ID מקומי ולא משנה."],
+    ["כשה-Priority שווה, מי נבחר ל-DR?", ["ה-Router ID הגבוה", "ה-Router ID הנמוך", "הנתב עם הכי הרבה ממשקים"], 0, "Priority גבוה מנצח, ואם הוא שווה, ה-Router ID הגבוה."]
+  ],
+  ex: ["ospf", "ospf3", "ospfdr", "lo"]
+}, {
+  id: "dhcp", cat: "שירותי IP", title: "DHCP", min: 5,
+  sum: "איך מחשב מקבל כתובת אוטומטית, ו-DHCP Relay",
+  parts: [
+    "## DORA",
+    "- Discover: המחשב שולח Broadcast: יש פה שרת DHCP?",
+    "- Offer: השרת מציע כתובת.",
+    "- Request: המחשב מבקש את הכתובת שהוצעה.",
+    "- Ack: השרת מאשר. עכשיו למחשב יש כתובת, מסכה, שער ו-DNS.",
+    "- DHCP עובד ב-UDP: השרת בפורט 67, הלקוח בפורט 68.",
+    "## שרת DHCP בנתב",
+    "קודם מחריגים את הכתובות שלא יחולקו (הנתב והשרתים, למשל `192.168.1.250` עד `192.168.1.254`), ואז יוצרים pool עם network, default-router ו-dns-server.",
+    "## DHCP Relay",
+    "Discover הוא Broadcast ולא עובר נתב. אם השרת ברשת אחרת, שמים `ip helper-address <כתובת השרת>` על הממשק של הנתב שפונה למחשבים."
+  ],
+  cmds: [["ip dhcp excluded-address 192.168.1.250 192.168.1.254", "כתובות שלא יחולקו"], ["ip dhcp pool LAN", "יוצר מאגר כתובות"], ["network 192.168.1.0 255.255.255.0", "הרשת שממנה מחלקים"], ["default-router 192.168.1.254", "השער שהמחשבים יקבלו"], ["dns-server 8.8.8.8", "שרת ה-DNS שהמחשבים יקבלו"], ["show ip dhcp binding", "מי קיבל איזו כתובת"], ["ipconfig /renew", "במחשב: מבקש כתובת מחדש"]],
+  err: ["לשכוח default-router: המחשב מקבל כתובת אבל לא יוצא מהרשת.", "ip helper-address על הממשק הלא נכון (צריך בצד של המחשבים).", "כתובת 169.254.x.x במחשב = אין תשובה משרת."],
+  tip: "",
+  quiz: [
+    ["מה הסדר של DHCP?", ["Discover, Offer, Request, Ack", "Request, Offer, Discover, Ack", "Offer, Discover, Ack, Request"], 0, "קל לזכור: DORA."],
+    ["שרת ה-DHCP ברשת אחרת. מה מוסיפים בנתב?", ["ip helper-address על הממשק של המחשבים", "ip route", "ip dhcp snooping"], 0, "helper-address הופך את ה-Broadcast לחבילה רגילה שנשלחת לשרת."],
+    ["מחשב מקבל כתובת אבל לא מגיע לרשתות אחרות. מה כנראה חסר ב-pool?", ["default-router", "network", "dns-server"], 0, "בלי default-router למחשב אין שער."]
+  ],
+  ex: ["dhcp", "relay"]
+}, {
+  id: "dns", cat: "שירותי IP", title: "DNS", min: 4,
+  sum: "תרגום שמות לכתובות",
+  parts: [
+    "## התפקיד",
+    "DNS מתרגם שם (`www.example.com`) לכתובת IP. בלי DNS היינו צריכים לזכור מספרים.",
+    "- המחשב שואל את שרת ה-DNS שהוגדר לו (בשדה שרת DNS, או מה-DHCP).",
+    "- DNS עובד בעיקר ב-UDP פורט 53.",
+    "## רשומות נפוצות",
+    [["רשומה", "מה היא"], ["A", "שם ← כתובת IPv4"], ["AAAA", "שם ← כתובת IPv6"], ["CNAME", "שם נוסף לשם קיים"], ["MX", "שרת המייל של הדומיין"]],
+    "## בנתב",
+    "- `ip host SERVER 192.168.1.100`: שם מקומי בנתב.",
+    "- `no ip domain-lookup`: כשמקלידים מילה לא מוכרת, הנתב לא ינסה לתרגם אותה (כדי שטעויות הקלדה לא יתקעו את הטרמינל).",
+    "- `ip name-server 8.8.8.8`: שרת DNS לנתב."
+  ],
+  cmds: [["nslookup www.example.com", "במחשב: שואל את ה-DNS"], ["ip host SERVER 192.168.1.100", "שם מקומי בנתב"], ["ip name-server 8.8.8.8", "שרת DNS לנתב"], ["no ip domain-lookup", "לא לתרגם מילים לא מוכרות"]],
+  err: ["ping לכתובת עובד אבל ping לשם לא: הבעיה ב-DNS, לא ברשת."],
+  tip: "",
+  quiz: [
+    ["ping ל-IP עובד, ping לשם לא. איפה הבעיה?", ["ב-DNS", "בכבל", "בניתוב"], 0, "החיבור עצמו עובד, רק התרגום מהשם לכתובת נכשל."],
+    ["איזו רשומה נותנת כתובת IPv4?", ["A", "AAAA", "MX"], 0, "A = IPv4, AAAA = IPv6."],
+    ["באיזה פורט עובד DNS?", ["53", "67", "80"], 0, "DNS = 53, DHCP = 67/68, HTTP = 80."]
+  ],
+  ex: []
+}, {
+  id: "nat", cat: "שירותי IP", title: "NAT ו-PAT", min: 6,
+  sum: "איך כתובות פרטיות יוצאות לאינטרנט",
+  parts: [
+    "## למה",
+    "כתובות פרטיות לא עוברות באינטרנט, ואין מספיק כתובות IPv4 ציבוריות. NAT בנתב מחליף את כתובת המקור הפרטית בכתובת ציבורית בדרך החוצה, ומחזיר אותה בדרך פנימה.",
+    "## מונחים",
+    [["מונח", "מה זה", "דוגמה"], ["Inside local", "הכתובת הפרטית של המחשב", "192.168.1.10"], ["Inside global", "הכתובת הציבורית שמייצגת אותו", "203.0.113.1"], ["Outside global", "הכתובת של השרת באינטרנט", "8.8.8.8"]],
+    "## שלושה סוגים",
+    "- Static NAT: אחד לאחד, קבוע. לשרת שצריך להיות זמין מבחוץ.",
+    "- Dynamic NAT: מאגר (pool) של כתובות ציבוריות, וכל מחשב מקבל אחת פנויה.",
+    "- PAT (overload): כל המחשבים יוצאים עם כתובת אחת, ומבדילים ביניהם לפי מספר פורט. זה מה שיש בכל בית."
+  ],
+  cmds: [["ip nat inside", "בממשק הפנימי (לכיוון המחשבים)"], ["ip nat outside", "בממשק לכיוון האינטרנט"], ["access-list 1 permit 192.168.1.0 0.0.0.255", "אילו כתובות יתורגמו"], ["ip nat inside source list 1 interface g0/1 overload", "PAT על הכתובת של g0/1"], ["ip nat inside source static 192.168.1.100 203.0.113.5", "Static NAT לשרת"], ["show ip nat translations", "טבלת התרגומים"]],
+  err: ["inside ו-outside הפוכים.", "ACL שלא מתאימה לרשת הפנימית.", "לשכוח overload, ואז רק מחשב אחד יוצא."],
+  tip: "",
+  quiz: [
+    ["מה מאפשר להרבה מחשבים לצאת עם כתובת ציבורית אחת?", ["PAT (overload)", "Static NAT", "Dynamic NAT"], 0, "PAT מבדיל בין החיבורים לפי מספר הפורט."],
+    ["איך נקראת הכתובת הפרטית של המחשב?", ["Inside local", "Inside global", "Outside local"], 0, "Inside = שלנו, Local = כמו שהיא בתוך הרשת."],
+    ["שרת צריך להיות זמין מהאינטרנט תמיד באותה כתובת. מה מתאים?", ["Static NAT", "PAT", "DHCP"], 0, "Static NAT הוא תרגום קבוע אחד לאחד."]
+  ],
+  ex: ["nat", "snat"]
+}, {
+  id: "fhrp", cat: "שירותי IP", title: "HSRP: שער גיבוי", min: 4,
+  sum: "שני נתבים שחולקים כתובת שער אחת",
+  parts: [
+    "## הבעיה",
+    "למחשב יש שער אחד. אם הנתב הזה נופל, כל הרשת מנותקת, גם אם יש עוד נתב.",
+    "## הפתרון: FHRP",
+    "שני נתבים חולקים כתובת שער וירטואלית (וגם MAC וירטואלי), למשל `192.168.1.254`, והנתבים עצמם מקבלים כתובות אחרות (`.252` ו-`.253`). המחשבים משתמשים בכתובת הווירטואלית. נתב אחד Active ועונה, השני Standby. אם ה-Active נופל, ה-Standby לוקח את הכתובת תוך שניות.",
+    "- HSRP של סיסקו. VRRP סטנדרטי. GLBP של סיסקו, עם חלוקת עומס.",
+    "- Priority (ברירת מחדל 100): הגבוה נהיה Active. Preempt: מאפשר לו לחזור להיות Active כשהוא חוזר לפעול.",
+    "- ה-MAC הווירטואלי של HSRP גרסה 1: `0000.0c07.acXX` (XX = מספר הקבוצה)."
+  ],
+  cmds: [["standby 1 ip 192.168.1.254", "הכתובת הווירטואלית של קבוצה 1"], ["standby 1 priority 110", "עדיפות גבוהה יותר = Active"], ["standby 1 preempt", "חוזר להיות Active כשהוא חוזר"], ["show standby brief", "מי Active ומי Standby"]],
+  err: ["השער במחשבים הוא הכתובת האמיתית של אחד הנתבים ולא הכתובת הווירטואלית.", "מספר קבוצה שונה בשני הנתבים."],
+  tip: "",
+  quiz: [
+    ["איזו כתובת שער מגדירים במחשבים?", ["הכתובת הווירטואלית", "הכתובת של R1", "הכתובת של R2"], 0, "כך המחשבים לא צריכים לדעת איזה נתב פעיל עכשיו."],
+    ["מה ה-Priority ברירת המחדל ב-HSRP?", ["100", "0", "255"], 0, "100. מי שמקבל יותר נהיה Active."],
+    ["מה עושה preempt?", ["מחזיר את הנתב עם ה-Priority הגבוה להיות Active", "מכבה את הגיבוי", "מצפין את HSRP"], 0, "בלי preempt, נתב שחוזר נשאר Standby."]
+  ],
+  ex: ["hsrp"]
+}, {
+  id: "mgmt", cat: "שירותי IP", title: "NTP, Syslog, CDP ו-LLDP", min: 5,
+  sum: "שעון מסונכרן, הודעות מערכת וגילוי שכנים",
+  parts: [
+    "## NTP",
+    "מסנכרן את השעון של כל המכשירים, כדי שהזמנים בלוגים יתאימו. UDP 123. בלקוח `ntp server <ip>`, ו-`ntp master` הופך נתב לשרת. Stratum = כמה רחוק מהמקור (נמוך = מדויק יותר).",
+    "## Syslog",
+    "הודעות של המכשיר (למשל: ממשק ירד). נשלחות לשרת עם `logging <ip>`. לכל הודעה יש רמת חומרה:",
+    [["רמה", "שם"], ["0", "Emergency"], ["1", "Alert"], ["2", "Critical"], ["3", "Error"], ["4", "Warning"], ["5", "Notification"], ["6", "Informational"], ["7", "Debugging"]],
+    "- משפט לזכירה: Every Awesome Cisco Engineer Will Need Ice cream Daily.",
+    "- בהודעה `%LINK-3-UPDOWN` המספר 3 הוא הרמה.",
+    "## CDP ו-LLDP",
+    "מגלים מי מחובר ישירות: שם, דגם, פורט וכתובת. CDP של סיסקו, LLDP סטנדרטי. עובדים בשכבה 2, ורק מול שכנים ישירים."
+  ],
+  cmds: [["ntp server 10.0.0.2", "מסתנכרן מ-10.0.0.2"], ["show ntp status", "האם השעון מסונכרן"], ["logging 192.168.1.100", "שולח Syslog לשרת"], ["show logging", "ההודעות האחרונות"], ["show cdp neighbors", "המכשירים המחוברים ישירות"], ["lldp run", "מפעיל LLDP"]],
+  err: [],
+  tip: "",
+  quiz: [
+    ["מה רמת Syslog של Warning?", ["4", "2", "6"], 0, "0 Emergency עד 7 Debugging. Warning = 4."],
+    ["איזו פקודה מראה את המכשירים המחוברים ישירות?", ["show cdp neighbors", "show ip route", "show vlan"], 0, "CDP מגלה את השכנים הישירים."],
+    ["באיזה פורט עובד NTP?", ["UDP 123", "TCP 23", "UDP 69"], 0, "NTP = UDP 123."]
+  ],
+  ex: ["ntp"]
+}, {
+  id: "acl", cat: "אבטחה", title: "ACL: רשימות גישה", min: 7,
+  sum: "Standard ו-Extended, Wildcard ואיפה שמים",
+  parts: [
+    "## איך ACL עובדת",
+    "רשימה של שורות permit ו-deny. הנתב בודק מלמעלה למטה ועוצר בשורה הראשונה שמתאימה. בסוף יש `deny any` נסתר: מה שלא הותר, נחסם.",
+    "## Standard ו-Extended",
+    [["סוג", "מספרים", "בודקת", "איפה שמים"], ["Standard", "1–99, 1300–1999", "רק כתובת מקור", "קרוב ליעד"], ["Extended", "100–199, 2000–2699", "מקור, יעד, פרוטוקול ופורט", "קרוב למקור"]],
+    "- אפשר גם ACL עם שם: `ip access-list extended NO-PING`, ואז השורות בתוכה.",
+    "## Wildcard",
+    "כמו מסכה הפוכה: 0 = חייב להתאים, 1 = לא משנה. `0.0.0.255` = כל ה-/24. `host 10.1.1.5` = `10.1.1.5 0.0.0.0`. `any` = הכל.",
+    "## הפעלה על ממשק",
+    "`ip access-group 1 in` או `out` בתוך הממשק. אחת לכל ממשק, לכל כיוון. in = תעבורה שנכנסת לנתב דרך הממשק הזה."
+  ],
+  cmds: [["access-list 1 deny host 192.168.1.20", "חוסם מחשב אחד"], ["access-list 1 permit any", "מתיר את כל השאר"], ["access-list 100 deny tcp any host 10.1.1.100 eq 80", "חוסם HTTP לשרת"], ["ip access-group 1 out", "מפעיל את ACL 1 ביציאה מהממשק"], ["show access-lists", "השורות וכמה פעמים כל אחת נתפסה"]],
+  err: ["לשכוח permit any בסוף, וכך לחסום הכל.", "סדר שורות לא נכון: שורה כללית לפני שורה ספציפית.", "כיוון in/out הפוך.", "Standard ACL קרוב למקור חוסמת יותר ממה שרצית."],
+  tip: "",
+  quiz: [
+    ["ב-ACL יש רק deny host 10.1.1.5 והיא מופעלת על ממשק. מה קורה לשאר התעבורה?", ["נחסמת", "עוברת", "עוברת רק ping"], 0, "בסוף כל ACL יש deny any נסתר."],
+    ["איפה שמים Standard ACL?", ["קרוב ליעד", "קרוב למקור", "בסוויץ'"], 0, "היא בודקת רק מקור. קרוב למקור היא תחסום גם יעדים אחרים."],
+    ["מה ה-Wildcard של 192.168.1.0/24?", ["0.0.0.255", "255.255.255.0", "0.0.0.0"], 0, "המסכה ההפוכה של 255.255.255.0."]
+  ],
+  ex: ["acl", "aclx"]
+}, {
+  id: "l2sec", cat: "אבטחה", title: "אבטחת סוויץ'", min: 6,
+  sum: "Port Security, DHCP Snooping ו-DAI",
+  parts: [
+    "## Port Security",
+    "מגביל אילו כתובות MAC מותרות בפורט. maximum = כמה כתובות, sticky = לומד לבד ושומר בהגדרות.",
+    [["Violation", "מה קורה"], ["shutdown (ברירת מחדל)", "הפורט נסגר (err-disabled)"], ["restrict", "זורק, סופר ורושם בלוג"], ["protect", "זורק בשקט"]],
+    "- כדי להחזיר פורט שנסגר: `shutdown` ואז `no shutdown`.",
+    "## DHCP Snooping",
+    "מונע שרת DHCP מזויף. פורטים Untrusted (ברירת המחדל) לא יכולים לשלוח תשובות DHCP. מסמנים Trusted רק את הפורט לכיוון השרת האמיתי.",
+    "## Dynamic ARP Inspection (DAI)",
+    "מונע ARP Spoofing: בודק תשובות ARP מול הטבלה של DHCP Snooping. עובד יחד איתו.",
+    "## עוד הרגלים טובים",
+    "- לכבות פורטים שלא בשימוש ולשים אותם ב-VLAN שלא בשימוש.",
+    "- Native VLAN שאינו 1, ו-`switchport nonegotiate`."
+  ],
+  cmds: [["switchport port-security", "מפעיל Port Security בפורט"], ["switchport port-security maximum 1", "כתובת MAC אחת בלבד"], ["switchport port-security violation shutdown", "מה לעשות בהפרה"], ["switchport port-security mac-address sticky", "לומד את ה-MAC לבד"], ["show port-security interface f0/1", "מצב Port Security בפורט"], ["ip dhcp snooping", "מפעיל DHCP Snooping"], ["ip dhcp snooping trust", "בפורט של השרת האמיתי"]],
+  err: ["Port Security על פורט dynamic. צריך `switchport mode access` קודם.", "לשכוח trust על הפורט של השרת, ואז אף מחשב לא מקבל כתובת."],
+  tip: "",
+  quiz: [
+    ["מה מצב ה-Violation ברירת המחדל?", ["shutdown", "protect", "restrict"], 0, "הפורט נכנס ל-err-disabled."],
+    ["על איזה פורט שמים ip dhcp snooping trust?", ["לכיוון שרת ה-DHCP האמיתי", "לכיוון המחשבים", "על כל הפורטים"], 0, "רק משם מותר לקבל תשובות DHCP."],
+    ["פורט נכנס ל-err-disabled. איך מחזירים אותו?", ["shutdown ואז no shutdown", "reload לכל הסוויץ'", "אי אפשר"], 0, "אחרי שמסירים את הסיבה, מכבים ומדליקים את הפורט."]
+  ],
+  ex: ["portsec", "snoop"]
+}, {
+  id: "remote", cat: "אבטחה", title: "סיסמאות ו-SSH", min: 6,
+  sum: "להגן על הכניסה לנתב ולהתחבר מרחוק בצורה מוצפנת",
+  parts: [
+    "## סיסמאות",
+    "- `enable secret` מוצפן חזק. עדיף על `enable password`, שמוצג כטקסט.",
+    "- `service password-encryption` מצפין (בהצפנה חלשה, Type 7) את הסיסמאות שמופיעות בהגדרות.",
+    "- `line console 0` = כבל הקונסול. `line vty 0 4` = חיבורים מרחוק. `login` מבקש את הסיסמה של ה-line, ו-`login local` מבקש שם משתמש וסיסמה מ-`username`.",
+    "## SSH במקום Telnet",
+    "Telnet (פורט 23) שולח הכל כטקסט גלוי. SSH (פורט 22) מוצפן. כדי להפעיל SSH צריך:",
+    "- 1. `hostname` ו-`ip domain-name` (בשביל המפתח).",
+    "- 2. `crypto key generate rsa` (1024 ומעלה).",
+    "- 3. `username admin secret ...`.",
+    "- 4. ב-vty: `login local` ו-`transport input ssh`.",
+    "- מומלץ: `ip ssh version 2`.",
+    "## AAA בקצרה",
+    "Authentication (מי אתה), Authorization (מה מותר לך), Accounting (מה עשית). בארגונים עובדים עם שרת RADIUS או TACACS+."
+  ],
+  cmds: [["enable secret cisco", "סיסמה מוצפנת למצב #"], ["service password-encryption", "מצפין את הסיסמאות בהגדרות"], ["username admin secret cisco123", "משתמש מקומי"], ["ip domain-name netlab.local", "דומיין (נדרש למפתח)"], ["crypto key generate rsa", "יוצר מפתח להצפנה"], ["transport input ssh", "ב-vty: רק SSH"], ["ssh -l admin 192.168.1.254", "במחשב: מתחבר לנתב"]],
+  err: ["לשכוח hostname או domain-name לפני crypto key.", "login במקום login local, ואז שם המשתמש לא נבדק.", "transport input telnet בלבד."],
+  tip: "",
+  quiz: [
+    ["מה צריך להגדיר לפני crypto key generate rsa?", ["hostname ו-ip domain-name", "רק enable secret", "VLAN"], 0, "שם המפתח נבנה מה-hostname וה-domain."],
+    ["איזה פרוטוקול מוצפן?", ["SSH", "Telnet", "HTTP"], 0, "SSH מצפין את כל החיבור. Telnet ו-HTTP לא."],
+    ["מה עושה login local?", ["מבקש שם משתמש וסיסמה מ-username", "מבקש את סיסמת ה-line", "מבטל סיסמה"], 0, "local = המשתמשים שמוגדרים בנתב עצמו."]
+  ],
+  ex: ["pwd", "ssh"]
+}, {
+  id: "ipv6", cat: "IPv6", title: "IPv6", min: 6,
+  sum: "כתובות של 128 ביט, קיצורים וסוגי כתובות",
+  parts: [
+    "## למה",
+    "לא נשארו מספיק כתובות IPv4. כתובת IPv6 היא 128 ביט, כתובה ב-8 קבוצות hex: `2001:0db8:0000:0000:0000:0000:0000:0001`.",
+    "## קיצור",
+    "- מורידים אפסים מובילים בכל קבוצה: `0db8` ← `db8`.",
+    "- רצף אחד של קבוצות אפסים מחליפים ב-`::`, ורק פעם אחת בכתובת: `2001:db8::1`.",
+    "## סוגי כתובות",
+    [["סוג", "מתחיל ב", "הערה"], ["Global unicast", "2000::/3", "כמו כתובת ציבורית"], ["Link-local", "FE80::/10", "רק על הקישור, כל ממשק מקבל לבד"], ["Unique local", "FC00::/7", "כמו כתובת פרטית"], ["Multicast", "FF00::/8", "אין Broadcast ב-IPv6"], ["Loopback", "::1", ""]],
+    "## איך מחשב מקבל כתובת",
+    "- ידנית, SLAAC (המחשב בונה לבד לפי ה-Prefix שהנתב מפרסם), או DHCPv6.",
+    "- EUI-64: בונים את 64 הביטים של המכשיר מה-MAC (מכניסים FFFE באמצע והופכים ביט אחד).",
+    "- הנתב מנתב IPv6 ומפרסם Prefix רק אחרי `ipv6 unicast-routing`."
+  ],
+  cmds: [["ipv6 unicast-routing", "מפעיל ניתוב IPv6"], ["ipv6 address 2001:db8:1::1/64", "כתובת IPv6 לממשק"], ["ipv6 address 2001:db8:1::/64 eui-64", "כתובת שנבנית מה-MAC"], ["ipv6 route ::/0 2001:db8:12::2", "Default Route ב-IPv6"], ["show ipv6 interface brief", "הממשקים והכתובות"], ["show ipv6 route", "טבלת הניתוב של IPv6"]],
+  err: ["שני `::` באותה כתובת.", "לשכוח ipv6 unicast-routing, ואז הנתב לא מנתב IPv6."],
+  tip: "",
+  quiz: [
+    ["מה הקיצור הנכון של 2001:0db8:0000:0000:0000:0000:0000:0010?", ["2001:db8::10", "2001:db8::1", "2001:db8:0:10"], 0, "מורידים אפסים מובילים (0010 ← 10) ומחליפים את האפסים ב-::."],
+    ["איזו כתובת היא Link-local?", ["FE80::1", "2001::1", "FF02::1"], 0, "Link-local מתחילה ב-FE80. FF02 היא Multicast."],
+    ["מה אין ב-IPv6?", ["Broadcast", "Multicast", "Unicast"], 0, "במקום Broadcast משתמשים ב-Multicast."]
+  ],
+  ex: ["ipv6"]
+}];
+document.head.insertAdjacentHTML('beforeend', "<style>/* lessons tab */\n#learnbox .lbox{width:min(760px,95vw)}\n#learnbox .lx .lmin{background:var(--bg);color:var(--muted)}\n#learnbox .lsnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 2px;color:var(--muted);font-size:12px}\n#learnbox .lsnav button{padding:3px 10px;border-radius:8px}\n#learnbox .lsh{margin:8px 0 4px;font-size:19px}\n#learnbox [data-p=ls] h5{margin:16px 0 6px;font-size:14px;color:var(--acc)}\n#learnbox [data-p=ls] p,#learnbox [data-p=ls] li{color:var(--ink);font-size:13.5px;line-height:1.65}\n#learnbox [data-p=ls] ul{margin:4px 0;padding-inline-start:20px}\n#learnbox [data-p=ls] li{margin:3px 0}\n#learnbox table.lst{border-collapse:collapse;width:100%;margin:6px 0 4px;font-size:12.5px}\n#learnbox table.lst th{background:var(--bg);text-align:start;padding:5px 8px;font-weight:600;border-bottom:1px solid var(--line)}\n#learnbox table.lst td{padding:4px 8px;border-bottom:1px solid var(--line)}\n#learnbox table.lsc td:first-child{white-space:nowrap;text-align:left;direction:ltr;width:1%}\n#learnbox .lsbox{margin:12px 0;padding:8px 12px;border-radius:10px;font-size:13px;line-height:1.6}\n#learnbox .lsbox ul{margin:4px 0 0}\n#learnbox .lserr{background:#e5484d14;border:1px solid #e5484d44}\n#learnbox .lstip{background:#2fbf7114;border:1px solid #2fbf7144}\n#learnbox .lq{margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:13.5px}\n#learnbox .lq.right{border-color:#2fbf71}\n#learnbox .lqo{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}\n#learnbox .lqo button{border-radius:8px;padding:5px 12px;font-size:13px}\n#learnbox .lqo button.good{background:#2fbf71;border-color:#2fbf71;color:#fff}\n#learnbox .lqo button.bad{background:#e5484d22;border-color:#e5484d;color:var(--bad);text-decoration:line-through}\n#learnbox .lqw{margin-top:6px;color:var(--muted);font-size:12.5px}\n#learnbox .lsdone{margin:10px 0;padding:8px 12px;border-radius:10px;background:#2fbf71;color:#fff;font-weight:700;text-align:center}\n#learnbox .lsex{display:flex;flex-wrap:wrap;gap:6px}\n#learnbox .lsex button{border-radius:8px;padding:6px 12px}\n#learnbox .lsex button:hover{border-color:var(--acc)}\n#learnbox .lsfoot{display:flex;flex-direction:row-reverse;justify-content:space-between;gap:8px;margin:18px 0 4px;flex-wrap:wrap}\n#learnbox .lsfoot button{border-radius:8px;padding:6px 12px}\n#learnbox .lsfoot .lsgo{background:var(--acc);color:#fff;border-color:var(--acc)}\n#learnbox code{font:12px monospace;background:var(--bg);padding:0 4px;border-radius:4px;unicode-bidi:isolate}\n@media (max-width:560px){\n  #learnbox .lhead{flex-wrap:wrap;gap:8px}\n  #learnbox .ltabs{order:3;flex-basis:100%;flex-wrap:wrap}\n  #learnbox .ltabs button{padding:4px 9px;font-size:12px}\n  #learnbox table.lst{font-size:11.5px}\n  #learnbox table.lsc td:first-child{white-space:normal;word-break:break-all}\n}</style>");
+/* "שיעורים" tab in the learning window: lesson list by topic, lesson page, quiz (data in 51-lessons-data.js).
+   A lesson is marked done (✓, 'ls-<id>' in netlab-done) when every quiz question was answered right. */
+/* English words, numbers, prefixes (/8) and ranges (10.0.0.0 – 10.255.255.255) stay left-to-right inside the Hebrew text */
+const LS_LTR = /\/?[A-Za-z0-9][A-Za-z0-9.\/:#*_+=-]*(?:(?: | ?– ?)\/?[A-Za-z0-9][A-Za-z0-9.\/:#*_+=-]*)*/g;
+const lsRun = p => esc(p).replace(LS_LTR, m => { if (/^\d+$/.test(m)) return m; const t = m.match(/[.:=-]+$/)?.[0] || ''; return `<bdi dir="ltr">${m.slice(0, m.length - t.length)}</bdi>${t}` });
+const lsTxt = s => String(s).split('`').map((p, i) => i % 2 ? `<code dir="ltr">${esc(p)}</code>` : lsRun(p)).join('');
+function lsParts(parts) {
+  let h = '', ul = '';
+  const flush = () => { if (ul) { h += '<ul>' + ul + '</ul>'; ul = '' } };
+  for (const p of parts) {
+    if (Array.isArray(p)) { flush(); h += '<table class="lst"><tr>' + p[0].map(c => `<th>${lsTxt(c)}</th>`).join('') + '</tr>' + p.slice(1).map(r => '<tr>' + r.map(c => `<td>${lsTxt(c)}</td>`).join('') + '</tr>').join('') + '</table>'; continue }
+    if (p.startsWith('## ')) { flush(); h += `<h5>${lsTxt(p.slice(3))}</h5>`; continue }
+    if (p.startsWith('- ')) { ul += `<li>${lsTxt(p.slice(2))}</li>`; continue }
+    flush(); h += `<p>${lsTxt(p)}</p>`
+  }
+  flush();
+  return h
+}
+const lsOrder = () => (typeof CATS != 'undefined' ? CATS : ['יסודות']).flatMap(c => LESSONS.filter(l => l.cat == c)).concat(LESSONS.filter(l => typeof CATS == 'undefined' || !CATS.includes(l.cat)));
+function lsList(pane) {
+  const done = DONE(), all = lsOrder(), n = all.filter(l => done['ls-' + l.id]).length;
+  const cats = [...new Set(all.map(l => l.cat))];
+  pane.innerHTML = `<p>שיעורים קצרים על כל נושאי ה-CCNA, מהבסיס. בכל שיעור: הסבר, פקודות חשובות, טעויות נפוצות, חידון קצר ותרגול בסימולטור. מומלץ ללכת לפי הסדר.</p>
+<div class="lprog"><div style="width:${Math.round(n * 100 / all.length)}%"></div></div><p class="lprogt">סיימתם ${n} מתוך ${all.length} שיעורים</p>` +
+    cats.map(c => { const L = all.filter(l => l.cat == c); return `<h4>${esc(c)} <small>${L.filter(l => done['ls-' + l.id]).length}/${L.length}</small></h4>` + L.map(l => `<button class="lx${done['ls-' + l.id] ? ' done' : ''}" data-ls="${l.id}"><b><span>${done['ls-' + l.id] ? '✓ ' : ''}${lsTxt(l.title)}</span><i class="lv lmin">${l.min} דק'</i></b><span>${lsTxt(l.sum)}</span></button>`).join('') }).join('');
+  pane.querySelectorAll('[data-ls]').forEach(b => b.onclick = () => lsShow(pane, b.dataset.ls));
+  pane.dataset.view = 'list'
+}
+function lsShow(pane, id) {
+  const all = lsOrder(), i = all.findIndex(l => l.id == id), L = all[i];
+  if (!L) return lsList(pane);
+  try { localStorage.setItem('netlab-lesson', id) } catch (e) {}
+  const prev = all[i - 1], next = all[i + 1];
+  const quiz = L.quiz.map(([q, opts, ok, why], k) => {
+    const order = opts.map((o, j) => j).sort(() => Math.random() - .5);
+    return `<div class="lq" data-q="${k}"><b>${k + 1}. ${lsTxt(q)}</b><div class="lqo">${order.map(j => `<button data-o="${j}" data-ok="${j == ok ? 1 : 0}"><span>${lsTxt(opts[j])}</span></button>`).join('')}</div><div class="lqw" hidden>${lsTxt(why)}</div></div>`
+  }).join('');
+  const exs = (L.ex || []).map(e => EXS.find(x => x.id == e)).filter(Boolean);
+  pane.innerHTML = `<div class="lsnav"><button class="lsback">→ כל השיעורים</button><span>${esc(L.cat)} · ${L.min} דקות קריאה</span></div>
+<h3 class="lsh">${lsTxt(L.title)}</h3><div class="lsbody">${lsParts(L.parts)}</div>` +
+    (L.cmds?.length ? `<h5>פקודות חשובות</h5><table class="lst lsc">${L.cmds.map(([c, d]) => `<tr><td><code dir="ltr">${esc(c)}</code></td><td>${lsTxt(d)}</td></tr>`).join('')}</table>` : '') +
+    (L.err?.length ? `<div class="lsbox lserr"><b>⚠️ טעויות נפוצות</b><ul>${L.err.map(e => `<li>${lsTxt(e)}</li>`).join('')}</ul></div>` : '') +
+    (L.tip ? `<div class="lsbox lstip"><b>🎯 טיפ למבחן</b><div>${lsTxt(L.tip)}</div></div>` : '') +
+    `<h5>בדקו את עצמכם</h5>${quiz}<div class="lsdone" hidden>✓ כל הכבוד! סיימתם את השיעור</div>` +
+    (exs.length || L.sub ? `<h5>תרגול בסימולטור</h5><div class="lsex">${exs.map(e => `<button data-ex="${e.id}"><span>▶ ${lsTxt(e.title)}</span></button>`).join('')}${L.sub ? '<button data-subtab="1">▶ מחשבון וחידון Subnetting</button>' : ''}</div>` : '') +
+    `<div class="lsfoot">${next ? `<button class="lsgo" data-go="${next.id}"><span>השיעור הבא: ${lsTxt(next.title)} ←</span></button>` : ''}${prev ? `<button data-go="${prev.id}"><span>→ ${lsTxt(prev.title)}</span></button>` : ''}</div>`;
+  pane.scrollTop = 0;
+  pane.dataset.view = id;
+  pane.querySelector('.lsback').onclick = () => { try { localStorage.removeItem('netlab-lesson') } catch (e) {} lsList(pane); pane.scrollTop = 0 };
+  pane.querySelectorAll('[data-go]').forEach(b => b.onclick = () => lsShow(pane, b.dataset.go));
+  pane.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { document.getElementById('learnbox')?.remove(); taskOpen('ex', b.dataset.ex) });
+  pane.querySelectorAll('[data-subtab]').forEach(b => b.onclick = () => document.querySelector('#learnbox .ltabs [data-t=sub]')?.click());
+  const solved = new Set();
+  pane.querySelectorAll('.lq').forEach(q => q.querySelectorAll('button').forEach(b => b.onclick = () => {
+    if (q.classList.contains('right')) return;
+    const good = b.dataset.ok == '1';
+    b.classList.add(good ? 'good' : 'bad');
+    if (!good) { b.disabled = true; return }
+    q.classList.add('right');
+    q.querySelector('.lqw').hidden = false;
+    solved.add(q.dataset.q);
+    if (solved.size == L.quiz.length) { markDone('ls-' + L.id); pane.querySelector('.lsdone').hidden = false }
+  }))
+}
+const learnOpen52 = learnOpen;
+learnOpen = function (tab) {
+  if (arranging || document.getElementById('learnbox')) return;
+  const want = tab || ltab() || 'ls';
+  learnOpen52(want == 'ls' ? 'ex' : want);
+  const m = document.getElementById('learnbox');
+  if (!m) return;
+  const bar = m.querySelector('.ltabs'), btn = document.createElement('button');
+  btn.dataset.t = 'ls'; btn.textContent = 'שיעורים';
+  bar.prepend(btn);
+  const pane = document.createElement('div');
+  pane.className = 'lpane'; pane.dataset.p = 'ls';
+  m.querySelector('.lhead').after(pane);
+  const showLs = () => {
+    m.querySelectorAll('.ltabs button').forEach(b => b.classList.toggle('on', b == btn));
+    m.querySelectorAll('.lpane').forEach(p => p.hidden = p != pane);
+    try { localStorage.setItem('netlab-learn-tab', 'ls') } catch (e) {}
+  };
+  btn.onclick = showLs;
+  let last = null;
+  try { last = localStorage.getItem('netlab-lesson') } catch (e) {}
+  if (last && LESSONS.some(l => l.id == last)) lsShow(pane, last); else lsList(pane);
+  pane.hidden = want != 'ls';
+  if (want == 'ls') showLs()
 };
 document.head.insertAdjacentHTML('beforeend', "<style>/* ===== New design: colors, top bar, equipment bar, minimap, color terminal ===== */\n\n/* theme colors (dark is the default, set on <html> in index.html) */\n:root[data-theme=dark] {\n  --bg: #0f1720; --panel: #141f2b; --ink: #d7e3ec; --line: #26384a; --acc: #3cc4a0;\n  --cab: #3d5468; --bad: #f07a7a; --muted: #8aa0b2; --term: #0a1118; --side: #121c27;\n  --pc-f: #0c447c; --pc-s: #4a9be6; --sw-f: #27500a; --sw-s: #74b02e;\n  --rt-f: #633806; --rt-s: #ef9f27; --sv-f: #3c3489; --sv-s: #8f88e6;\n  --t-prompt: #5dcaa5; --t-ok: #97c459; --t-err: #f09595; --t-dim: #8aa0b2;\n}\n:root[data-theme=light], :root:not([data-theme]) {\n  --bg: #eef2f5; --panel: #fff; --ink: #16242e; --line: #cfd9e0; --acc: #0f7c68;\n  --cab: #8ea3b3; --bad: #c73a3a; --muted: #5d7180; --term: #f7f9fb; --side: #f6f8fa;\n  --pc-f: #e6f1fb; --pc-s: #185fa5; --sw-f: #eaf3de; --sw-s: #3b6d11;\n  --rt-f: #faeeda; --rt-s: #a8650d; --sv-f: #eeedfe; --sv-s: #534ab7;\n  --t-prompt: #0f6e56; --t-ok: #3b6d11; --t-err: #b32d2d; --t-dim: #5d7180;\n}\n\n/* top bar: brand, lab tabs, tool buttons */\n#top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none }\n#brand { font-weight: 600; font-size: 16px; color: var(--acc); padding-inline-end: 4px }\n#top #tabs { flex: 1 1 auto; padding: 0 !important; min-width: 120px; overflow-x: auto; scrollbar-width: thin }\n#tabs > * { flex: 0 0 auto }\n#tabs button { border: 0; background: transparent; color: var(--muted); padding: 4px 10px }\n#tabs button.on { background: var(--line); color: var(--ink) }\n#top header { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; padding: 0; background: none; border: 0; gap: 2px; align-items: center }\n#top #pv, #top #sim { flex: 0 0 100% }\nheader button[id] { font-size: 0; min-width: 46px; height: 46px; padding: 3px 4px 2px; border: 0; background: transparent; color: var(--ink); border-radius: 8px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px }\nheader button[id]:hover { background: var(--line) }\nheader button[id].on { background: var(--acc); color: var(--panel) }\n/* icon on top, a small word under it */\nheader button[id]::after { content: ''; order: -1; width: 20px; height: 20px; flex: none; background: currentColor; -webkit-mask: var(--ic) center/contain no-repeat; mask: var(--ic) center/contain no-repeat }\nheader button[id]::before { content: attr(data-lb); font-size: 11px; line-height: 1.1; white-space: nowrap; color: var(--muted) }\nheader button[id].on::before { color: inherit }\n/* show the full words while arranging buttons, or while a button asks to confirm */\nheader button[id][data-ok], #arr.on { font-size: 13px; flex-direction: row; height: 34px; padding: 4px 10px }\nheader button[id][data-ok]::after, #arr.on::after, header button[id][data-ok]::before, #arr.on::before { display: none }\n#undo, #cable, #demo, #arr { margin-inline-start: 12px }\n#settings { font-size: 0 !important; position: relative !important; inset: auto !important; bottom: auto !important; right: auto !important; width: auto !important; height: 46px !important; border-radius: 7px !important; box-shadow: none !important; z-index: auto !important }\n\n/* equipment bar on the side of the canvas */\n#stage { flex: 1; display: flex; min-width: 0; min-height: 0; position: relative }\n#palette { flex: none; width: 92px; background: var(--side); border-inline-start: 1px solid var(--line); padding: 8px 6px; display: flex; flex-direction: column; gap: 6px; overflow: auto }\n#ipmode { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; margin: 2px 0 }\n#ipmode > span { color: var(--muted); min-width: 70px }\n#ipmode label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; margin: 0 }\n#ipmode input { accent-color: var(--acc); width: 15px; height: 15px; margin: 0 }\n#ipmode button { padding: 2px 10px; font-size: 12px }\n#side input.auto { opacity: .65; cursor: default }\n#palette .pt { font-size: 11px; color: var(--muted); text-align: center; display: flex; align-items: center; justify-content: center; gap: 4px }\n#palette .pt button { all: unset; cursor: pointer; font-size: 12px; padding: 1px 5px; border-radius: 5px; color: var(--muted) }\n#palette .pt button:hover { color: var(--acc) }\n#palette.edit .pt button { background: var(--acc); color: var(--panel); font-size: 11px }\n#palette button.off { display: none }\n/* editing the equipment bar: red − hides an item, green + brings it back */\n#palette.edit button[data-add] { cursor: pointer; outline: 1px dashed var(--line); outline-offset: -1px; position: relative }\n#palette.edit button[data-add]::before { content: '−'; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; line-height: 15px; border-radius: 50%; background: #d12f2f; color: #fff; font-weight: 700; font-size: 13px }\n#palette.edit button[data-add].off { display: flex; opacity: .45 }\n#palette.edit button[data-add].off::before { content: '+'; background: #23834f }\n#palette button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 9px; font-size: 12px; line-height: 1.2; touch-action: none; cursor: grab }\n#palette button svg { width: 46px; height: 26px; flex: none; background: none; pointer-events: none }\n#palette button small { color: var(--muted); font-size: 10px }\n#palette button[data-add=pc] { border-color: var(--pc-s); background: color-mix(in srgb, var(--pc-s) 14%, transparent) }\n#palette button[data-add=sw] { border-color: var(--sw-s); background: color-mix(in srgb, var(--sw-s) 14%, transparent) }\n#palette button[data-add=rt] { border-color: var(--rt-s); background: color-mix(in srgb, var(--rt-s) 14%, transparent) }\n#palette button[data-add=sv] { border-color: var(--sv-s); background: color-mix(in srgb, var(--sv-s) 14%, transparent) }\n#ghost { position: fixed; z-index: 50; pointer-events: none; opacity: .8; transform: translate(-50%, -50%) }\n@media (max-width: 700px) { #palette { width: 70px } #palette button small { display: none } }\n\n/* canvas */\nsvg#net { background: radial-gradient(color-mix(in srgb, var(--ink) 13%, transparent) 1px, transparent 1px) 0 0/22px 22px }\n.vz text { font-size: 11px; text-anchor: start; stroke: none !important }\n\n/* minimap (top-left corner of the canvas) */\n#mini { position: absolute; bottom: 10px; left: 10px; width: 130px; height: 84px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; z-index: 4; cursor: pointer; opacity: .92; direction: ltr }\n#mini[hidden] { display: none }\n#mini svg { width: 100%; height: 100%; display: block; background: none }\n\n/* side panel and terminal */\naside { background: var(--side) }\n#term { background: var(--term) !important; border: 1px solid var(--line); line-height: 1.55 }\n#term .tp { color: var(--t-prompt) }\n#term .tok { color: var(--t-ok) }\n#term .terr { color: var(--t-err) }\n#term .tdim { color: var(--t-dim) }\n#ports { display: flex; flex-direction: column; gap: 2px; font-size: 12px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel) }\n#ports .r { display: flex; justify-content: space-between; gap: 8px; direction: ltr }\n#ports .r span:first-child { color: var(--muted) }\n#ports i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 6px }\n@media (max-width: 700px) { #top { gap: 4px; padding: 4px 6px } #top header { flex: 1 1 100%; justify-content: center } #undo, #cable, #demo, #arr { margin-inline-start: 4px } header button[id] { min-width: 34px; height: 34px } header button[id]::before { display: none } }\n@media (max-width: 700px) { #mini { width: 96px; height: 62px } }\n#tabs .tabpen { padding: 4px 6px; color: var(--muted); font-size: 13px }\n#tabs .tabpen:hover { color: var(--acc) }\n#tabs input { width: 130px; padding: 3px 8px; direction: rtl }\n/* customize toolbar: buttons keep their icon and word; a red − (hide) or green + (show) badge in the corner */\nheader button[id].off:not(#arr) { display: none }\nheader.arr button[id]:not(#arr) { outline: 1px dashed var(--line); outline-offset: -1px; cursor: move;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, radial-gradient(circle at 9px 9px, #d12f2f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id].off:not(#arr) { display: inline-flex; opacity: .5;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, linear-gradient(#fff, #fff) 8px 5px / 2px 8px no-repeat, radial-gradient(circle at 9px 9px, #23834f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id]:not(#arr)::before { content: attr(data-lb); display: block; width: auto; height: auto; line-height: 1.1; margin: 0; border-radius: 0; background: none; color: var(--muted); font-weight: 400; font-size: 11px }</style>");
 /* ===== New design: top bar with icons, equipment bar, device colors, VLAN zones, minimap, color terminal ===== */

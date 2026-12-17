@@ -1,0 +1,40 @@
+/* lessons tab */
+#learnbox .lbox{width:min(760px,95vw)}
+#learnbox .lx .lmin{background:var(--bg);color:var(--muted)}
+#learnbox .lsnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 2px;color:var(--muted);font-size:12px}
+#learnbox .lsnav button{padding:3px 10px;border-radius:8px}
+#learnbox .lsh{margin:8px 0 4px;font-size:19px}
+#learnbox [data-p=ls] h5{margin:16px 0 6px;font-size:14px;color:var(--acc)}
+#learnbox [data-p=ls] p,#learnbox [data-p=ls] li{color:var(--ink);font-size:13.5px;line-height:1.65}
+#learnbox [data-p=ls] ul{margin:4px 0;padding-inline-start:20px}
+#learnbox [data-p=ls] li{margin:3px 0}
+#learnbox table.lst{border-collapse:collapse;width:100%;margin:6px 0 4px;font-size:12.5px}
+#learnbox table.lst th{background:var(--bg);text-align:start;padding:5px 8px;font-weight:600;border-bottom:1px solid var(--line)}
+#learnbox table.lst td{padding:4px 8px;border-bottom:1px solid var(--line)}
+#learnbox table.lsc td:first-child{white-space:nowrap;text-align:left;direction:ltr;width:1%}
+#learnbox .lsbox{margin:12px 0;padding:8px 12px;border-radius:10px;font-size:13px;line-height:1.6}
+#learnbox .lsbox ul{margin:4px 0 0}
+#learnbox .lserr{background:#e5484d14;border:1px solid #e5484d44}
+#learnbox .lstip{background:#2fbf7114;border:1px solid #2fbf7144}
+#learnbox .lq{margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:13.5px}
+#learnbox .lq.right{border-color:#2fbf71}
+#learnbox .lqo{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#learnbox .lqo button{border-radius:8px;padding:5px 12px;font-size:13px}
+#learnbox .lqo button.good{background:#2fbf71;border-color:#2fbf71;color:#fff}
+#learnbox .lqo button.bad{background:#e5484d22;border-color:#e5484d;color:var(--bad);text-decoration:line-through}
+#learnbox .lqw{margin-top:6px;color:var(--muted);font-size:12.5px}
+#learnbox .lsdone{margin:10px 0;padding:8px 12px;border-radius:10px;background:#2fbf71;color:#fff;font-weight:700;text-align:center}
+#learnbox .lsex{display:flex;flex-wrap:wrap;gap:6px}
+#learnbox .lsex button{border-radius:8px;padding:6px 12px}
+#learnbox .lsex button:hover{border-color:var(--acc)}
+#learnbox .lsfoot{display:flex;flex-direction:row-reverse;justify-content:space-between;gap:8px;margin:18px 0 4px;flex-wrap:wrap}
+#learnbox .lsfoot button{border-radius:8px;padding:6px 12px}
+#learnbox .lsfoot .lsgo{background:var(--acc);color:#fff;border-color:var(--acc)}
+#learnbox code{font:12px monospace;background:var(--bg);padding:0 4px;border-radius:4px;unicode-bidi:isolate}
+@media (max-width:560px){
+  #learnbox .lhead{flex-wrap:wrap;gap:8px}
+  #learnbox .ltabs{order:3;flex-basis:100%;flex-wrap:wrap}
+  #learnbox .ltabs button{padding:4px 9px;font-size:12px}
+  #learnbox table.lst{font-size:11.5px}
+  #learnbox table.lsc td:first-child{white-space:normal;word-break:break-all}
+}
