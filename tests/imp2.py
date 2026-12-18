@@ -10,15 +10,15 @@ hostname EdgeR
 !
 enable secret 5 $1$abcd$xyz
 !
-ip dhcp excluded-address 192.168.1.1 192.168.1.10
+ip dhcp excluded-address 192.168.1.250 192.168.1.254
 !
 ip dhcp pool LAN
  network 192.168.1.0 255.255.255.0
- default-router 192.168.1.1
+ default-router 192.168.1.254
  dns-server 8.8.8.8
 !
 interface GigabitEthernet0/0
- ip address 192.168.1.1 255.255.255.0
+ ip address 192.168.1.254 255.255.255.0
  duplex auto
  speed auto
  no shutdown

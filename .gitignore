@@ -3,3 +3,5 @@ desktop/node_modules/
 desktop/dist/
 tests/*.png
 __pycache__/
+*.png
+!docs/img/*.png
