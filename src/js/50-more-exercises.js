@@ -472,7 +472,8 @@ function taskFit() {
   if (!S.d.length || typeof svg == 'undefined') return;
   const sr = svg.getBoundingClientRect(), pal = document.getElementById('palette'), pr = pal && pal.offsetParent ? pal.getBoundingClientRect() : null;
   const card = Math.min(330, innerWidth * .4) + 12;
-  const L = Math.max(0, card - sr.left) + 80, R = (pr ? pr.left - sr.left : sr.width) - 80, T = 110, B = Math.max(T + 200, sr.height - 90);
+  const L = card + 80, R = (pr && pr.left > sr.left ? pr.left - sr.left : sr.width) - 80, // the card is at the canvas's left edge; the device bar is on the right only in Hebrew (RTL)
+    T = 110, B = Math.max(T + 200, sr.height - 90);
   const xs = S.d.map(d => d.x), ys = S.d.map(d => d.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const kx = x1 > x0 ? Math.min(1, (R - L) / (x1 - x0)) : 1, ky = y1 > y0 ? Math.min(1, (B - T) / (y1 - y0)) : 1;
   const ox = L + Math.max(0, (R - L - (x1 - x0) * kx) / 2), oy = T + Math.max(0, (B - T - (y1 - y0) * ky) / 2);

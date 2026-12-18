@@ -6,7 +6,7 @@ only=sys.argv[1:]
 APPLY="""()=>{const e=EXS.find(x=>x.id==S.task.id);
  for(const [n0,cs] of Object.entries(e.sol)){const d=byName(n0.split(' ')[0]);
   for(const c0 of cs){const c=c0.split('   ')[0];
-   const m=c.match(/^IP (\\S+) · מסכה (\\S+)(?: · שער (\\S+))?/);
+   const m=c.match(/^IP (\\S+) · (?:מסכה|mask) (\\S+)(?: · (?:שער|gateway) (\\S+))?/);
    if(m){hostSet(d,m[1],m[2],m[3]||'');continue}
    run(d,c)}}}"""
 with sync_playwright() as p:

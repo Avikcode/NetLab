@@ -1,0 +1,2 @@
+html[lang=en] [dir=rtl], html[lang=en] #cmdx, html[lang=en] #tabs input { direction: ltr }
+html[lang=en] #mini { left: auto; right: 10px }

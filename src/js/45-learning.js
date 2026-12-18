@@ -4,7 +4,8 @@
 
 /* ---------- small helpers ---------- */
 /* Hebrew text with commands inside: each English/command run gets its own left-to-right box */
-const fmt = (s, plain) => esc(s).replace(/\/?[A-Za-z0-9][A-Za-z0-9 .\/:#*_-]*[A-Za-z0-9#*]|[A-Za-z]/g, m => /^\d+$/.test(m) ? m : plain ? `<bdi dir="ltr">${m}</bdi>` : `<code dir="ltr">${m}</code>`);
+// באנגלית כל הטקסט באותיות לטיניות: מציגים כטקסט רגיל, והחץ ← ("ואז" בעברית) הופך ל-→
+const fmt = (s, plain) => LANG == 'en' ? esc(s).replace(/←/g, '→') : esc(s).replace(/\/?[A-Za-z0-9][A-Za-z0-9 .\/:#*_-]*[A-Za-z0-9#*]|[A-Za-z]/g, m => /^\d+$/.test(m) ? m : plain ? `<bdi dir="ltr">${m}</bdi>` : `<code dir="ltr">${m}</code>`);
 const pmask = n => { const m = n ? (0xffffffff << (32 - n)) >>> 0 : 0; return [24, 16, 8, 0].map(s => m >>> s & 255).join('.') };
 const ipStr = v => [24, 16, 8, 0].map(s => (v >>> 0) >>> s & 255).join('.');
 const byName = n => S.d.find(d => d.name == n);
@@ -117,7 +118,7 @@ const EXS = [{
     [p1, p2].forEach(p => { p.dhcpOn = true; const f = iface(p, 0); f.ip = ''; f.mask = ''; p.gw = '' })
   },
   steps: [
-    ['הכתובות 192.168.1.254 עד 192.168.1.10 לא יחולקו', () => (byName('R1').excl || []).some(e => e.a == '192.168.1.250' && e.b == '192.168.1.254'), 'ip dhcp excluded-address 192.168.1.250 192.168.1.254'],
+    ['הכתובות 192.168.1.250 עד 192.168.1.254 לא יחולקו', () => (byName('R1').excl || []).some(e => e.a == '192.168.1.250' && e.b == '192.168.1.254'), 'ip dhcp excluded-address 192.168.1.250 192.168.1.254'],
     ['pool עם הרשת 192.168.1.0/24, שער 192.168.1.254 ו-DNS 8.8.8.8', () => (byName('R1').pools || []).some(p => p.net == '192.168.1.0' && p.mask == '255.255.255.0' && p.gw == '192.168.1.254' && p.dns == '8.8.8.8'), 'ip dhcp pool LAN ← network 192.168.1.0 255.255.255.0 ← default-router 192.168.1.254 ← dns-server 8.8.8.8'],
     ['PC1 ו-PC2 קיבלו כתובת מה-pool', () => ['PC1', 'PC2'].every(n => { const d = byName(n); if (!/^192\.168\.1\./.test(d.if[0]?.ip || '')) dhcpRetry(d); const ip = d.if[0]?.ip || ''; return /^192\.168\.1\.(\d+)$/.test(ip) && +ip.split('.')[3] < 250 }), 'לחצו על מחשב ואז "חידוש", או בשורת הפקודה: ipconfig /renew'],
     ['PC1 מצליח לעשות ping ל-PC2', () => pingOk('PC1', 'PC2'), ''],

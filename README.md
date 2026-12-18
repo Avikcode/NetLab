@@ -1,130 +1,117 @@
-<div dir="rtl">
+**English** · [עברית](README.he.md)
 
 # 🌐 NetLab
 
-**סימולטור רשתות בעברית ללימוד CCNA**: בונים רשת, מקלידים פקודות כמו בסיסקו אמיתי, ולומדים צעד אחר צעד.
+**A free network simulator for learning CCNA.** Build a network, type commands just like on real Cisco gear, and learn step by step with lessons and auto-checked exercises. One HTML file: no install, no account, works offline.
 
 ![CCNA](https://img.shields.io/badge/CCNA-200--301-1BA0D7?style=flat-square)
-![HTML](https://img.shields.io/badge/HTML%20%2B%20JS-single%20file-E34F26?style=flat-square)
+![Single file](https://img.shields.io/badge/HTML%20%2B%20JS-single%20file-E34F26?style=flat-square)
 ![Mac](https://img.shields.io/badge/Mac-app-000000?style=flat-square&logo=apple)
 ![Windows](https://img.shields.io/badge/Windows-app-0078D6?style=flat-square)
-![RTL](https://img.shields.io/badge/עברית-RTL-2fbf71?style=flat-square)
+![Languages](https://img.shields.io/badge/English%20%7C%20עברית-2fbf71?style=flat-square)
 
-![NetLab: רשת, טרמינל IOS ופאנל מכשיר](docs/img/lab.png)
+![NetLab: a network, the IOS terminal and the device panel](docs/img/lab.png)
 
-</div>
-
-<div dir="rtl">
-
-## ✨ מה יש בפנים
+## ✨ Features
 
 | | |
 |---|---|
-| 🖥️ **מעבדה** | מחשבים, שרתים, סוויצ'ים 2960, סוויץ' L3 3650, נתבים 1941/2911/4321. גוררים, מחברים בכבלים, ומתחילים להגדיר. |
-| ⌨️ **CLI כמו בסיסקו** | מצבי `>` `#` `(config)`, קיצורים (`sh ip int br`), השלמה ב-Tab, עזרה ב-`?`, הודעות שגיאה אמיתיות, `show run`, `copy run start`. |
-| 📦 **סימולציה** | רואים חבילה עוברת ברשת: ARP, MAC חדש בכל נתב, TTL ותג VLAN על Trunk. |
-| 🎓 **למידה** | 23 שיעורים לפי נושאים, 32 תרגילים עם בדיקה אוטומטית, "מצא את התקלה" ומחשבון וחידון Subnetting. |
-| 🔗 **שיתוף** | שולחים מעבדה בקישור `netlab://`, או שומרים קובץ `.netlab` שנפתח בלחיצה כפולה. |
-| 💾 **שמירה** | שמירה אוטומטית בדפדפן, ובאפליקציה גם לתיקייה שבוחרים. |
+| 🖥️ **Lab** | PCs, servers, 2960 switches, a 3650 L3 switch, 1941 / 2911 / 4321 routers. Drag them in, connect cables, and start configuring. |
+| ⌨️ **Cisco-like CLI** | `>` `#` `(config)` modes, abbreviations (`sh ip int br`), Tab completion, `?` help, real IOS error messages, `show run`, `copy run start`. |
+| 📦 **Simulation** | Watch a packet cross the network: ARP, a new MAC at every router, TTL, and the VLAN tag on a trunk. |
+| 🎓 **Learning** | 23 lessons by topic, 32 exercises with automatic checking, "Find the fault" troubleshooting, and a Subnetting calculator and quiz. |
+| 🔗 **Sharing** | Send a lab as a `netlab://` link, or save a `.netlab` file that opens with a double-click. |
+| 💾 **Saving** | Auto-save in the browser, and in the app also to a folder you choose. |
+| 🌐 **English / Hebrew** | ⚙ Settings → Language. The first time, the language follows your browser. |
 
-### נושאי CCNA שנתמכים
+### CCNA topics covered
 
-- **סוויצ'ים:** VLAN, Trunk ו-Native VLAN, DTP, STP / Rapid PVST+ (PortFast, BPDU Guard), EtherChannel (LACP/PAgP), Port Security, DHCP Snooping, DAI
-- **ניתוב:** סטטי (כולל Floating ו-Default), OSPF (שכנים, DR/BDR, Cost, Areas, אימות), RIP, EIGRP, Router-on-a-stick, סוויץ' L3 עם SVI
-- **שירותי IP:** DHCP (שרת ו-Relay), DNS, NAT / PAT / Static NAT, HSRP, NTP, Syslog, CDP / LLDP
-- **אבטחה:** ACL (Standard, Extended, עם שם), סיסמאות, SSH ו-Telnet בין מכשירים
-- **IPv6:** כתובות, ניתוב סטטי, OSPFv3 בסיסי, SLAAC
+- **Switching:** VLANs, trunks and native VLAN, DTP, STP / Rapid PVST+ (PortFast, BPDU Guard), EtherChannel (LACP / PAgP), Port Security, DHCP Snooping, DAI
+- **Routing:** static (including floating and default routes), OSPF (neighbors, DR/BDR, cost, areas, authentication), RIP, EIGRP, router-on-a-stick, L3 switch with SVIs
+- **IP services:** DHCP (server and relay), DNS, NAT / PAT / static NAT, HSRP, NTP, Syslog, CDP / LLDP
+- **Security:** ACLs (standard, extended, named), passwords, SSH and Telnet between devices
+- **IPv6:** addressing, static routing, basic OSPFv3, SLAAC
 
-</div>
-
-<div dir="rtl">
-
-## 🎓 למידה
+## 🎓 Learning
 
 <table>
 <tr>
-<td><img src="docs/img/lessons.png" alt="רשימת השיעורים"></td>
-<td><img src="docs/img/lesson.png" alt="שיעור עם חידון"></td>
+<td><img src="docs/img/lessons.png" alt="The list of lessons"></td>
+<td><img src="docs/img/lesson.png" alt="A lesson with a quiz"></td>
 </tr>
 <tr>
-<td align="center">שיעורים לפי נושאים</td>
-<td align="center">הסבר, פקודות, טעויות נפוצות וחידון</td>
+<td align="center">Lessons by topic</td>
+<td align="center">Explanation, key commands, common mistakes and a quiz</td>
 </tr>
 </table>
 
-![תרגיל עם משימות ובדיקה](docs/img/exercise.png)
+![An exercise with tasks and checking](docs/img/exercise.png)
 
-- **שיעורים:** מהבסיס (OSI, כתובות, Subnetting) ועד OSPF, NAT ו-IPv6. בכל שיעור יש טבלת פקודות, טעויות נפוצות, טיפ למבחן, חידון קצר וקישור לתרגיל.
-- **תרגילים:** כל תרגיל בונה רשת מוכנה ונותן משימות. לוחצים "בדוק" ומקבלים ✓ או ✗ על כל משימה, עם רמז ופתרון מלא.
-- **מצא את התקלה:** רשת שעבדה, ומישהו שינה בה דבר אחד. מוצאים ומתקנים עם `show`, `ping` וסימולציה.
-- **Subnetting:** מחשבון וחידון שאלות.
+- **Lessons:** from the basics (OSI, addressing, subnetting) to OSPF, NAT and IPv6. Each lesson has a command table, common mistakes, an exam tip, a short quiz and a link to a hands-on exercise.
+- **Exercises:** each one builds a ready network and gives you tasks. Click "Check" to get ✓ or ✗ per task, with a hint and the full solution.
+- **Find the fault:** a network that worked, and someone changed one thing. Find and fix it with `show`, `ping` and the simulation.
+- **Subnetting:** a calculator and a quiz.
 
-> בכל התרגילים שער ברירת המחדל הוא הכתובת האחרונה ברשת (למשל `192.168.1.254`).
+> In all exercises the default gateway is the last address in the network (for example `192.168.1.254`).
 
-</div>
+## 🚀 Getting started
 
-<div dir="rtl">
-
-## 🚀 איך מתחילים
-
-| איפה | מה עושים |
+| Where | How |
 |---|---|
-| 🌍 **דפדפן** (Mac / Windows / Linux) | מורידים את `NetLab.html` ופותחים אותו ב-Chrome, Edge או Safari. בלי התקנה. |
-| 🍎 **Mac** | אפליקציה (Electron). בונים עם `desktop/build.sh` (דורש Node.js), או מכניסים גרסה חדשה לאפליקציה קיימת עם `desktop/update-mac.sh`. |
-| 🪟 **Windows** | אותה אפליקציה. `desktop/build.sh` בונה גם גרסת Windows. |
+| 🌍 **Browser** (Mac / Windows / Linux) | Download `NetLab.html` and open it in Chrome, Edge or Safari. Nothing to install. |
+| 🍎 **Mac** | A desktop app (Electron): build it with `desktop/build.sh` (needs Node.js). |
+| 🪟 **Windows** | The same app; `desktop/build.sh` builds the Windows version too. |
 
-> 💡 את קובץ ה-HTML כדאי לשמור קודם בתיקייה ולפתוח מה-Finder או מהסייר בדפדפן, ולא ישירות מתוך וואטסאפ או טלגרם.
+> 💡 Save the HTML file to a folder first and open it from Finder / Explorer in a browser, rather than opening it straight from a chat app.
 
-</div>
+## 🛠️ Development
 
-<div dir="rtl">
-
-## 🛠️ פיתוח
-
-הקוד נכתב בתיקייה `src/`, וסקריפט קטן מחבר אותו לקובץ HTML אחד:
+The code lives in `src/`, and a small script joins it into one HTML file:
 
 ```bash
-python3 build.py          # בונה את NetLab.html מתוך src/
-python3 build.py --check  # בודק ש-NetLab.html מעודכן
+python3 build.py                 # builds NetLab.html from src/
+python3 build.py --check         # checks that NetLab.html is up to date
+python3 build.py --i18n-missing  # Hebrew strings that have no English yet
 ```
 
 ```
 NetLab/
-├── NetLab.html        ← האפליקציה המוכנה (נוצרת אוטומטית, לא עורכים ידנית)
-├── build.py           ← מחבר את src/ לקובץ אחד
+├── NetLab.html        ← the finished app (generated; do not edit by hand)
+├── build.py           ← joins src/ into one file
+├── i18n.py            ← Hebrew / English at build time
 ├── src/
-│   ├── index.html     ← שלד הדף
-│   ├── styles.css     ← עיצוב בסיסי
-│   └── js/            ← קובץ לכל נושא, לפי סדר המספרים (NN-name.js / .css)
-├── tests/             ← בדיקות בדפדפן אמיתי (Playwright)
-├── desktop/           ← אפליקציית Mac / Windows (Electron)
-└── docs/img/          ← תמונות ל-README
+│   ├── index.html     ← page skeleton
+│   ├── styles.css     ← base styles
+│   ├── i18n/en.json   ← the English text
+│   └── js/            ← one file per topic, in number order (NN-name.js / .css)
+├── tests/             ← tests in a real browser (Playwright)
+├── desktop/           ← Mac / Windows app (Electron)
+└── docs/img/          ← README images
 ```
 
-### בדיקות
+### Languages
+
+The source is written in Hebrew. At build time every Hebrew string is wrapped so it can be shown in English, and the English text lives in `src/i18n/en.json` (`{"Hebrew": "English"}`). A new string with no English yet is reported by the build and falls back to Hebrew.
+
+### Tests
 
 ```bash
 pip install playwright && playwright install chromium
-cd tests && ./run_all.sh
+cd tests && ./run_all.sh        # both languages (./run_all.sh he or en for one)
 ```
 
-- `fz.py`: 500 פעולות אקראיות, חייב לעבור בלי שגיאות.
-- `lay.py`: אין חפיפה בין שמות ופורטים.
-- `learn3.py`: כל תרגיל נכשל לפני הפתרון ועובר אחריו.
-- `lessons.py`: כל השיעורים, החידונים והקישורים לתרגילים.
+- `fz.py`: 500 random actions, must finish with no errors.
+- `lay.py`: no overlapping labels and ports.
+- `learn3.py`: every exercise fails before its solution and passes after it.
+- `lessons.py`: all lessons, quizzes and exercise links.
+- `langswitch.py`: the language switch.
 
-### עבודה עם Claude Code
+### Built with Claude Code
 
-הפרויקט נבנה עם [Claude Code](https://claude.com/claude-code). הקובץ `CLAUDE.md` מסביר את המבנה ואת כללי העבודה (פלט כמו סיסקו אמיתי, הכל בעברית, בדיקה בדפדפן אחרי כל שינוי). פותחים את התיקייה ב-Claude Code וכותבים בעברית מה רוצים.
+This project was built with [Claude Code](https://claude.com/claude-code). `CLAUDE.md` describes the structure and the working rules (Cisco-accurate output, test in a real browser after every change).
 
-</div>
+## 📌 Limitations
 
-<div dir="rtl">
-
-## 📌 מגבלות
-
-- אין אלחוט, VPN, QoS ו-BGP.
-- אין פתיחה של קבצי `.pkt` מוצפנים של Packet Tracer.
-- זה סימולטור ללימוד, לא אמולטור של IOS: הפקודות והפלט בנויים להיראות כמו בסיסקו, אבל לא כל פקודה קיימת.
-
-</div>
+- No wireless, VPN, QoS or BGP.
+- Encrypted Packet Tracer `.pkt` files cannot be opened.
+- It is a learning simulator, not an IOS emulator: commands and output are built to look like Cisco, but not every command exists.

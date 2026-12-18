@@ -19,7 +19,7 @@ panel = function() {
   $('#hint').hidden = !(on && !d);
   a.style.height = on && dockH ? dockH + 'px' : '';
   if (d) {
-    const mv = [...a.children].filter(x => x.tagName == 'BUTTON' && /^(איפוס הגדרות הציוד|ייבוא הגדרות)/.test(x.textContent || '')),
+    const mv = [...a.children].filter(x => x.tagName == 'BUTTON' && /^(איפוס הגדרות הציוד|ייבוא הגדרות|Reset device settings|Import config)/.test(x.textContent || '')),
       bar = document.createElement('div');
     bar.id = 'dbar';
     bar.innerHTML = (mv.length ? '<button id="dkmore" title="פעולות נוספות להתקן">⋯ עוד</button>' : '<span></span>') + '<span>' + (on ? '<button id="dkside" title="החזרת הפאנל לצד">⇆ הצמד לצד</button> <button id="dkx" title="סגירה">✕</button>' : '<button id="dkdock">⇩ הצמד למטה</button>') + '</span>';
@@ -79,7 +79,7 @@ document.addEventListener('click', e => {
     m.hidden = !m.hidden;
     return
   }
-  if (!e.target.closest('#dkmenu') || /^ייבוא/.test(e.target.textContent)) m.hidden = true
+  if (!e.target.closest('#dkmenu') || /^(ייבוא|Import)/.test(e.target.textContent)) m.hidden = true
 });
 $('#side').addEventListener('click', e => {
   const id = e.target.id;

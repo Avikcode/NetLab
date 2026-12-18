@@ -21,7 +21,7 @@ const ICONS = {
   settings: 'M10.3 4.3c.4-1.8 2.9-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.6c1.8.4 1.8 2.9 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.8 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-2.9 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.8-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-2.9 0-3.4a1.7 1.7 0 0 0 1-2.6c-.9-1.5.8-3.3 2.4-2.4c1 .6 2.3.1 2.6-1.1M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0'
 };
 const TIPS = { share: 'שיתוף מעבדה בקישור / פתיחה מקישור', learn: 'למידה: תרגילים, מצא את התקלה, Subnetting', undo: 'ביטול (Ctrl+Z)', del: 'מחיקה', cable: 'כבלים', pdub: 'פינג מהיר', simb: 'סימולציה', audit: 'בדיקת מעבדה', write: 'כתיבה (N)', demo: 'רשת לדוגמה', open: 'פתיחת קובץ pkt', imp: 'ייבוא', exp: 'ייצוא', reset: 'איפוס מעבדה', arr: 'התאמת סרגל: סידור והסתרה של כפתורים', theme: 'מצב כהה / בהיר', settings: 'הגדרות' };
-const LABELS = { share: 'שיתוף', learn: 'למידה', undo: 'ביטול', del: 'מחיקה', cable: 'כבלים', pdub: 'פינג', simb: 'סימולציה', audit: 'בדיקה', write: 'כתיבה', demo: 'רשת לדוגמה', open: 'פתיחה', imp: 'ייבוא', exp: 'ייצוא', reset: 'איפוס', arr: 'התאמת סרגל', theme: 'כהה / בהיר', settings: 'הגדרות' };
+const LABELS = { share: 'שיתוף', learn: 'למידה', undo: LANG == 'en' ? 'Undo' : 'ביטול', del: 'מחיקה', cable: 'כבלים', pdub: 'פינג', simb: 'סימולציה', audit: 'בדיקה', write: 'כתיבה', demo: 'רשת לדוגמה', open: 'פתיחה', imp: 'ייבוא', exp: 'ייצוא', reset: 'איפוס', arr: 'התאמת סרגל', theme: 'כהה / בהיר', settings: 'הגדרות' };
 const iconUrl = d => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='${d}'/></svg>`)}")`;
 
 function designTopBar() {
@@ -217,7 +217,7 @@ function dhcpAsk(d) {
   d.gw = '';
   d.dns = '';
   save();
-  return 'DHCP failed. APIPA is being used: ' + f.ip + '\nרמז: אף שרת לא נתן כתובת. בדקו שהכבל מחובר ושבנתב מוגדר pool לרשת של המחשב:\n  ip dhcp pool LAN\n   network 192.168.1.0 255.255.255.0\n   default-router 192.168.1.1'
+  return 'DHCP failed. APIPA is being used: ' + f.ip + '\nרמז: אף שרת לא נתן כתובת. בדקו שהכבל מחובר ושבנתב מוגדר pool לרשת של המחשב:\n  ip dhcp pool LAN\n   network 192.168.1.0 255.255.255.0\n   default-router 192.168.1.254'
 }
 /* DHCP mode and still no real address: ask again (a cable or a pool may have been added since) */
 function dhcpRetry(d) {
@@ -297,7 +297,7 @@ function termLine(s) {
   const e = esc(s);
   const p = s.match(/^([\w.-]+(?:\([\w -]+\))?[>#]|C:\\>|Password:)( .*)?$/);
   if (p) return `<span class="tp">${esc(p[1])}</span>${esc(p[2] || '')}`;
-  if (/^%|Request timed out|unreachable|^\.+$|Success rate is 0 |fail|נכשל/i.test(s)) return `<span class="terr">${e}</span>`;
+  if (/^%|Request timed out|unreachable|^\.+$|Success rate is 0 |fail|נכשל|Dropped at/i.test(s)) return `<span class="terr">${e}</span>`;
   if (/^[.!]*!+[.!]*$|^Reply from|Success rate is [1-9]|\[OK\]|^\s*Packets: Sent = \d+, Received = [1-9]/.test(s)) return `<span class="tok">${e}</span>`;
   if (/^(Sending|Type escape|Tracing|Building|Translating)/.test(s)) return `<span class="tdim">${e}</span>`;
   return e

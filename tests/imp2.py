@@ -47,7 +47,7 @@ end"""
 def body(pg,errs):
     pg.click('#demo');pg.evaluate('pick([4])')
     if pg.locator('#dkmore').count(): pg.click('#dkmore')  # במצב dock הכפתור נמצא בתפריט "עוד"
-    pg.click('#side button:text("ייבוא הגדרות (הדבקת running-config)")')
+    pg.click('#side button:text-matches("^(ייבוא הגדרות|Import config)")')
     pg.fill('textarea',CFG);pg.click('#mo');pg.wait_for_timeout(300)
     print('result box:',pg.evaluate("document.querySelector('textarea').value"))
     print('state',pg.evaluate("(()=>{const r=S.d[3];return [r.name,r.if[0],r.if[1],!!r.down?.[0],!!r.down?.[2],JSON.stringify(r.onets),JSON.stringify(r.routes),JSON.stringify(r.pools),JSON.stringify(r.excl),r.secret]})()"))
