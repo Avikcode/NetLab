@@ -62,11 +62,17 @@
 
 ## 🚀 Getting started
 
-| Where | How |
-|---|---|
-| 🌍 **Browser** (Mac / Windows / Linux) | Download `NetLab.html` and open it in Chrome, Edge or Safari. Nothing to install. |
-| 🍎 **Mac** | A desktop app (Electron): build it with `desktop/build.sh` (needs Node.js). |
-| 🪟 **Windows** | The same app; `desktop/build.sh` builds the Windows version too. |
+**Download from the [Releases page](https://github.com/Avikcode/NetLab/releases/latest):**
+
+| Where | File | How |
+|---|---|---|
+| 🍎 **Mac** (Apple Silicon: M1 and later) | `NetLab-Mac.zip` | Unzip and drag `NetLab.app` to Applications. The app is not signed by Apple, so the first time: right-click it → **Open** → **Open**. |
+| 🪟 **Windows** (64-bit) | `NetLab-Windows.zip` | Unzip and run `NetLab.exe`. If Windows SmartScreen appears: **More info** → **Run anyway**. |
+| 🌍 **Browser** (any computer) | `NetLab.html` | Open it in Chrome, Edge or Safari. Nothing to install. |
+
+> 💡 Save the HTML file to a folder first and open it from there, not directly from WhatsApp or Telegram.
+
+To build the desktop app yourself: `desktop/build.sh` (needs Node.js).
 
 > 💡 Save the HTML file to a folder first and open it from Finder / Explorer in a browser, rather than opening it straight from a chat app.
 

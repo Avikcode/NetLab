@@ -75,12 +75,16 @@
 
 ## 🚀 איך מתחילים
 
-| איפה | מה עושים |
-|---|---|
-| 🌍 **דפדפן** (Mac / Windows / Linux) | מורידים את `NetLab.html` ופותחים אותו ב-Chrome, Edge או Safari. בלי התקנה. |
-| 🌐 **שפה** | עברית או אנגלית: ⚙ הגדרות ← שפה. בפעם הראשונה השפה נבחרת לפי הדפדפן. |
-| 🍎 **Mac** | אפליקציה (Electron). בונים עם `desktop/build.sh` (דורש Node.js), או מכניסים גרסה חדשה לאפליקציה קיימת עם `desktop/update-mac.sh`. |
-| 🪟 **Windows** | אותה אפליקציה. `desktop/build.sh` בונה גם גרסת Windows. |
+**הורדה מ[דף ה-Releases](https://github.com/Avikcode/NetLab/releases/latest):**
+
+| איפה | קובץ | מה עושים |
+|---|---|---|
+| 🍎 **Mac** (Apple Silicon: ‏M1 ומעלה) | `NetLab-Mac.zip` | פותחים את ה-zip וגוררים את `NetLab.app` לתיקיית Applications. האפליקציה לא חתומה אצל Apple, אז בפעם הראשונה: קליק ימני ← **Open** ← **Open**. |
+| 🪟 **Windows** (64 ביט) | `NetLab-Windows.zip` | פותחים את ה-zip ומריצים את `NetLab.exe`. אם מופיע SmartScreen: **More info** ← **Run anyway**. |
+| 🌍 **דפדפן** (כל מחשב) | `NetLab.html` | פותחים ב-Chrome, ‏Edge או Safari. בלי התקנה. |
+| 🌐 **שפה** | | עברית או אנגלית: ⚙ הגדרות ← שפה. בפעם הראשונה השפה נבחרת לפי הדפדפן. |
+
+לבנות את האפליקציה לבד: `desktop/build.sh` (דורש Node.js), או `desktop/update-mac.sh` כדי להכניס גרסה חדשה לאפליקציה קיימת במק.
 
 > 💡 את קובץ ה-HTML כדאי לשמור קודם בתיקייה ולפתוח מה-Finder או מהסייר בדפדפן, ולא ישירות מתוך וואטסאפ או טלגרם.
 
