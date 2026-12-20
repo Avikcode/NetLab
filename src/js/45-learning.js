@@ -270,11 +270,11 @@ function learnOpen(tab) {
   const exDone = EXS.filter(e => done['ex-' + e.id]).length;
   const exHtml = `<div class="lprog"><div style="width:${Math.round(exDone * 100 / EXS.length)}%"></div></div><p class="lprogt">השלמתם ${exDone} מתוך ${EXS.length} תרגילים</p>` +
     cats.map(c => { const L = EXS.filter(e => keyOf(e) == c).sort((a, b) => LV.indexOf(a.lvl) - LV.indexOf(b.lvl)); return L.length ? `<h4>${esc(c)} <small>${L.filter(e => done['ex-' + e.id]).length}/${L.length}</small></h4>` + L.map(exBtn).join('') : '' }).join('');
-  const trDone = FAULTS.filter(f => done['tr-' + f.k]).length;
+  const trDone = FAULTS1().filter(f => done['tr-' + f.k]).length;
   m.innerHTML = `<div class="lbox"><div class="lhead"><b>למידה</b><div class="ltabs"><button data-t="ex">תרגילים</button><button data-t="tr">מצא את התקלה</button><button data-t="sub">Subnetting</button></div><button id="lclose" title="סגירה">×</button></div>
 <div class="lpane" data-p="ex"><p>כל תרגיל נפתח בלשונית חדשה, עם משימות. כשמסיימים לוחצים "בדוק" ומקבלים ✓ או ✗ על כל משימה.</p>${exHtml}</div>
 <div class="lpane" data-p="tr"><p>רשת עם שני נתבים שעבדה מצוין, ומישהו שינה בה דבר אחד. אתם לא יודעים מה. צריך למצוא ולתקן בעזרת פקודות show, ipconfig, ping וסימולציה, בדיוק כמו בשאלות התקלות במבחן.</p>
-<p>יש ${FAULTS.length} סוגי תקלות. פתרתם ${trDone} מהם.</p><button id="trgo" class="big">תן לי תקלה</button></div>
+<p>יש ${FAULTS1().length} סוגי תקלות. פתרתם ${trDone} מהם.</p><button id="trgo" class="big">תן לי תקלה</button></div>
 <div class="lpane" data-p="sub"><h4>מחשבון</h4><div class="srow" dir="ltr"><input id="sip" value="192.168.1.77" spellcheck="false"><span>/</span><input id="slen" type="number" min="0" max="32" value="26"></div><table id="sres"></table>
 <h4>חידון</h4><div id="qq"></div><div class="srow" dir="ltr"><input id="qa" spellcheck="false" placeholder="תשובה"><button id="qok">בדוק</button><button id="qnext">שאלה אחרת</button></div><div id="qr"></div><div id="qs"></div></div></div>`;
   document.body.append(m);
@@ -287,7 +287,7 @@ function learnOpen(tab) {
   m.addEventListener('keydown', e => { if (e.key == 'Escape') close() });
   m.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { close(); taskOpen('ex', b.dataset.ex) });
   $('#trgo').onclick = () => {
-    const d = DONE(), left = FAULTS.filter(f => !d['tr-' + f.k]), pool = left.length ? left : FAULTS;
+    const d = DONE(), left = FAULTS1().filter(f => !d['tr-' + f.k]), pool = left.length ? left : FAULTS1();
     close(); taskOpen('tr', pool[Math.floor(Math.random() * pool.length)].k)
   };
   const calc = () => {

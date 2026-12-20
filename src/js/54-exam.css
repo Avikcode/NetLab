@@ -1,0 +1,36 @@
+/* practice exam tab + exercise score */
+#learnbox .exmodes{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+#learnbox .exmodes .big{display:flex;flex-direction:column;gap:2px;flex:1;min-width:170px;text-align:center}
+#learnbox .exmodes .big span{font-size:12px;font-weight:400;opacity:.9}
+#learnbox .excat{display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0 8px}
+#learnbox .excat select{padding:4px 8px}
+#learnbox .exnote{font-size:12px;color:var(--muted)}
+#learnbox .exhist div,#learnbox .excats>div{display:flex;align-items:center;gap:10px;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px}
+#learnbox .exhist div span:first-child,#learnbox .excats>div>span{flex:1}
+#learnbox .excats .lprog{flex:1;margin:0}
+#learnbox .good{color:#2fbf71}
+#learnbox .mid{color:#e5a50a}
+#learnbox .bad{color:var(--bad,#e5534b)}
+#learnbox .exbar{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);margin:8px 0}
+#learnbox #extime{font:600 15px monospace;color:var(--ink)}
+#learnbox #extime.low{color:var(--bad,#e5534b)}
+#learnbox .exdots{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:10px}
+#learnbox .exdots button{min-width:26px;height:24px;padding:0 4px;font-size:11px;border-radius:6px}
+#learnbox .exdots button.ans{background:color-mix(in srgb,var(--acc) 25%,transparent)}
+#learnbox .exdots button.mark{border-color:#e5a50a;box-shadow:inset 0 -2px #e5a50a}
+#learnbox .exdots button.cur{outline:2px solid var(--acc)}
+#learnbox .exq>b{display:block;font-size:15px;line-height:1.6;margin-bottom:6px}
+#learnbox .exo{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+#learnbox .exo button{text-align:start;padding:9px 12px;border-radius:10px;line-height:1.5}
+#learnbox .exo button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 22%,transparent)}
+#learnbox .exnav{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+#learnbox .exnav .pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+#learnbox .exwarn{margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid #e5a50a;font-size:13px}
+#learnbox .exres{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px;margin:8px 0;border:1px solid var(--line);border-radius:12px}
+#learnbox .exres b{font-size:40px;line-height:1.1}
+#learnbox .exres span{color:var(--ink);font-size:13px}
+#learnbox .exrev{padding:10px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.6}
+#learnbox .exrev>b{display:block;margin-bottom:4px}
+#learnbox .lv.lsc{background:color-mix(in srgb,#e5a50a 30%,transparent)}
+#task .tscore{margin:6px 0 2px;font-weight:600;font-size:14px}
+#task .tscore.good{color:#2fbf71}#task .tscore.mid{color:#e5a50a}#task .tscore.bad{color:var(--bad,#e5534b)}

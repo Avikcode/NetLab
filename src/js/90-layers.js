@@ -13,6 +13,9 @@ function layers(core, outerFirst) {
 
 /* extra: commands that change state or print output, by topic */
 var extra = layers(cmdCore, [
+  cmdNoFixes,
+  cmdLinkErrors,
+  cmdIpv6Full,
   cmdPortSecShow,
   cmdBasicsMore,
   cmdOspfMore,
@@ -41,6 +44,7 @@ var extra = layers(cmdCore, [
 
 /* config: running-config lines */
 var config = layers(cfgCore, [
+  cfgIpv6Full,
   cfgOspfMore,
   cfgCcnaExtras,
   cfgNameResolution,

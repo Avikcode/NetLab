@@ -6,9 +6,15 @@ const num = s => {
 const same = (a, b, m) => num(a) != null && num(b) != null && num(m) != null && ((num(a) & num(m)) >>> 0) == ((num(b) & num(m)) >>> 0);
 const linked = (d, p) => S.l.some(l => l.a == d.id && l.ap == p || l.b == d.id && l.bp == p);
 /* the device on the other end of the cable shut its port (shutdown): this side goes down/down too, as on real gear */
+/* both ends of a cable are set to a fixed speed (speed 10/100/1000) and the speeds differ: no link at all (down/down on both sides) */
+function speedBadL(l) {
+  const a = S.d.find(k => k.id == l.a), b = S.d.find(k => k.id == l.b), x = a?.spd?.[l.ap], y = b?.spd?.[l.bp];
+  return typeof x == 'number' && typeof y == 'number' && x != y
+}
 const peerDown = (d, p) => S.l.some(l => {
   const o = l.a == d.id && l.ap == p ? [l.b, l.bp] : l.b == d.id && l.bp == p ? [l.a, l.ap] : null;
   if (!o) return false;
+  if (speedBadL(l)) return true;
   const x = S.d.find(k => k.id == o[0]);
   return !!x && (x.t == 'rt' ? !!x.down?.[o[1]] : x.t == 'sw' && !!x.sw?.[o[1]]?.off)
 });
@@ -35,6 +41,7 @@ function peers(d, p, tag = 1) {
         o = l.a;
         op = l.ap
       } else continue;
+      if (speedBadL(l)) continue;
       const x = dev(o);
       if (x.t != 'sw') {
         const ns = x.sub?.find(q => q.p == op && q.nat);

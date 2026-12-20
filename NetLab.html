@@ -1434,6 +1434,550 @@ I18N_EN = [
 "<button class=\"lsgo\" data-go=\"{}\"><span>Next lesson: {} →</span></button>",
 "Lessons",
 "<div id=\"langset\"><span>Language / שפה</span>\n<div class=\"lsw\" role=\"radiogroup\"><button data-lang=\"he\" lang=\"he\" dir=\"rtl\" {}>עברית</button><button data-lang=\"en\" lang=\"en\" dir=\"ltr\" {}>English</button></div></div>",
+"NetLab is an independent, non-commercial learning project and is not affiliated with Cisco. Cisco, CCNA, IOS and Packet Tracer are trademarks of Cisco Systems, Inc.",
+"At which OSI layer does a router make forwarding decisions?",
+"A router decides by IP address, and that is Layer 3 (Network). A regular switch works at Layer 2, by MAC address.",
+"How does a switch decide which port to send a frame out of?",
+"The destination MAC address",
+"The TCP port number",
+"The source MAC address",
+"The switch looks up the destination MAC in its MAC address table. It only learns the source MAC (adds it to the table).",
+"What is the broadcast address of the network 192.168.10.64/26?",
+"/26 = blocks of 64. The network 192.168.10.64 runs up to 127, so the broadcast is 192.168.10.127.",
+"How many usable host addresses does a /27 network have?",
+"/27 leaves 5 host bits: 2⁵ = 32, minus the network and broadcast addresses = 30.",
+"Which of these addresses is a private (RFC 1918) address?",
+"The private ranges: 10.0.0.0/8, 172.16.0.0 to 172.31.255.255, and 192.168.0.0/16. 172.32 is already outside the range.",
+"Which protocol guarantees delivery and starts a connection with a three-way handshake?",
+"TCP is connection-oriented: SYN, SYN-ACK, ACK, and sequence numbers for every segment. UDP sends with no connection and no acknowledgments.",
+"What does ARP do?",
+"Finds a MAC address for a known IP address",
+"Finds an IP address for a name",
+"Hands out IP addresses automatically",
+"Detects loops between switches",
+"ARP asks by broadcast \"who has this IP?\" and the owner replies with its MAC. Name → IP is DNS, and handing out addresses is DHCP.",
+"What is the common sign of a duplex mismatch between the two ends of a cable?",
+"The link is up/up, but packets are lost, with late collisions on the half side and CRC errors on the full side",
+"The link is down/down on both sides",
+"The port goes err-disabled",
+"The PC gets a 169.254.x.x address",
+"With a duplex mismatch the link comes up, but traffic suffers. One side runs half (because it is on auto facing a fixed side) and the other runs full.",
+"The two ends of a cable are set to speed 100 and speed 1000. What happens?",
+"The link does not come up (down/down)",
+"The link comes up at 100",
+"The link comes up, with CRC errors",
+"The link falls back to half duplex",
+"When the speed is fixed and different on both sides, there is no link at all. If one side is on auto, it detects the other side's speed.",
+"Which VLAN do all ports of a new Cisco switch belong to?",
+"All ports start in VLAN 1, which is also the native VLAN by default. It is best not to use it for users.",
+"Which protocol prevents loops at Layer 2?",
+"STP blocks ports so there is only one path between any two switches. VTP spreads VLANs, DTP manages trunking, and CDP discovers neighbors.",
+"How is the STP root bridge elected?",
+"The lowest Bridge ID (priority, then MAC)",
+"The highest MAC address",
+"The highest priority",
+"The switch with the most ports",
+"Lowest wins: first the priority (default 32768 + the VLAN number), and on a tie, the lowest MAC.",
+"On which port should PortFast be enabled?",
+"An access port connected to a PC or a server",
+"A trunk between two switches",
+"Any port connected to a router or a switch",
+"All ports on the switch",
+"PortFast skips the STP waiting states, so use it only on ports to end devices. On a port to a switch it can cause a loop.",
+"Which two combinations of DTP modes form a trunk? (Choose 2)",
+"dynamic desirable with dynamic auto",
+"trunk with dynamic auto",
+"dynamic auto with dynamic auto",
+"access with trunk",
+"At least one side must initiate (desirable or trunk). auto with auto both wait for each other and stay access.",
+"Which combination of LACP modes forms an EtherChannel?",
+"active with passive",
+"passive with passive",
+"on with active",
+"auto with auto",
+"With LACP at least one side must be active. passive with passive forms nothing, and on does not speak LACP at all. auto is a PAgP mode.",
+"How are native VLAN frames sent on an 802.1Q trunk?",
+"Untagged",
+"Tagged with VLAN 1",
+"They are dropped",
+"Tagged with the highest VLAN",
+"The native VLAN is the only one sent without a tag. That is why it must match on both ends of the trunk.",
+"What is the default port-security violation mode?",
+"No action",
+"The default is shutdown: the port goes err-disabled. restrict drops and logs a message, and protect only drops silently.",
+"What is the administrative distance of OSPF?",
+"connected = 0, static = 1, EIGRP = 90, OSPF = 110, RIP = 120. Lower = more trusted.",
+"A router has an OSPF route to 10.1.1.0/24 and a static route to 10.1.0.0/16. Where does a packet to 10.1.1.5 go?",
+"By the OSPF route, because /24 is longer",
+"By the static route, because its AD is lower",
+"Alternately by both",
+"The packet is dropped",
+"The longest prefix match is chosen first. The AD only decides between routes to the exact same network.",
+"What does ip route 0.0.0.0 0.0.0.0 10.0.0.2 130 mean when there is also an OSPF route to 0.0.0.0/0?",
+"It is a backup (floating) route that is used only when the OSPF route disappears",
+"It always wins, because static is preferred",
+"Both routes are used together",
+"The command is invalid",
+"An AD of 130 is higher than OSPF's 110, so this route waits on the side and is used only when OSPF fails. That is a floating static route.",
+"Which command creates a default route?",
+"default route = network 0.0.0.0 with mask 0.0.0.0 (matches any address). ip default-gateway is for a Layer 2 switch, not a router.",
+"What must match between two routers for them to become OSPF neighbors? (Choose 2)",
+"The area number",
+"The hello and dead timers",
+"The router ID",
+"The process ID",
+"Area, timers, subnet and mask, and authentication must match. The process ID is local only, and the router ID must be different.",
+"How does OSPF choose the router ID when no router-id is configured?",
+"The highest loopback address, and if there is none, the highest address of an active interface",
+"The lowest address on the router",
+"The router's MAC address",
+"A random number",
+"The order: manual router-id, the loopback with the highest IP, then the active interface with the highest IP.",
+"A router has ip ospf priority 0 on an interface. What does that mean?",
+"The router will never be elected DR or BDR on that network",
+"The router will always be the DR",
+"OSPF is disabled on the interface",
+"The router will be the BDR",
+"priority 0 = does not take part in the election. Among the others, the highest priority wins, and on a tie, the highest router ID.",
+"What is the wildcard mask of a /30 network?",
+"wildcard = 255.255.255.255 minus the mask: 255.255.255.255 − 255.255.255.252 = 0.0.0.3.",
+"What do the PCs use as their default gateway with HSRP?",
+"The virtual address of the HSRP group",
+"The address of the active router",
+"Both routers' addresses",
+"The address of the standby router",
+"That is the whole idea: one virtual address (here .254) that moves to the other router if the active one fails. The PCs do not need to change anything.",
+"In NAT, what is inside local?",
+"The private address of a host on the inside network",
+"The public address the host gets after translation",
+"The address of a server on the Internet",
+"The address of the outside interface",
+"inside local = the host's original (private) address. inside global = the public address it is translated to.",
+"What does PAT (NAT overload) allow?",
+"Many hosts to go out through one public address, with a different port for each connection",
+"Giving every host its own public address",
+"Encrypting traffic to the Internet",
+"Blocking traffic from the Internet",
+"PAT tells connections apart by port number, so one public address is enough for the whole network.",
+"What is the correct order of DHCP messages?",
+"DORA: the client searches (Discover), the server offers (Offer), the client requests (Request), the server confirms (Acknowledge).",
+"What is the ip helper-address command used for?",
+"To forward DHCP requests (broadcasts) to a DHCP server in another network",
+"To set a default gateway for the router",
+"To set a DNS server for the router",
+"To help OSPF find neighbors",
+"A router does not forward broadcasts. ip helper-address on the interface of the hosts' network turns the request into a unicast to the DHCP server.",
+"In NTP, what does a lower stratum mean?",
+"Closer to an accurate time source",
+"Farther from the time source",
+"A less accurate clock",
+"A server that is not synchronized",
+"stratum 0 = an atomic clock / GPS, stratum 1 is connected to it directly, and so on. Each hop adds 1.",
+"Which port and protocol does a network manager use to send SNMP requests to a router (agent)?",
+"Requests (Get/Set) are sent to UDP 161 on the agent. Traps and Informs are sent from the agent to the manager on UDP 162.",
+"What is Syslog severity level 0?",
+"What is true about TFTP?",
+"It runs on UDP 69, with no username or password",
+"It runs on TCP 21, with a username and password",
+"It encrypts the files",
+"It works only inside the router",
+"TFTP is very simple: UDP 69, no authentication. FTP uses TCP 20/21 and requires a username and password.",
+"Where should a standard ACL be placed?",
+"Always on the outside interface",
+"On every interface",
+"A standard ACL checks only the source address, so placed close to the source it would block too much. An extended ACL goes close to the source.",
+"What happens to a packet that matches no line in an ACL?",
+"It is dropped (implicit deny any)",
+"It is permitted",
+"It is sent to another router",
+"It is kept in memory",
+"Every ACL ends with an invisible deny any. That is why an ACL with only deny lines blocks everything.",
+"What must be configured on a router before crypto key generate rsa? (Choose 2)",
+"A hostname other than the default",
+"The key name is built from the hostname and the domain name, so both must be set. After that: a username and login local on the vty lines.",
+"What is the main difference between TACACS+ and RADIUS?",
+"TACACS+ runs on TCP 49 and encrypts the whole packet, and RADIUS runs on UDP and encrypts only the password",
+"RADIUS is Cisco's and TACACS+ is an open standard",
+"TACACS+ does not support authorization",
+"There is no difference",
+"TACACS+ (Cisco's) separates Authentication, Authorization and Accounting and encrypts everything. RADIUS is an open standard, UDP 1812/1813.",
+"With DHCP snooping, which port is configured as trusted?",
+"The port toward the real DHCP server",
+"All the PC ports",
+"No port",
+"Only ports in VLAN 1",
+"DHCP replies (Offer/Ack) are allowed only from a trusted port. That blocks a PC pretending to be a DHCP server.",
+"What is the prefix of IPv6 link-local addresses?",
+"FE80::/10 = link-local (only on the link). FF00::/8 = multicast, 2000::/3 = global unicast, FC00::/7 = unique local.",
+"What does EUI-64 do to build the 64-bit interface ID?",
+"Inserts FFFE in the middle of the MAC address and flips the seventh bit",
+"Copies the IPv4 address",
+"Picks a random number",
+"Uses the port number",
+"The 48-bit MAC is split in two, FFFE goes in the middle (64 bits), and the seventh bit is flipped (the U/L bit).",
+"What is the correct short form of 2001:0db8:0000:0000:0000:0000:0000:0001?",
+"Drop the leading zeros in each group, and replace one run of all-zero groups with :: (only once).",
+"How does a PC get an IPv6 address with SLAAC?",
+"It takes the prefix from the Router Advertisement and builds the interface ID itself",
+"It gets a full address from a DHCPv6 server",
+"It copies the router's address",
+"It gets an address only manually",
+"The router (with ipv6 unicast-routing) sends an RA with the prefix, and the PC completes the rest itself (EUI-64 or random). The gateway is the router's link-local address.",
+"With OSPFv3 on a router that has no IPv4 address at all, what must be configured?",
+"A manual router-id under ipv6 router ospf",
+"Nothing, it takes a router ID from the IPv6 address",
+"OSPFv3 also uses a 32-bit router ID. With no IPv4 there is nothing to choose from (%OSPFv3-4-NORTRID), and there are no neighbors until a router-id is set.",
+"Which 2.4GHz channels do not overlap each other?",
+"In 2.4GHz each channel is 22MHz wide, so only 1, 6 and 11 do not overlap. 36/40/44 are 5GHz channels.",
+"Wireless & automation",
+"What is the role of a WLC in a wireless network with lightweight APs?",
+"Central management of all the APs (settings, channels, security) through CAPWAP tunnels",
+"Powering the APs",
+"Replacing the router",
+"Encrypting the wired traffic",
+"A lightweight AP is not managed on its own: it gets its settings from the WLC through CAPWAP. PoE is what powers them.",
+"A REST request with HTTP GET is usually used to:",
+"Read data",
+"Create a new resource",
+"Delete a resource",
+"Update an existing resource",
+"CRUD in REST: POST = create, GET = read, PUT/PATCH = update, DELETE = delete.",
+"In SDN, what is the northbound API?",
+"The interface between the controller and the applications above it",
+"The interface between the controller and the switches and routers",
+"The console cable",
+"A routing protocol",
+"Northbound = upward, to applications (usually REST). Southbound = downward, to devices (for example OpenFlow, NETCONF).",
+"<div><span>{}</span><span>{} questions</span><b class=\"{}\">{}%</b></div>",
+"<h4>Previous exams</h4><p class=\"exnote\">Best score: <b>{}%</b></p><div class=\"exhist\">{}</div>",
+"<p>A practice exam in the style of the CCNA exam: one question at a time, with a timer. You can skip, mark a question for review and come back to it. At the end you get a score, a breakdown by topic and an explanation for every mistake.</p>\n<p class=\"exnote\">The bank has {} questions. To feel ready for the exam, aim for 85% or more.</p>\n<div class=\"exmodes\"><button class=\"big\" data-n=\"20\" data-min=\"25\"><b>Short exam</b><span>20 questions · 25 minutes</span></button><button class=\"big\" data-n=\"50\" data-min=\"60\"><b>Full exam</b><span>50 questions · 60 minutes</span></button></div>\n<label class=\"excat\"><span>Topic:</span><select id=\"excat\"><option value=\"\">All topics</option>{}</select></label>\n{}",
+"<div class=\"exnote\">Choose {} answers</div>",
+"★ Marked",
+"☆ Mark for review",
+"<button id=\"exnext\" class=\"pri\">Next →</button>",
+"<div class=\"exbar\"><span>Question {} of {}</span><span id=\"extime\" dir=\"ltr\"></span></div>\n<div class=\"exdots\">{}</div>\n<div class=\"exq\"><b>{}</b>{}<div class=\"exo\">{}</div></div>\n<div class=\"exnav\"><button id=\"exprev\" {}>← Previous</button><button id=\"exmark\">{}</button>{}<button id=\"exend\" class=\"{}\">Finish exam</button></div>",
+"<div class=\"exwarn\">{} questions have no answer. Click \"Finish exam\" again to finish anyway.</div>",
+"<div class=\"exwarn\">⏱ Time is up</div>",
+"Excellent! You are ready.",
+"Close! Review the weak topics and try again.",
+"You need more practice. Go back to the lessons on the weak topics.",
+"<h4>The answers you got wrong ({})</h4>",
+"No answer",
+"<div class=\"exrev\"><b>{}</b><div class=\"bad\">Your answer: {}</div><div class=\"good\">The right answer: {}</div><div>{}</div></div>",
+"<p>Not a single mistake. Well done! ✓</p>",
+"{}<div class=\"exres {}\"><b>{}%</b><span>{} right out of {}</span><span>{}</span></div>\n<h4>By topic</h4><div class=\"excats\">{}</div>\n{}\n<div class=\"exnav\"><button id=\"exagain\" class=\"pri\">New exam</button></div>",
+"Exam",
+"<div class=\"tscore {}\">Score: {}%</div>",
+"All the IP and routing settings are correct, but the link between R1 and R2 does not come up.",
+"Compare show interfaces on both ends of the cable between the routers: what is the speed on each side?",
+"The two ends of the cable between R1 and R2 were set to different speeds (speed 100 against speed 1000), so the link is down/down. The fix: the same speed on both sides, or no speed (auto) on at least one side.",
+"The problem is in the addresses on PC2's network.",
+"Compare PC2's address (ipconfig) with R2's addresses (show ip interface brief).",
+"PC2 had the same address as its gateway, 192.168.2.254 (a duplicate address). The fix: give PC2 a different address, for example 192.168.2.10.",
+"The addresses and routes are correct, but something blocks the ping in particular.",
+"Check on R1: show access-lists and show ip interface g0/1. Which ACL sits on the interface, and in which direction?",
+"R1 had ACL 110 blocking icmp (ping), on g0/1 in the out direction. The fix: interface g0/1 ← no ip access-group 110 out",
+"The problem is on R1's interface toward PC1.",
+"Compare the mask of g0/0 on R1 (show running-config interface g0/0) with PC1's mask.",
+"g0/0 on R1 had a /25 mask (255.255.255.128), so the router thinks PC1 (192.168.1.10) is not on its network and cannot send a reply back to it. The fix: ip address 192.168.1.254 255.255.255.0",
+"The routers run OSPF, but they do not become neighbors.",
+"Compare show ip protocols (or show run | section ospf) on both routers: in which area does each one put the 10.0.0.0/30 link?",
+"On R2 the link to 10.0.0.0/30 was in area 1, and on R1 in area 0. OSPF neighbors must be in the same area. The fix on R2: router ospf 1 ← no network 10.0.0.0 0.0.0.3 area 1 ← network 10.0.0.0 0.0.0.3 area 0",
+"The routers run OSPF in the same area, but there is no adjacency.",
+"Compare show ip ospf interface g0/1 on R1 with show ip ospf interface g0/0 on R2: the Hello and Dead timers.",
+"R1 had ip ospf hello-interval 5 on g0/1, and on R2 the hello is 10. The timers must match. The fix: interface g0/1 ← no ip ospf hello-interval",
+"On R1, OSPF is configured with all the networks, but there is no neighbor.",
+"Check on R1: show ip protocols. Is any interface listed as a Passive Interface?",
+"On R1, interface g0/1 (the link to R2) was set as a passive-interface, so it sends no Hellos and there is no adjacency. Passive belongs only on the hosts' interfaces. The fix: router ospf 1 ← no passive-interface g0/1",
+"The adjacency between R1 and R2 is fine (FULL), but R1 does not know one network.",
+"Check show ip route on R1: which network is missing? Then show run | section ospf on R2.",
+"R2 was missing the network command for PC2's network, so R2 did not advertise it in OSPF. The fix on R2: router ospf 1 ← network 192.168.2.0 0.0.0.255 area 0",
+"Fault 2: ",
+"Fault 1: ",
+"There were two faults here. 1) ",
+"Hard mode: the network worked, and someone changed two things in it. PC1 can no longer ping PC2. Find and fix both faults.",
+" <button id=\"trgo2\" class=\"big\">Two faults (hard)</button>",
+"Summary",
+"Interface errors: speed, duplex and CRC",
+"Why a link does not come up, why it is slow, and what the counters in show interfaces say",
+"- When both sides are on auto (the default), they agree on their own on the highest common speed and on full duplex.",
+"- When one side is set manually (for example `speed 100` and `duplex full`), its auto-negotiation is off. The other side, still on auto, detects the speed by itself but does not know the duplex, so it falls back to half duplex (at 10/100).",
+"## Two classic faults",
+"Fault",
+"How to spot it",
+"Speed mismatch: both sides fixed to different speeds",
+"No link at all",
+"`down/down` on both sides",
+"Duplex mismatch: one side full and the other half",
+"The link comes up, but it is slow and loses packets",
+"`up/up`, ping like `!!.!!`, errors in the counters",
+"## The counters in show interfaces",
+"Counter",
+"What it means",
+"A frame arrived damaged. With a duplex mismatch this is on the full side. Also a bad cable or electrical noise",
+"A frame shorter than 64 bytes (usually after a collision)",
+"A frame longer than 1518 bytes",
+"A collision after the first 64 bytes. With a duplex mismatch this is on the half side",
+"All the errors on input / output",
+"- CDP detects the problem and prints `%CDP-4-DUPLEX_MISMATCH` with the name of the device on the other side.",
+"## How to fix it",
+"- Either both sides on auto (`no speed`, `no duplex`), or both set manually to exactly the same value.",
+"- After the fix: `clear counters`, wait a bit, and check again that the counters do not grow.",
+"An interface's speed, duplex and error counters",
+"On a switch: all ports with their duplex and speed",
+"Sets full duplex (and turns off auto-negotiation)",
+"Sets the speed",
+"Returns the duplex to auto",
+"Resets the error counters",
+"Setting `duplex full` on one side only and leaving the other on auto. The other side falls back to half, and that is exactly a duplex mismatch.",
+"Reading the counters without `clear counters` first. The errors may be old.",
+"A common question: late collisions = on the half duplex side, CRC and runts = on the full duplex side.",
+"One side is set to speed 100 and duplex full, and the other side is on auto. What happens?",
+"The other side runs at 100 and half duplex: a duplex mismatch",
+"Both run at 100 and full duplex",
+"The link does not come up",
+"The side on auto detects the speed but not the duplex, so it falls back to half. The result: a mismatch.",
+"On which side of a duplex mismatch do you see late collisions?",
+"On the half duplex side",
+"On the full duplex side",
+"On both sides equally",
+"Only a side in half duplex detects collisions. The full side simply receives damaged frames (CRC, runts).",
+"What is the sign of a speed mismatch?",
+"The interface is down/down on both sides",
+"The interface is up/up with CRC errors",
+"The port is err-disabled",
+"When the speeds are fixed and different, there is no link at all.",
+"IPv6: SLAAC, link-local and OSPFv3",
+"Address types, EUI-64, how a PC gets an address by itself, and how OSPF works in IPv6",
+"Use",
+"A \"regular\" address that is routed on the Internet",
+"Exists on every IPv6 interface, only on the link itself. Used as the gateway and for OSPFv3 neighbors",
+"Like a private address in IPv4",
+"`FF02::1` = all nodes, `FF02::2` = all routers",
+"The device itself",
+"- A way to build the 64-bit interface ID by itself from the MAC address: split the MAC in two, insert `FFFE` in the middle and flip the seventh bit.",
+"- Example: the MAC `00A0.C900.0010` becomes `2A0:C9FF:FE00:10`.",
+"- On a router: `ipv6 address 2001:db8:1::/64 eui-64`.",
+"## SLAAC: a PC that gets an address by itself",
+"- The PC sends a Router Solicitation (RS), and the router replies with a Router Advertisement (RA) carrying the prefix. The router sends RAs only if `ipv6 unicast-routing` is configured.",
+"- The PC builds the rest of the address itself (EUI-64 or random). Its gateway is the router's link-local address.",
+"- Stateless DHCPv6: the address comes from SLAAC, and the other information (such as DNS) from a DHCPv6 server. Stateful DHCPv6: the server also gives the address.",
+"- It is enabled on each interface: `ipv6 ospf 1 area 0`. There are no `network` commands.",
+"- In OSPFv3 too, the router ID is a 32-bit number (like an IPv4 address). On a router with no IPv4 address at all you must set `router-id` manually, or there are no neighbors.",
+"- Neighbors talk with link-local addresses, so in `show ipv6 route` the OSPF next hop is an `FE80::` address.",
+"## Static routing",
+"- `ipv6 route ::/0 2001:db8:12::2` is a default route.",
+"- A link-local next hop also needs an interface: `ipv6 route 2001:db8:3::/64 g0/1 FE80::2`.",
+"The router routes IPv6 and sends RAs",
+"An address with the interface ID from the MAC",
+"Sets the link-local address manually",
+"Enters the OSPFv3 settings",
+"Inside ipv6 router ospf: the router ID",
+"On an interface: enables OSPFv3 on it",
+"IPv6 addresses for each interface, including link-local",
+"The OSPFv3 neighbors",
+"On a PC in the simulator: gets an address with SLAAC",
+"Forgetting `ipv6 unicast-routing`. Without it the router does not route IPv6 and sends no RAs, so SLAAC does not work.",
+"OSPFv3 on a router with no IPv4 and no `router-id`: the message `%OSPFv3-4-NORTRID` appears and there are no neighbors.",
+"A static route with an `FE80::` next hop without naming the interface.",
+"In show ipv6 route it is normal for the OSPF next hop to be a link-local address and not a global one.",
+"What does a PC use as its IPv6 gateway when it gets an address with SLAAC?",
+"The router's link-local address",
+"The router's global address",
+"The RA is sent from the router's link-local address, and that is the PC's gateway.",
+"How do you enable OSPFv3 on an interface?",
+"ipv6 ospf 1 area 0 inside the interface",
+"router ospf 1 and then ipv6 enable",
+"OSPFv3 has no network command: it is enabled directly on each interface.",
+"Why does OSPFv3 sometimes need a manual router-id?",
+"Because with no IPv4 address there is nothing to choose a router ID from",
+"Because OSPFv3 does not support loopbacks",
+"Because the router ID is an IPv6 address",
+"The router ID is 32 bits and is chosen from IPv4 addresses. On an IPv6-only router it must be set manually.",
+"Network management: SNMP, TFTP and FTP",
+"How to monitor devices remotely, and how to back up configurations and upgrade IOS",
+"The commands in this lesson are not carried out in the simulator, but the topics matter for the exam.",
+"- There is a Manager (the monitoring system, NMS) and an Agent (software on the router or switch). The data is organized in a MIB, and each item is identified by an OID.",
+"- The Manager sends Get/Set to the agent on UDP 161. The agent sends a Trap or an Inform to the manager on UDP 162 (an Inform is acknowledged, a Trap is not).",
+"Version",
+"Community string, sent as clear text",
+"Username, authentication and encryption (authPriv)",
+"## TFTP and FTP",
+"TCP 20 (data), 21 (commands)",
+"Username and password",
+"None",
+"Yes",
+"Common use",
+"Backing up configurations, copying IOS on an internal network",
+"File transfer with authentication",
+"## Backing up and upgrading IOS",
+"- `copy running-config tftp:` backs up the configuration to a TFTP server.",
+"- `copy tftp: flash:` copies a new IOS file to flash memory. After that, `boot system flash:<file>` and `reload`.",
+"- `show flash:` shows what is in flash and how much space is left.",
+"SNMPv2c, read-only",
+"Where to send traps",
+"Back up the configuration to a TFTP server",
+"Copy a new IOS from the server",
+"What is in flash memory",
+"Thinking SNMPv2c is secure. The community is sent as clear text; only SNMPv3 encrypts.",
+"Mixing up 161 (requests to the agent) and 162 (traps to the manager).",
+"Remember the ports: SNMP UDP 161/162, TFTP UDP 69, FTP TCP 20/21, Syslog UDP 514, SSH TCP 22, Telnet TCP 23.",
+"Which SNMP version encrypts the data?",
+"Only SNMPv3 supports authentication and encryption. v1 and v2c use a clear-text community string.",
+"What is the difference between a Trap and an Inform?",
+"An Inform is acknowledged by the manager, a Trap is not",
+"A Trap is encrypted and an Inform is not",
+"An Inform is sent from the manager to the agent",
+"Both are sent from the agent to the manager on UDP 162. An Inform is more reliable because it is acknowledged.",
+"Which protocol does TFTP use?",
+"TFTP is simple: UDP 69 and no authentication.",
+"AAA: RADIUS and TACACS+",
+"Who logs in, what they may do, and what they did. And one server that manages all the users",
+"The commands in this lesson are not carried out in the simulator, but the topic matters for the exam.",
+"## The three A's",
+"Question",
+"Who are you?",
+"What are you allowed to do?",
+"Only show commands",
+"What did you do?",
+"A log of every command and connection",
+"- Instead of a user on every router, one AAA server holds all the users. A local user is also configured as a backup, in case the server is unreachable.",
+"## RADIUS vs TACACS+",
+"Developed by",
+"Open standard",
+"Encryption",
+"Only the password",
+"The whole packet",
+"A's",
+"Authentication and Authorization together",
+"All three separately",
+"Network access (802.1X, Wi-Fi)",
+"Device administration (who logs in to routers)",
+"- Authentication before a device gets network access. Three roles: Supplicant (the PC), Authenticator (the switch or AP), and Authentication Server (a RADIUS server).",
+"Enables AAA on the router",
+"A local backup user",
+"First the TACACS+ server, and if it is unreachable, the local user",
+"Defines a TACACS+ server (then address ipv4 and key)",
+"Configuring AAA without `local` as a backup. If the server fails, nobody can log in to the router.",
+"Thinking RADIUS encrypts the whole packet. It encrypts only the password.",
+"A common question: TACACS+ = TCP 49 and encrypts everything, RADIUS = UDP and encrypts only the password. In 802.1X: supplicant, authenticator, authentication server.",
+"What does Authorization decide?",
+"What the user is allowed to do",
+"Who the user is",
+"What the user did",
+"Authentication = who you are, Authorization = what you may do, Accounting = what you did.",
+"Which protocol encrypts the whole packet?",
+"TACACS+ encrypts the whole packet body. RADIUS encrypts only the password.",
+"In 802.1X, what is the switch's role?",
+"The switch passes the request between the PC (supplicant) and the RADIUS server (authentication server).",
+"Wireless: standards, channels, WLC and security",
+"Theory only: how Wi-Fi works, how to manage many APs, and how to secure it",
+"The simulator has no wireless, but the topic is part of the exam, so here is the essence.",
+"## Standards",
+"Standard",
+"Band",
+"## Channels",
+"- In 2.4GHz there are only three non-overlapping channels: 1, 6 and 11. In 5GHz there are many more non-overlapping channels.",
+"- Neighboring APs go on non-overlapping channels so they do not interfere with each other.",
+"## Terms",
+"- SSID: the network name. BSS: one AP and its devices. BSSID: the MAC of the AP's radio. ESS: several APs with the same SSID, so devices can move between them (roaming).",
+"## AP types",
+"- Autonomous: each AP is managed on its own.",
+"- Lightweight: all APs are managed from one WLC through CAPWAP tunnels (UDP 5246 for control, 5247 for data). The AP connects to an access port on the switch and is powered by PoE.",
+"- Cloud-based: managed from the cloud (for example Meraki).",
+"## Security",
+"Broken, do not use",
+"Old",
+"Very common",
+"The newest and recommended",
+"- Personal = a shared password (PSK). Enterprise = each user with their own username and password, through 802.1X and a RADIUS server.",
+"Thinking 2.4GHz has many non-overlapping channels. There are only 1, 6 and 11.",
+"Thinking WPA2-Personal uses RADIUS. Personal = a shared password, Enterprise = RADIUS.",
+"Remember: CAPWAP = UDP 5246 (control) and 5247 (data), and WPA3 uses SAE instead of PSK.",
+"Which 2.4GHz channels do not overlap?",
+"Each 2.4GHz channel is 22MHz wide, so only 1, 6 and 11 are far enough apart.",
+"How does a lightweight AP get its settings?",
+"From the WLC through CAPWAP",
+"From manual settings on each AP",
+"From a DHCP server only",
+"The WLC manages all the APs from one place through CAPWAP tunnels.",
+"What is the difference between WPA2-Personal and WPA2-Enterprise?",
+"Personal = a shared password, Enterprise = a user per person through 802.1X/RADIUS",
+"Enterprise is not encrypted",
+"Personal works only in 5GHz",
+"With Enterprise each user authenticates individually against a RADIUS server.",
+"Automation: SDN, REST API, JSON and Ansible",
+"How to manage a large network with software instead of typing commands on every device",
+"## Why automation",
+"- Fewer typing mistakes, exactly the same settings on every device, and a change to 100 devices at once.",
+"## The three planes",
+"What it does",
+"Examples",
+"Forwards the traffic itself",
+"Forwarding frames and packets, NAT, ACL",
+"Decides where to forward",
+"Managing the device",
+"- A central controller holds the control plane, and the devices mostly forward traffic.",
+"- Southbound API: from the controller to the devices (OpenFlow, NETCONF, RESTCONF). Northbound API: from the controller to applications (usually REST).",
+"- Cisco Catalyst Center (formerly DNA Center) is such a controller, with a network managed by \"intent\" (intent-based).",
+"Operation (CRUD)",
+"Example response code",
+"- REST is stateless: each request stands on its own. More codes: `401 Unauthorized`, `404 Not Found`.",
+"- A key-value data format: `{\"hostname\": \"R1\", \"interfaces\": [\"g0/0\", \"g0/1\"]}`. Curly braces = an object, square brackets = a list, and strings in double quotes.",
+"- Other formats: XML and YAML.",
+"## Configuration management tools",
+"Tool",
+"Agent on the device?",
+"Method",
+"Files",
+"No (SSH)",
+"Playbooks in YAML",
+"Yes",
+"Mixing up northbound (to applications) and southbound (to devices).",
+"Thinking Ansible needs an agent. It works over SSH, with no agent.",
+"A common question: which tool is agentless? Ansible. And which HTTP operation creates a resource? POST.",
+"Which API connects the SDN controller to the routers and switches?",
+"Southbound = downward, to the devices. Northbound = upward, to applications.",
+"Which HTTP operation reads data in REST?",
+"GET = read. POST = create, PUT/PATCH = update, DELETE = delete.",
+"Which tool works with no agent on the devices?",
+"Ansible connects over SSH and pushes the settings. Puppet and Chef need an agent.",
+"Fixing a duplex mismatch",
+"PC1 and PC2 can communicate, but the network is slow and some pings fail. Find the problem on the link between the switches and fix it.",
+"When one side is set to duplex full and the other stays on auto, the side on auto falls back to half duplex. The link comes up, but there are collisions and errors. Check with show interfaces on both sides.",
+"No duplex mismatch on the link between SW1 and SW2",
+"show interfaces f0/2 on SW1 and show interfaces f0/1 on SW2: what is the duplex on each side?",
+"PC1 pings PC2 with no packet loss",
+"Either both sides on auto (no duplex), or both duplex full",
+"SW2 (or: on SW1, f0/2 no duplex)",
+"OSPFv3 and SLAAC",
+"The routers have IPv6 addresses, but no IPv4 at all. Enable IPv6 routing and OSPFv3, and the PCs get an address by themselves with SLAAC.",
+"OSPFv3 is enabled on each interface (ipv6 ospf 1 area 0). The router ID is a 32-bit number, and on a router with no IPv4 it must be set manually. With SLAAC the PC takes the prefix from the router and builds the address itself.",
+"OSPFv3 with router IDs: R1 = 1.1.1.1, R2 = 2.2.2.2",
+"All router interfaces in OSPFv3 area 0",
+"On each interface: ipv6 ospf 1 area 0",
+"R1 and R2 are neighbors",
+"show ipv6 ospf neighbor: the neighbor should be in the FULL state",
+"PC1 and PC2 got an IPv6 address with SLAAC",
+"In each PC's command prompt: ipconfig /renew6",
+"PC1 can ping PC2 over IPv6",
+"show ipv6 route on R1: there should be an O line for the network 2001:DB8:2::/64",
+"Summary lab: a complete network",
+"A small company network: two VLANs, routing between them, DHCP, OSPF between two routers and Internet access with NAT. You build it all from scratch.",
+"This is where everything you learned comes together: VLANs and trunks, router-on-a-stick, DHCP, OSPF with a default route, and PAT. R2 is the edge router connected to the ISP. If you get stuck, each step also has a small exercise of its own.",
+"SW1: PC1 in VLAN 10 and PC2 in VLAN 20",
+"vlan 10 ← vlan 20, then interface f0/1 ← switchport access vlan 10 (and f0/2 to VLAN 20)",
+"SW1: port f0/3 to the router in trunk mode",
+"R1: subinterfaces g0/0.10 (192.168.10.254) and g0/0.20 (192.168.20.254)",
+"R1: DHCP for both VLANs, with gateway .254",
+"ip dhcp pool V10 ← network 192.168.10.0 255.255.255.0 ← default-router 192.168.10.254 (and the same for VLAN 20)",
+"PC1 and PC2 got an address by DHCP",
+"R1 learns a default route from R2 through OSPF",
+"On R2: ip route 0.0.0.0 0.0.0.0 203.0.113.2, then router ospf 1 ← default-information originate. OSPF on both routers with all the networks",
+"R2: NAT overload on the address of g0/1",
+"g0/0 ← ip nat inside, g0/1 ← ip nat outside, access-list 1 permit 192.168.0.0 0.0.255.255, then ip nat inside source list 1 interface g0/1 overload",
+"PC1 can ping PC2 and 8.8.8.8",
+"show ip route on R1 and R2, and show ip nat translations on R2 after the ping",
 "Share a lab by link / open from a link",
 "Learning: exercises, find the fault, Subnetting",
 "Undo (Ctrl+Z)",
@@ -1632,9 +2176,15 @@ const num = s => {
 const same = (a, b, m) => num(a) != null && num(b) != null && num(m) != null && ((num(a) & num(m)) >>> 0) == ((num(b) & num(m)) >>> 0);
 const linked = (d, p) => S.l.some(l => l.a == d.id && l.ap == p || l.b == d.id && l.bp == p);
 /* the device on the other end of the cable shut its port (shutdown): this side goes down/down too, as on real gear */
+/* both ends of a cable are set to a fixed speed (speed 10/100/1000) and the speeds differ: no link at all (down/down on both sides) */
+function speedBadL(l) {
+  const a = S.d.find(k => k.id == l.a), b = S.d.find(k => k.id == l.b), x = a?.spd?.[l.ap], y = b?.spd?.[l.bp];
+  return typeof x == 'number' && typeof y == 'number' && x != y
+}
 const peerDown = (d, p) => S.l.some(l => {
   const o = l.a == d.id && l.ap == p ? [l.b, l.bp] : l.b == d.id && l.bp == p ? [l.a, l.ap] : null;
   if (!o) return false;
+  if (speedBadL(l)) return true;
   const x = S.d.find(k => k.id == o[0]);
   return !!x && (x.t == 'rt' ? !!x.down?.[o[1]] : x.t == 'sw' && !!x.sw?.[o[1]]?.off)
 });
@@ -1661,6 +2211,7 @@ function peers(d, p, tag = 1) {
         o = l.a;
         op = l.ap
       } else continue;
+      if (speedBadL(l)) continue;
       const x = dev(o);
       if (x.t != 'sw') {
         const ns = x.sub?.find(q => q.p == op && q.nat);
@@ -2052,7 +2603,7 @@ function runCore(d, line) {
     'c': '(config)#',
     'i': '(config-if)#',
     d: '(dhcp-config)#',
-    r: '(config-router)#',
+    r: (echoed(d) ? ECHO.o3 : m.proto == 'ospf3') ? '(config-rtr)#' : '(config-router)#',
     l: '(config-line)#',
     v: '(config-vlan)#',
     a: '(config-nacl)#'
@@ -2062,7 +2613,9 @@ function runCore(d, line) {
   if (r = c.match(/^ping\s+(-t\s+)?(\S+?)(\s+-t)?$/i)) {
     stop();
     const ip = resolve(d, r[2]),
-      one = () => say(ping(d, ip) ? 'Reply from ' + ip + ': bytes=32 TTL=128' : failMsg(d, ip));
+      lossy = num(ip) != null && dupLossy(d, ip);
+    let k = 0;
+    const one = () => { const ok = ping(d, ip); k++; say(ok && !(lossy && k % 4 == 3) ? 'Reply from ' + ip + ': bytes=32 TTL=128' : ok ? 'Request timed out.' : failMsg(d, ip)) };
     if (num(ip) == null) return say(num(r[2]) == null && !/^\d+\.\d+/.test(r[2]) ? 'Ping request could not find host ' + r[2] + '. Please check the name and try again.' : 'Bad IP address');
     if (num(r[2]) == null) say('Pinging ' + r[2] + ' [' + ip + '] with 32 bytes of data:');
     if (r[1] || r[3]) {
@@ -4139,7 +4692,8 @@ function runEcho(d, line, next) {
   ECHO = {
     id: d.id,
     line: line.trim(),
-    mode: m.m
+    mode: m.m,
+    o3: m.proto == 'ospf3'
   };
   try {
     return next(d, line)
@@ -4164,7 +4718,7 @@ function promptCore(d) {
     c: '(config)#',
     i: '(' + i + ')#',
     d: '(dhcp-config)#',
-    r: '(config-router)#',
+    r: m.proto == 'ospf3' ? '(config-rtr)#' : '(config-router)#',
     l: '(config-line)#',
     a: '(config-nacl)#',
     v: '(config-vlan)#'
@@ -6476,12 +7030,12 @@ function ciscoPing(d, c, r) {
   try {
     fresh = !own && arpFresh(d, ip)
   } catch (e) {}
-  const ok = xpO.src ? pingFrom(d, ip, xpO.src) : ping(d, ip);
+  const ok = xpO.src ? pingFrom(d, ip, xpO.src) : ping(d, ip), lossy = ok && dupLossy(d, ip);
   let line = '',
     okc = 0;
   if (ok) {
     for (let i = 0; i < n; i++) {
-      const bad = fresh && i == 0;
+      const bad = fresh && i == 0 || lossy && i % 5 == 2;
       line += bad ? '.' : '!';
       if (!bad) okc++
     }
@@ -10730,11 +11284,11 @@ function learnOpen(tab) {
   const exDone = EXS.filter(e => done['ex-' + e.id]).length;
   const exHtml = __T(248)`<div class="lprog"><div style="width:${Math.round(exDone * 100 / EXS.length)}%"></div></div><p class="lprogt">השלמתם ${exDone} מתוך ${EXS.length} תרגילים</p>` +
     cats.map(c => { const L = EXS.filter(e => keyOf(e) == c).sort((a, b) => LV.indexOf(a.lvl) - LV.indexOf(b.lvl)); return L.length ? `<h4>${esc(c)} <small>${L.filter(e => done['ex-' + e.id]).length}/${L.length}</small></h4>` + L.map(exBtn).join('') : '' }).join('');
-  const trDone = FAULTS.filter(f => done['tr-' + f.k]).length;
+  const trDone = FAULTS1().filter(f => done['tr-' + f.k]).length;
   m.innerHTML = __T(249)`<div class="lbox"><div class="lhead"><b>למידה</b><div class="ltabs"><button data-t="ex">תרגילים</button><button data-t="tr">מצא את התקלה</button><button data-t="sub">Subnetting</button></div><button id="lclose" title="סגירה">×</button></div>
 <div class="lpane" data-p="ex"><p>כל תרגיל נפתח בלשונית חדשה, עם משימות. כשמסיימים לוחצים "בדוק" ומקבלים ✓ או ✗ על כל משימה.</p>${exHtml}</div>
 <div class="lpane" data-p="tr"><p>רשת עם שני נתבים שעבדה מצוין, ומישהו שינה בה דבר אחד. אתם לא יודעים מה. צריך למצוא ולתקן בעזרת פקודות show, ipconfig, ping וסימולציה, בדיוק כמו בשאלות התקלות במבחן.</p>
-<p>יש ${FAULTS.length} סוגי תקלות. פתרתם ${trDone} מהם.</p><button id="trgo" class="big">תן לי תקלה</button></div>
+<p>יש ${FAULTS1().length} סוגי תקלות. פתרתם ${trDone} מהם.</p><button id="trgo" class="big">תן לי תקלה</button></div>
 <div class="lpane" data-p="sub"><h4>מחשבון</h4><div class="srow" dir="ltr"><input id="sip" value="192.168.1.77" spellcheck="false"><span>/</span><input id="slen" type="number" min="0" max="32" value="26"></div><table id="sres"></table>
 <h4>חידון</h4><div id="qq"></div><div class="srow" dir="ltr"><input id="qa" spellcheck="false" placeholder="תשובה"><button id="qok">בדוק</button><button id="qnext">שאלה אחרת</button></div><div id="qr"></div><div id="qs"></div></div></div>`;
   document.body.append(m);
@@ -10747,7 +11301,7 @@ function learnOpen(tab) {
   m.addEventListener('keydown', e => { if (e.key == 'Escape') close() });
   m.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { close(); taskOpen('ex', b.dataset.ex) });
   $('#trgo').onclick = () => {
-    const d = DONE(), left = FAULTS.filter(f => !d['tr-' + f.k]), pool = left.length ? left : FAULTS;
+    const d = DONE(), left = FAULTS1().filter(f => !d['tr-' + f.k]), pool = left.length ? left : FAULTS1();
     close(); taskOpen('tr', pool[Math.floor(Math.random() * pool.length)].k)
   };
   const calc = () => {
@@ -12713,7 +13267,7 @@ learnOpen = function (tab) {
   pane.hidden = want != 'ls';
   if (want == 'ls') showLs()
 };
-document.head.insertAdjacentHTML('beforeend', "<style>#langset{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}\n#langset .lsw{display:flex;gap:4px}\n#langset .lsw button{min-width:78px}\n#langset .lsw button.on{background:var(--acc,#2fbf71);color:#fff;border-color:transparent}</style>");
+document.head.insertAdjacentHTML('beforeend', "<style>#langset{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}\n#langset .lsw{display:flex;gap:4px}\n#langset .lsw button{min-width:78px}\n#langset .lsw button.on{background:var(--acc,#2fbf71);color:#fff;border-color:transparent}\n#nlnote{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:11px;line-height:1.5;opacity:.65}</style>");
 /* language: עברית / English in Settings (the page reloads; labs are saved in localStorage) */
 const langOpen0 = $('#settings').onclick;
 $('#settings').onclick = function (e) {
@@ -12730,7 +13284,987 @@ $('#settings').onclick = function (e) {
     try { save() } catch (x) {}
     setLang(b.dataset.lang)
   })
+  const nb = document.createElement('div');
+  nb.id = 'nlnote';
+  nb.textContent = __t('NetLab הוא פרויקט לימודי עצמאי ולא מסחרי, ואין לו קשר לחברת Cisco. ‏Cisco, ‏CCNA, ‏IOS ו-Packet Tracer הם סימנים מסחריים של Cisco Systems, Inc.', 1383);
+  m.appendChild(nb)
 };
+document.head.insertAdjacentHTML('beforeend', "<style>/* practice exam tab + exercise score */\n#learnbox .exmodes{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}\n#learnbox .exmodes .big{display:flex;flex-direction:column;gap:2px;flex:1;min-width:170px;text-align:center}\n#learnbox .exmodes .big span{font-size:12px;font-weight:400;opacity:.9}\n#learnbox .excat{display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0 8px}\n#learnbox .excat select{padding:4px 8px}\n#learnbox .exnote{font-size:12px;color:var(--muted)}\n#learnbox .exhist div,#learnbox .excats>div{display:flex;align-items:center;gap:10px;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px}\n#learnbox .exhist div span:first-child,#learnbox .excats>div>span{flex:1}\n#learnbox .excats .lprog{flex:1;margin:0}\n#learnbox .good{color:#2fbf71}\n#learnbox .mid{color:#e5a50a}\n#learnbox .bad{color:var(--bad,#e5534b)}\n#learnbox .exbar{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);margin:8px 0}\n#learnbox #extime{font:600 15px monospace;color:var(--ink)}\n#learnbox #extime.low{color:var(--bad,#e5534b)}\n#learnbox .exdots{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:10px}\n#learnbox .exdots button{min-width:26px;height:24px;padding:0 4px;font-size:11px;border-radius:6px}\n#learnbox .exdots button.ans{background:color-mix(in srgb,var(--acc) 25%,transparent)}\n#learnbox .exdots button.mark{border-color:#e5a50a;box-shadow:inset 0 -2px #e5a50a}\n#learnbox .exdots button.cur{outline:2px solid var(--acc)}\n#learnbox .exq>b{display:block;font-size:15px;line-height:1.6;margin-bottom:6px}\n#learnbox .exo{display:flex;flex-direction:column;gap:6px;margin-top:8px}\n#learnbox .exo button{text-align:start;padding:9px 12px;border-radius:10px;line-height:1.5}\n#learnbox .exo button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 22%,transparent)}\n#learnbox .exnav{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}\n#learnbox .exnav .pri{background:var(--acc);color:#fff;border-color:var(--acc)}\n#learnbox .exwarn{margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid #e5a50a;font-size:13px}\n#learnbox .exres{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px;margin:8px 0;border:1px solid var(--line);border-radius:12px}\n#learnbox .exres b{font-size:40px;line-height:1.1}\n#learnbox .exres span{color:var(--ink);font-size:13px}\n#learnbox .exrev{padding:10px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.6}\n#learnbox .exrev>b{display:block;margin-bottom:4px}\n#learnbox .lv.lsc{background:color-mix(in srgb,#e5a50a 30%,transparent)}\n#task .tscore{margin:6px 0 2px;font-weight:600;font-size:14px}\n#task .tscore.good{color:#2fbf71}#task .tscore.mid{color:#e5a50a}#task .tscore.bad{color:var(--bad,#e5534b)}</style>");
+/* ===== practice exam + exercise score =====
+ * "מבחן" tab in the learning window: exam-style questions with a timer, one at a time, a review list,
+ * a score at the end with a breakdown by topic and an explanation for every wrong answer.
+ * The bank = EXAMQ (below) + every lesson quiz question (LESSONS, 51/57). A question: [text, options, right, why, topic];
+ * right is an index, or an array of indexes for "choose 2". History: netlab-exam (last 10).
+ * Exercises: the task card shows a percent score after "בדוק", the best score is kept in netlab-score. */
+const EXAMQ = [
+  [__t('באיזו שכבה במודל OSI נתב מקבל החלטות העברה?', 1384), ['Layer 3 (Network)', 'Layer 2 (Data Link)', 'Layer 4 (Transport)', 'Layer 1 (Physical)'], 0, __t('נתב מחליט לפי כתובת IP, וזו שכבה 3 (Network). סוויץ\' רגיל עובד בשכבה 2 לפי MAC.', 1385), __t('יסודות', 444)],
+  [__t('לפי מה סוויץ\' מחליט לאיזה פורט לשלוח מסגרת?', 1386), [__t('כתובת ה-MAC של היעד', 1387), __t('כתובת ה-IP של היעד', 724), __t('מספר הפורט של TCP', 1388), __t('כתובת ה-MAC של המקור', 1389)], 0, __t('הסוויץ\' מחפש את ה-MAC של היעד בטבלת ה-MAC שלו. את ה-MAC של המקור הוא רק לומד (מוסיף לטבלה).', 1390), __t('יסודות', 444)],
+  [__t('מה כתובת ה-broadcast של הרשת 192.168.10.64/26?', 1391), ['192.168.10.127', '192.168.10.128', '192.168.10.95', '192.168.10.255'], 0, __t('/26 = קפיצות של 64. הרשת 192.168.10.64 מגיעה עד 127, אז ה-broadcast הוא 192.168.10.127.', 1392), __t('יסודות', 444)],
+  [__t('כמה כתובות שמישות למחשבים יש ברשת /27?', 1393), ['30', '32', '14', '62'], 0, __t('/27 משאיר 5 ביטים למחשבים: 2⁵ = 32, פחות כתובת הרשת וה-broadcast = 30.', 1394), __t('יסודות', 444)],
+  [__t('איזו מהכתובות היא כתובת פרטית (RFC 1918)?', 1395), ['172.20.5.1', '172.32.1.1', '11.0.0.1', '192.169.1.1'], 0, __t('הטווחים הפרטיים: 10.0.0.0/8, 172.16.0.0 עד 172.31.255.255 ו-192.168.0.0/16. ‏172.32 כבר מחוץ לטווח.', 1396), __t('יסודות', 444)],
+  [__t('איזה פרוטוקול מבטיח הגעה ומתחיל חיבור עם three-way handshake?', 1397), ['TCP', 'UDP', 'ICMP', 'ARP'], 0, __t('TCP הוא connection-oriented: ‏SYN, ‏SYN-ACK, ‏ACK, ומספרי רצף לכל מקטע. UDP שולח בלי חיבור ובלי אישורים.', 1398), __t('יסודות', 444)],
+  [__t('מה תפקיד ARP?', 1399), [__t('למצוא כתובת MAC לפי כתובת IP ידועה', 1400), __t('למצוא כתובת IP לפי שם', 1401), __t('לחלק כתובות IP אוטומטית', 1402), __t('לזהות לולאות בין סוויצ\'ים', 1403)], 0, __t('ARP שואל ב-broadcast "למי יש את ה-IP הזה?" והבעלים עונה עם ה-MAC שלו. שם → IP זה DNS, וחלוקת כתובות זה DHCP.', 1404), __t('יסודות', 444)],
+  [__t('מה הסימן הנפוץ ל-duplex mismatch בין שני צדדים של כבל?', 1405), [__t('הקישור up/up, אבל יש איבוד חבילות, ‏late collisions בצד ה-half ו-CRC בצד ה-full', 1406), __t('הקישור down/down בשני הצדדים', 1407), __t('הפורט עובר ל-err-disabled', 1408), __t('המחשב מקבל כתובת 169.254.x.x', 1409)], 0, __t('ב-duplex mismatch הקישור עולה, אבל התעבורה סובלת. צד אחד ב-half (כי הוא על auto מול צד קבוע) והשני ב-full.', 1410), __t('יסודות', 444)],
+  [__t('שני צדדים של כבל הוגדרו speed 100 ו-speed 1000. מה יקרה?', 1411), [__t('הקישור לא יעלה (down/down)', 1412), __t('הקישור יעלה במהירות 100', 1413), __t('הקישור יעלה, עם CRC errors', 1414), __t('הקישור יעבור ל-half duplex', 1415)], 0, __t('כשהמהירות קבועה ושונה בשני הצדדים, אין קישור בכלל. אם צד אחד על auto, הוא מזהה את המהירות של הצד השני.', 1416), __t('יסודות', 444)],
+  [__t('מה ה-VLAN שאליו שייכים כל הפורטים בסוויץ\' Cisco חדש?', 1417), ['VLAN 1', 'VLAN 0', 'VLAN 10', 'VLAN 1002'], 0, __t('כל הפורטים מתחילים ב-VLAN 1, שהוא גם ה-native VLAN כברירת מחדל. מומלץ לא להשתמש בו למשתמשים.', 1418), __t('סוויצ\'ים ו-VLAN', 445)],
+  [__t('איזה פרוטוקול מונע לולאות בשכבה 2?', 1419), ['STP', 'VTP', 'DTP', 'CDP'], 0, __t('STP חוסם פורטים כדי שתהיה דרך אחת בלבד בין כל שני סוויצ\'ים. VTP מפיץ VLANים, ‏DTP מנהל trunk, ו-CDP מגלה שכנים.', 1420), __t('סוויצ\'ים ו-VLAN', 445)],
+  [__t('איך נבחר ה-Root Bridge ב-STP?', 1421), [__t('ה-Bridge ID הנמוך ביותר (priority ואז MAC)', 1422), __t('ה-MAC הגבוה ביותר', 1423), __t('ה-priority הגבוה ביותר', 1424), __t('הסוויץ\' עם הכי הרבה פורטים', 1425)], 0, __t('נמוך מנצח: קודם priority (ברירת מחדל 32768 + מספר ה-VLAN), ואם יש שוויון, ה-MAC הנמוך.', 1426), __t('סוויצ\'ים ו-VLAN', 445)],
+  [__t('על איזה פורט נכון להפעיל PortFast?', 1427), [__t('פורט access שמחובר למחשב או לשרת', 1428), __t('trunk בין שני סוויצ\'ים', 1429), __t('כל פורט שמחובר לנתב או לסוויץ\'', 1430), __t('כל הפורטים בסוויץ\'', 1431)], 0, __t('PortFast מדלג על שלבי ההמתנה של STP, אז שמים אותו רק בפורט של מכשיר קצה. בפורט לסוויץ\' זה עלול ליצור לולאה.', 1432), __t('סוויצ\'ים ו-VLAN', 445)],
+  [__t('אילו שני צירופים של מצבי DTP יוצרים trunk? (בחרו 2)', 1433), [__t('dynamic desirable מול dynamic auto', 1434), __t('trunk מול dynamic auto', 1435), __t('dynamic auto מול dynamic auto', 1436), __t('access מול trunk', 1437)], [0, 1], __t('צריך שלפחות צד אחד ייזום (desirable או trunk). ‏auto מול auto מחכים זה לזה ונשארים access.', 1438), __t('סוויצ\'ים ו-VLAN', 445)],
+  [__t('איזה צירוף של מצבי LACP יוצר EtherChannel?', 1439), [__t('active מול passive', 1440), __t('passive מול passive', 1441), __t('on מול active', 1442), __t('auto מול auto', 1443)], 0, __t('ב-LACP לפחות צד אחד חייב להיות active. ‏passive מול passive לא יוצר כלום, ו-on לא מדבר LACP בכלל. ‏auto הוא מצב של PAgP.', 1444), __t('סוויצ\'ים ו-VLAN', 445)],
+  [__t('איך נשלחות מסגרות של ה-native VLAN על trunk של 802.1Q?', 1445), [__t('בלי תג (untagged)', 1446), __t('עם תג של VLAN 1', 1447), __t('הן נזרקות', 1448), __t('עם תג של ה-VLAN הגבוה ביותר', 1449)], 0, __t('ה-native VLAN הוא היחיד שעובר בלי תג. לכן הוא חייב להיות זהה בשני צדי ה-trunk.', 1450), __t('סוויצ\'ים ו-VLAN', 445)],
+  [__t('מה מצב ה-violation שבו port-security עובד כברירת מחדל?', 1451), ['shutdown', 'restrict', 'protect', __t('בלי פעולה', 1452)], 0, __t('ברירת המחדל היא shutdown: הפורט עובר ל-err-disabled. ‏restrict זורק ושולח הודעה, ו-protect רק זורק בשקט.', 1453), __t('אבטחה', 448)],
+  [__t('מה ה-Administrative Distance של OSPF?', 1454), ['110', '90', '120', '1'], 0, __t('connected = 0, ‏static = 1, ‏EIGRP = 90, ‏OSPF = 110, ‏RIP = 120. נמוך יותר = אמין יותר.', 1455), __t('ניתוב', 446)],
+  [__t('לנתב יש נתיב OSPF ל-10.1.1.0/24 ונתיב static ל-10.1.0.0/16. לאן תלך חבילה ל-10.1.1.5?', 1456), [__t('לפי נתיב ה-OSPF, כי /24 ארוך יותר', 1457), __t('לפי ה-static, כי ה-AD שלו נמוך יותר', 1458), __t('לשניהם לסירוגין', 1459), __t('החבילה תיזרק', 1460)], 0, __t('קודם בוחרים את ההתאמה הארוכה ביותר (longest prefix match). ה-AD קובע רק בין נתיבים לאותה רשת בדיוק.', 1461), __t('ניתוב', 446)],
+  [__t('מה המשמעות של ip route 0.0.0.0 0.0.0.0 10.0.0.2 130 כשיש גם נתיב OSPF ל-0.0.0.0/0?', 1462), [__t('זה נתיב גיבוי (floating) שנכנס רק כשנתיב ה-OSPF נעלם', 1463), __t('הוא תמיד מנצח, כי static עדיף', 1464), __t('שני הנתיבים יעבדו יחד', 1465), __t('הפקודה לא חוקית', 1466)], 0, __t('AD של 130 גבוה מ-110 של OSPF, אז הנתיב הזה מחכה בצד ונכנס רק כשה-OSPF נופל. זה floating static route.', 1467), __t('ניתוב', 446)],
+  [__t('איזו פקודה יוצרת default route?', 1468), ['ip route 0.0.0.0 0.0.0.0 203.0.113.1', 'ip route 255.255.255.255 0.0.0.0 203.0.113.1', 'ip default-gateway 203.0.113.1', 'ip route 0.0.0.0 255.255.255.255 203.0.113.1'], 0, __t('default route = רשת 0.0.0.0 עם מסכה 0.0.0.0 (מתאים לכל כתובת). ‏ip default-gateway משמש סוויץ\' L2, לא נתב.', 1469), __t('ניתוב', 446)],
+  [__t('מה חייב להיות זהה בין שני נתבים כדי שיהיו שכני OSPF? (בחרו 2)', 1470), [__t('מספר ה-area', 1471), __t('ה-hello וה-dead timers', 1472), __t('ה-router-id', 1473), __t('מספר התהליך (process ID)', 1474)], [0, 1], __t('area, ‏timers, רשת ומסכה ואימות חייבים להתאים. ה-process ID מקומי בלבד, וה-router-id חייב להיות שונה.', 1475), 'OSPF'],
+  [__t('איך OSPF בוחר את ה-router-id כשלא הוגדר router-id ידני?', 1476), [__t('הכתובת הגבוהה ביותר של loopback, ואם אין, הכתובת הגבוהה ביותר של ממשק פעיל', 1477), __t('הכתובת הנמוכה ביותר בנתב', 1478), __t('כתובת ה-MAC של הנתב', 1479), __t('מספר אקראי', 1480)], 0, __t('הסדר: router-id ידני, loopback עם ה-IP הגבוה ביותר, ואז ממשק פעיל עם ה-IP הגבוה ביותר.', 1481), 'OSPF'],
+  [__t('לנתב יש ip ospf priority 0 על ממשק. מה זה אומר?', 1482), [__t('הנתב לעולם לא ייבחר ל-DR או BDR ברשת הזאת', 1483), __t('הנתב תמיד יהיה DR', 1484), __t('OSPF כבוי בממשק', 1485), __t('הנתב יהיה BDR', 1486)], 0, __t('priority 0 = לא משתתף בבחירה. בין השאר, ה-priority הגבוה מנצח, ואם יש שוויון, ה-router-id הגבוה.', 1487), 'OSPF'],
+  [__t('מה ה-wildcard mask של רשת /30?', 1488), ['0.0.0.3', '255.255.255.252', '0.0.0.4', '0.0.0.255'], 0, __t('wildcard = ‏255.255.255.255 פחות המסכה: ‏255.255.255.255 − 255.255.255.252 = 0.0.0.3.', 1489), 'OSPF'],
+  [__t('מה המחשבים מגדירים כשער ברירת מחדל כשיש HSRP?', 1490), [__t('את הכתובת הווירטואלית של קבוצת ה-HSRP', 1491), __t('את הכתובת של הנתב ה-active', 1492), __t('את שתי הכתובות של הנתבים', 1493), __t('את הכתובת של ה-standby', 1494)], 0, __t('זה כל הרעיון: כתובת וירטואלית אחת (כאן .254) שעוברת לנתב השני אם ה-active נופל. המחשבים לא צריכים לשנות כלום.', 1495), __t('שירותי IP', 447)],
+  [__t('ב-NAT, מה זה inside local?', 1496), [__t('הכתובת הפרטית של מחשב ברשת הפנימית', 1497), __t('הכתובת הציבורית שהמחשב מקבל אחרי התרגום', 1498), __t('הכתובת של שרת באינטרנט', 1499), __t('הכתובת של ממשק ה-outside', 1500)], 0, __t('inside local = הכתובת המקורית (פרטית) של המחשב. ‏inside global = הכתובת הציבורית שאליה הוא מתורגם.', 1501), __t('שירותי IP', 447)],
+  [__t('מה מאפשר PAT (NAT overload)?', 1502), [__t('להרבה מחשבים לצאת דרך כתובת ציבורית אחת, עם פורט שונה לכל חיבור', 1503), __t('לתת לכל מחשב כתובת ציבורית משלו', 1504), __t('להצפין את התעבורה לאינטרנט', 1505), __t('לחסום תעבורה מהאינטרנט', 1506)], 0, __t('PAT מבדיל בין החיבורים לפי מספר הפורט, ולכן כתובת ציבורית אחת מספיקה לכל הרשת.', 1507), __t('שירותי IP', 447)],
+  [__t('מה הסדר הנכון של הודעות DHCP?', 1508), ['Discover, Offer, Request, Acknowledge', 'Request, Offer, Discover, Acknowledge', 'Discover, Request, Offer, Acknowledge', 'Offer, Discover, Acknowledge, Request'], 0, __t('DORA: המחשב מחפש (Discover), השרת מציע (Offer), המחשב מבקש (Request), השרת מאשר (Acknowledge).', 1509), __t('שירותי IP', 447)],
+  [__t('למה משמשת הפקודה ip helper-address?', 1510), [__t('להעביר בקשות DHCP (broadcast) לשרת DHCP ברשת אחרת', 1511), __t('להגדיר שער ברירת מחדל לנתב', 1512), __t('להגדיר שרת DNS לנתב', 1513), __t('לעזור ל-OSPF למצוא שכנים', 1514)], 0, __t('נתב לא מעביר broadcast. ‏ip helper-address על הממשק של רשת המחשבים הופך את הבקשה ל-unicast לשרת ה-DHCP.', 1515), __t('שירותי IP', 447)],
+  [__t('ב-NTP, מה המשמעות של stratum נמוך יותר?', 1516), [__t('קרוב יותר למקור זמן מדויק', 1517), __t('רחוק יותר ממקור הזמן', 1518), __t('שעון פחות מדויק', 1519), __t('שרת שלא מסונכרן', 1520)], 0, __t('stratum 0 = שעון אטומי/GPS, ‏stratum 1 מחובר אליו ישירות, וכן הלאה. כל קפיצה מוסיפה 1.', 1521), __t('שירותי IP', 447)],
+  [__t('באיזה פורט ובאיזה פרוטוקול מנהל רשת שולח בקשות SNMP לנתב (agent)?', 1522), ['UDP 161', 'TCP 161', 'UDP 162', 'TCP 23'], 0, __t('בקשות (Get/Set) נשלחות ל-UDP 161 שב-agent. ‏Traps ו-Informs נשלחים מה-agent למנהל ב-UDP 162.', 1523), __t('שירותי IP', 447)],
+  [__t('מה רמת החומרה (severity) 0 ב-Syslog?', 1524), ['Emergency', 'Debugging', 'Informational', 'Warning'], 0, '0 Emergency, ‏1 Alert, ‏2 Critical, ‏3 Error, ‏4 Warning, ‏5 Notification, ‏6 Informational, ‏7 Debugging.', __t('שירותי IP', 447)],
+  [__t('מה נכון לגבי TFTP?', 1525), [__t('עובד ב-UDP 69 ובלי שם משתמש וסיסמה', 1526), __t('עובד ב-TCP 21 עם שם משתמש וסיסמה', 1527), __t('מצפין את הקבצים', 1528), __t('עובד רק בתוך הנתב', 1529)], 0, __t('TFTP פשוט מאוד: ‏UDP 69, בלי אימות. ‏FTP משתמש ב-TCP 20/21 ודורש שם משתמש וסיסמה.', 1530), __t('שירותי IP', 447)],
+  [__t('איפה נכון לשים ACL רגילה (standard)?', 1531), [__t('קרוב ליעד', 1246), __t('קרוב למקור', 1248), __t('תמיד על ממשק ה-outside', 1532), __t('על כל הממשקים', 1533)], 0, __t('standard ACL בודקת רק את כתובת המקור, אז אם שמים אותה קרוב למקור היא תחסום יותר מדי. extended ACL שמים קרוב למקור.', 1534), __t('אבטחה', 448)],
+  [__t('מה קורה לחבילה שלא מתאימה לאף שורה ב-ACL?', 1535), [__t('היא נזרקת (implicit deny any)', 1536), __t('היא עוברת', 1537), __t('היא נשלחת לנתב אחר', 1538), __t('היא נשמרת בזיכרון', 1539)], 0, __t('בסוף כל ACL יש deny any שלא רואים. לכן ACL עם deny בלבד חוסמת הכל.', 1540), __t('אבטחה', 448)],
+  [__t('מה צריך להגדיר בנתב לפני crypto key generate rsa? (בחרו 2)', 1541), [__t('hostname שאינו ברירת המחדל', 1542), 'ip domain-name', 'enable password', 'service dhcp'], [0, 1], __t('שם המפתח בנוי מה-hostname וה-domain name, לכן שניהם צריכים להיות מוגדרים. אחר כך: username ו-login local ב-vty.', 1543), __t('אבטחה', 448)],
+  [__t('מה ההבדל העיקרי בין TACACS+ ל-RADIUS?', 1544), [__t('TACACS+ עובד ב-TCP 49 ומצפין את כל החבילה, ו-RADIUS עובד ב-UDP ומצפין רק את הסיסמה', 1545), __t('RADIUS הוא של Cisco ו-TACACS+ הוא תקן פתוח', 1546), __t('TACACS+ לא תומך ב-Authorization', 1547), __t('אין ביניהם הבדל', 1548)], 0, __t('TACACS+ (של Cisco) מפריד בין Authentication, ‏Authorization ו-Accounting ומצפין הכל. ‏RADIUS הוא תקן פתוח, ‏UDP 1812/1813.', 1549), __t('אבטחה', 448)],
+  [__t('ב-DHCP Snooping, איזה פורט מגדירים trusted?', 1550), [__t('הפורט שמוביל לשרת ה-DHCP האמיתי', 1551), __t('כל הפורטים של המחשבים', 1552), __t('אף פורט', 1553), __t('רק פורטים ב-VLAN 1', 1554)], 0, __t('רק מפורט trusted מותר לקבל תשובות DHCP (Offer/Ack). כך מחשב שמתחזה לשרת DHCP נחסם.', 1555), __t('אבטחה', 448)],
+  [__t('מה ה-prefix של כתובות link-local ב-IPv6?', 1556), ['FE80::/10', 'FF00::/8', '2000::/3', 'FC00::/7'], 0, __t('FE80::/10 = link-local (רק על הקישור). ‏FF00::/8 = multicast, ‏2000::/3 = global unicast, ‏FC00::/7 = unique local.', 1557), 'IPv6'],
+  [__t('מה EUI-64 עושה כדי לבנות את 64 הביטים של ה-interface ID?', 1558), [__t('מכניס FFFE באמצע כתובת ה-MAC והופך את הביט השביעי', 1559), __t('מעתיק את כתובת ה-IPv4', 1560), __t('בוחר מספר אקראי', 1561), __t('משתמש במספר הפורט', 1562)], 0, __t('MAC של 48 ביט מתפצל לשניים, FFFE באמצע (64 ביט), והביט השביעי מתהפך (U/L bit).', 1563), 'IPv6'],
+  [__t('מה הכתיבה המקוצרת הנכונה של 2001:0db8:0000:0000:0000:0000:0000:0001?', 1564), ['2001:db8::1', '2001:db8:0::0:1::', '2001:db8::0001::', '21:db8::1'], 0, __t('מורידים אפסים מובילים בכל קבוצה, ומחליפים רצף אחד של קבוצות אפס ב-:: (רק פעם אחת).', 1565), 'IPv6'],
+  [__t('איך מחשב מקבל כתובת IPv6 ב-SLAAC?', 1566), [__t('לוקח את ה-prefix מה-Router Advertisement ובונה לבד את ה-interface ID', 1567), __t('מקבל כתובת מלאה משרת DHCPv6', 1568), __t('מעתיק את כתובת הנתב', 1569), __t('מקבל כתובת רק ידנית', 1570)], 0, __t('הנתב (עם ipv6 unicast-routing) שולח RA עם ה-prefix, והמחשב משלים לבד (EUI-64 או אקראי). השער הוא ה-link-local של הנתב.', 1571), 'IPv6'],
+  [__t('ב-OSPFv3 על נתב שאין לו אף כתובת IPv4, מה צריך להגדיר?', 1572), [__t('router-id ידני תחת ipv6 router ospf', 1573), __t('כלום, הוא ייקח router-id מכתובת ה-IPv6', 1574), 'network statement', 'ipv6 ospf priority 0'], 0, __t('גם OSPFv3 משתמש ב-router-id של 32 ביט. בלי IPv4 אין ממה לבחור (%OSPFv3-4-NORTRID) ואין שכנים עד שמגדירים router-id.', 1575), 'IPv6'],
+  [__t('אילו ערוצים ב-2.4GHz לא חופפים זה לזה?', 1576), ['1, 6, 11', '1, 2, 3', '1, 5, 9, 13', '36, 40, 44'], 0, __t('ב-2.4GHz כל ערוץ רחב 22MHz, ולכן רק 1, 6 ו-11 לא חופפים. ‏36/40/44 הם ערוצים של 5GHz.', 1577), __t('אלחוט ואוטומציה', 1578)],
+  [__t('מה תפקיד WLC ברשת אלחוטית עם Lightweight APs?', 1579), [__t('ניהול מרכזי של כל ה-APs (הגדרות, ערוצים, אבטחה) דרך מנהרות CAPWAP', 1580), __t('לתת חשמל ל-APs', 1581), __t('להחליף את הנתב', 1582), __t('להצפין את התעבורה הקווית', 1583)], 0, __t('Lightweight AP לא מנוהל לבד: הוא מקבל את ההגדרות מה-WLC דרך CAPWAP. ‏PoE הוא מה שנותן להם חשמל.', 1584), __t('אלחוט ואוטומציה', 1578)],
+  [__t('בקשת REST עם HTTP GET משמשת בדרך כלל כדי:', 1585), [__t('לקרוא מידע', 1586), __t('ליצור משאב חדש', 1587), __t('למחוק משאב', 1588), __t('לעדכן משאב קיים', 1589)], 0, __t('CRUD ב-REST: ‏POST = יצירה, ‏GET = קריאה, ‏PUT/PATCH = עדכון, ‏DELETE = מחיקה.', 1590), __t('אלחוט ואוטומציה', 1578)],
+  [__t('ב-SDN, מה ה-Northbound API?', 1591), [__t('הממשק בין ה-Controller לאפליקציות שמעליו', 1592), __t('הממשק בין ה-Controller לסוויצ\'ים ולנתבים', 1593), __t('כבל הקונסול', 1594), __t('פרוטוקול ניתוב', 1595)], 0, __t('Northbound = כלפי מעלה, לאפליקציות (לרוב REST). ‏Southbound = כלפי מטה, למכשירים (למשל OpenFlow, ‏NETCONF).', 1596), __t('אלחוט ואוטומציה', 1578)],
+];
+
+/* the whole bank: exam questions + lesson quizzes */
+function examBank() {
+  const fromLessons = (typeof LESSONS != 'undefined' ? LESSONS : []).flatMap(l => (l.quiz || []).map(([q, o, ok, why]) => [q, o, ok, why, l.cat]));
+  return EXAMQ.concat(fromLessons)
+}
+const EXAM_HIST = () => { try { return JSON.parse(localStorage.getItem('netlab-exam')) || [] } catch (e) { return [] } };
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]] } return a };
+let EXAM = null;
+
+function examStart(pane) {
+  clearInterval(EXAM?.tm);
+  EXAM = null;
+  const h = EXAM_HIST(), bank = examBank(), cats = [...new Set(bank.map(q => q[4]))];
+  const best = h.length ? Math.max(...h.map(x => x.pct)) : null;
+  pane.innerHTML = __T(1599)`<p>מבחן תרגול בסגנון מבחן ה-CCNA: שאלה אחת בכל פעם, עם שעון. אפשר לדלג, לסמן שאלה לבדיקה ולחזור אליה. בסוף מקבלים ציון, פירוט לפי נושא והסבר לכל טעות.</p>
+<p class="exnote">במאגר יש ${bank.length} שאלות. כדי להרגיש מוכנים למבחן, כוונו ל-85% ומעלה.</p>
+<div class="exmodes"><button class="big" data-n="20" data-min="25"><b>מבחן קצר</b><span>20 שאלות · 25 דקות</span></button><button class="big" data-n="50" data-min="60"><b>מבחן מלא</b><span>50 שאלות · 60 דקות</span></button></div>
+<label class="excat"><span>נושא:</span><select id="excat"><option value="">כל הנושאים</option>${cats.map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
+${h.length ? __T(1598)`<h4>מבחנים קודמים</h4><p class="exnote">הציון הטוב ביותר: <b>${best}%</b></p><div class="exhist">${h.slice(-5).reverse().map(x => __T(1597)`<div><span>${new Date(x.t).toLocaleDateString(LANG == 'en' ? 'en-GB' : 'he-IL')}</span><span>${x.n} שאלות</span><b class="${x.pct >= 85 ? 'good' : x.pct >= 70 ? 'mid' : 'bad'}">${x.pct}%</b></div>`).join('')}</div>` : ''}`;
+  pane.querySelectorAll('[data-n]').forEach(b => b.onclick = () => {
+    const cat = pane.querySelector('#excat').value, pool = shuffle(bank.filter(q => !cat || q[4] == cat));
+    const n = Math.min(+b.dataset.n, pool.length);
+    EXAM = { q: pool.slice(0, n).map(q => ({ q, order: shuffle(q[1].map((o, j) => j)), ans: [], mark: false })), i: 0, end: Date.now() + Math.round(+b.dataset.min * n / +b.dataset.n) * 60000, pane };
+    examShow()
+  })
+}
+function examShow() {
+  const E = EXAM, pane = E?.pane;
+  if (!E || !pane?.isConnected) return;
+  const it = E.q[E.i], [q, opts, ok] = it.q, multi = Array.isArray(ok);
+  pane.innerHTML = __T(1604)`<div class="exbar"><span>שאלה ${E.i + 1} מתוך ${E.q.length}</span><span id="extime" dir="ltr"></span></div>
+<div class="exdots">${E.q.map((x, k) => `<button data-k="${k}" class="${k == E.i ? 'cur ' : ''}${x.ans.length ? 'ans ' : ''}${x.mark ? 'mark' : ''}" title="${k + 1}">${k + 1}</button>`).join('')}</div>
+<div class="exq"><b>${lsTxt(q)}</b>${multi ? __T(1600)`<div class="exnote">בחרו ${ok.length} תשובות</div>` : ''}<div class="exo">${it.order.map(j => `<button data-o="${j}" class="${it.ans.includes(j) ? 'on' : ''}"><span>${lsTxt(opts[j])}</span></button>`).join('')}</div></div>
+<div class="exnav"><button id="exprev" ${E.i ? '' : 'disabled'}>→ הקודמת</button><button id="exmark">${it.mark ? __t('★ מסומנת', 1601) : __t('☆ סמן לבדיקה', 1602)}</button>${E.i < E.q.length - 1 ? __t('<button id="exnext" class="pri">הבאה ←</button>', 1603) : ''}<button id="exend" class="${E.i == E.q.length - 1 ? 'pri' : ''}">סיום המבחן</button></div>`;
+  pane.querySelectorAll('.exo button').forEach(b => b.onclick = () => {
+    const j = +b.dataset.o;
+    if (multi) it.ans = it.ans.includes(j) ? it.ans.filter(x => x != j) : it.ans.concat(j).slice(-ok.length);
+    else it.ans = [j];
+    examShow()
+  });
+  pane.querySelectorAll('.exdots button').forEach(b => b.onclick = () => { E.i = +b.dataset.k; examShow() });
+  pane.querySelector('#exprev').onclick = () => { E.i--; examShow() };
+  pane.querySelector('#exmark').onclick = () => { it.mark = !it.mark; examShow() };
+  if (pane.querySelector('#exnext')) pane.querySelector('#exnext').onclick = () => { E.i++; examShow() };
+  pane.querySelector('#exend').onclick = () => {
+    const left = E.q.filter(x => !x.ans.length).length;
+    const box = pane.querySelector('.exnav');
+    if (left && !E.sure) { E.sure = 1; box.insertAdjacentHTML('afterend', __T(1605)`<div class="exwarn">יש ${left} שאלות בלי תשובה. ללחוץ שוב על "סיום המבחן" כדי לסיים בכל זאת.</div>`); return }
+    examEnd()
+  };
+  examTick();
+  clearInterval(E.tm);
+  E.tm = setInterval(examTick, 1000)
+}
+function examTick() {
+  const E = EXAM;
+  if (!E || !E.pane.isConnected) { clearInterval(E?.tm); return }
+  const s = Math.max(0, Math.round((E.end - Date.now()) / 1000)), el = E.pane.querySelector('#extime');
+  if (el) { el.textContent = '⏱ ' + String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); el.className = s < 120 ? 'low' : '' }
+  if (!s) examEnd(true)
+}
+const examRight = it => { const ok = it.q[2]; return Array.isArray(ok) ? it.ans.length == ok.length && ok.every(j => it.ans.includes(j)) : it.ans[0] === ok };
+function examEnd(timeout) {
+  const E = EXAM;
+  if (!E) return;
+  clearInterval(E.tm);
+  const good = E.q.filter(examRight).length, pct = Math.round(good * 100 / E.q.length), pane = E.pane;
+  const h = EXAM_HIST(); h.push({ t: Date.now(), n: E.q.length, pct });
+  try { localStorage.setItem('netlab-exam', JSON.stringify(h.slice(-10))) } catch (e) {}
+  const by = {};
+  E.q.forEach(it => { const c = it.q[4]; by[c] = by[c] || [0, 0]; by[c][1]++; if (examRight(it)) by[c][0]++ });
+  const wrong = E.q.filter(it => !examRight(it));
+  pane.innerHTML = __T(1614)`${timeout ? __t('<div class="exwarn">⏱ הזמן נגמר</div>', 1606) : ''}<div class="exres ${pct >= 85 ? 'good' : pct >= 70 ? 'mid' : 'bad'}"><b>${pct}%</b><span>${good} נכונות מתוך ${E.q.length}</span><span>${pct >= 85 ? __t('מצוין! אתם מוכנים.', 1607) : pct >= 70 ? __t('קרוב! חזרו על הנושאים החלשים ונסו שוב.', 1608) : __t('צריך עוד תרגול. כדאי לחזור לשיעורים של הנושאים החלשים.', 1609)}</span></div>
+<h4>לפי נושא</h4><div class="excats">${Object.entries(by).map(([c, [a, n]]) => `<div><span>${esc(c)}</span><div class="lprog"><div style="width:${Math.round(a * 100 / n)}%"></div></div><b>${a}/${n}</b></div>`).join('')}</div>
+${wrong.length ? __T(1610)`<h4>התשובות שטעיתם בהן (${wrong.length})</h4>` + wrong.map(it => { const [q, o, ok, why] = it.q, R = [].concat(ok); return __T(1612)`<div class="exrev"><b>${lsTxt(q)}</b><div class="bad">התשובה שלכם: ${it.ans.length ? it.ans.map(j => lsTxt(o[j])).join(' · ') : __t('אין תשובה', 1611)}</div><div class="good">התשובה הנכונה: ${R.map(j => lsTxt(o[j])).join(' · ')}</div><div>${lsTxt(why)}</div></div>` }).join('') : __t('<p>אין אף טעות. כל הכבוד! ✓</p>', 1613)}
+<div class="exnav"><button id="exagain" class="pri">מבחן חדש</button></div>`;
+  pane.querySelector('#exagain').onclick = () => examStart(pane);
+  pane.scrollTop = 0;
+  EXAM = null
+}
+
+/* the "מבחן" tab */
+const learnOpen54 = learnOpen;
+learnOpen = function (tab) {
+  if (arranging || document.getElementById('learnbox')) return;
+  const want = tab || ltab() || 'ls';
+  learnOpen54(want == 'exam' ? 'ex' : want);
+  const m = document.getElementById('learnbox');
+  if (!m) return;
+  const btn = document.createElement('button');
+  btn.dataset.t = 'exam'; btn.textContent = __t('מבחן', 1615);
+  m.querySelector('.ltabs').append(btn);
+  const pane = document.createElement('div');
+  pane.className = 'lpane'; pane.dataset.p = 'exam';
+  m.querySelector('.lbox').append(pane);
+  const showExam = () => {
+    m.querySelectorAll('.ltabs button').forEach(b => b.classList.toggle('on', b == btn));
+    m.querySelectorAll('.lpane').forEach(p => p.hidden = p != pane);
+    try { localStorage.setItem('netlab-learn-tab', 'exam') } catch (e) {}
+  };
+  btn.onclick = showExam;
+  examStart(pane);
+  pane.hidden = want != 'exam';
+  if (want == 'exam') showExam();
+  /* best exercise score on exercises that are not finished yet */
+  const sc = SCORES();
+  m.querySelectorAll('[data-ex]').forEach(b => {
+    const v = sc[b.dataset.ex];
+    if (v != null && v < 100 && !b.classList.contains('done')) b.querySelector('i.lv')?.insertAdjacentHTML('beforebegin', `<i class="lv lsc">${v}%</i>`)
+  })
+};
+
+/* ---------- exercise score in percent ---------- */
+const SCORES = () => { try { return JSON.parse(localStorage.getItem('netlab-score')) || {} } catch (e) { return {} } };
+const taskUI54 = taskUI;
+taskUI = function () {
+  taskUI54.apply(this, arguments);
+  const t = S.task, box = document.getElementById('task');
+  if (!t || !box || t.kind != 'ex') return;
+  const st = taskSteps();
+  if (st.length && t.res.length == st.length) {
+    const pct = Math.round(t.res.filter(x => x === true).length * 100 / st.length);
+    box.querySelector('.tbtn')?.insertAdjacentHTML('beforebegin', __T(1616)`<div class="tscore ${pct == 100 ? 'good' : pct >= 50 ? 'mid' : 'bad'}">ציון: ${pct}%</div>`);
+    if (t.scored !== pct) {
+      t.scored = pct;
+      const o = SCORES();
+      if (!(o[t.id] >= pct)) { o[t.id] = pct; try { localStorage.setItem('netlab-score', JSON.stringify(o)) } catch (e) {} }
+    }
+  }
+};
+/* ===== IPv6 in IOS format =====
+ * show ipv6 interface brief / show ipv6 route / show ipv6 ospf neighbor like real IOS,
+ * static routes: ::/0, next hop, exit interface, link-local next hop, AD (floating),
+ * ipv6 address X/64 eui-64, link-local addresses (EUI-64 from the MAC),
+ * OSPFv3: router-id (a router with no IPv4 address has no router-id = no neighbors, %OSPFv3-4-NORTRID),
+ * PC: SLAAC (ipconfig /renew6: prefix from the router + EUI-64, gateway = the router's link-local), Windows-style ping. */
+CMDS.push(['ipv6', 'route', '*', '*', '*'], ['ipv6', 'route', '*', '*', '*', '*'], ['no', 'ipv6', 'route', '*', '*'], ['no', 'ipv6', 'route', '*', '*', '*'],
+  ['no', 'ipv6', 'route', '*', '*', '*', '*'], ['ipv6', 'address', '*', 'eui-64'], ['no', 'ipv6', 'address'], ['no', 'ipv6', 'address', '*'],
+  ['show', 'ipv6', 'route'], ['show', 'ipv6', 'route', 'static'], ['show', 'ipv6', 'route', 'ospf'], ['show', 'ipv6', 'interface', 'brief'],
+  ['show', 'ipv6', 'ospf', 'neighbor'], ['show', 'ipv6', 'ospf'], ['show', 'ipv6', 'protocols'], ['clear', 'ipv6', 'ospf', 'process'], ['no', 'ipv6', 'unicast-routing'],
+  ['no', 'ipv6', 'ospf', '*', 'area', '*'], ['ipv6', 'router', 'ospf', '*'], ['no', 'ipv6', 'router', 'ospf', '*']);
+WORDS.push('eui-64', 'link-local', 'unicast-routing');
+
+/* BigInt -> IOS text: uppercase, longest run of zero groups as :: */
+function big6(n) {
+  const g = [];
+  for (let i = 7; i >= 0; i--) g.push(Number((n >> BigInt(i * 16)) & 0xffffn).toString(16).toUpperCase());
+  let bs = -1, bl = 1;
+  for (let i = 0; i < 8;) {
+    if (g[i] != '0') { i++; continue }
+    let j = i;
+    while (j < 8 && g[j] == '0') j++;
+    if (j - i > bl) { bs = i; bl = j - i }
+    i = j
+  }
+  return bs < 0 ? g.join(':') : g.slice(0, bs).join(':') + '::' + g.slice(bs + bl).join(':')
+}
+const up6 = a => n6(a) == null ? String(a || '').toUpperCase() : big6(n6(a));
+const net6 = (a, len) => len <= 0 ? '::' : big6((n6(a) >> BigInt(128 - len)) << BigInt(128 - len));
+/* EUI-64: the MAC split in two, FFFE in the middle, the 7th bit flipped */
+function eui64(prefix, d, p) {
+  const b = mac(d, p).replace(/\./g, '').match(/../g).map(x => parseInt(x, 16));
+  b[0] ^= 2;
+  const id = [b[0] << 8 | b[1], b[2] << 8 | 0xff, 0xfe << 8 | b[3], b[4] << 8 | b[5]].reduce((n, x) => (n << 16n) + BigInt(x), 0n);
+  return big6(((n6(prefix) ?? 0n) >> 64n << 64n) | id)
+}
+const isLL6 = a => /^fe[89ab]/i.test(String(a || ''));
+/* the link-local address of a port (configured, or automatic EUI-64) */
+const ll6 = (d, p) => d.t == 'rt' ? d.v6x?.[p]?.ll || eui64('FE80::', d, p) : eui64('FE80::', d, 0);
+/* OSPFv3 router-id: configured, else the highest IPv4 loopback, else the highest IPv4 interface address */
+function rid6(d) {
+  if (d.o3rid) return d.o3rid;
+  const lo = Object.values(d.lo || {}).filter(o => !o.off && num(o.ip) != null).map(o => o.ip);
+  const all = lo.length ? lo : ips(d).map(f => f.ip).filter(ip => num(ip) != null);
+  return all.sort((a, b) => num(b) - num(a))[0] || null
+}
+
+/* no router-id = OSPFv3 does not start = no neighbors */
+const nbr6Rid = nbr6;
+nbr6 = function (r) { return r.ospf3 && rid6(r) ? nbr6Rid(r).filter(n => rid6(n.r)) : [] };
+
+/* learned routes with cost (110/cost) and the exit port */
+learned6 = function (d) {
+  const o = [], q = [[d, null, 0, null]], seen = new Set([d.id]);
+  while (q.length) {
+    const [r, first, h, fp] = q.shift();
+    if (first)
+      for (const f of ifs6(r))
+        if (f.area != null && !ifs6(d).some(g => in6(f.a, g.a, g.len)) && !o.some(x => in6(f.a, x.net, x.len))) o.push({ net: f.a, len: f.len, nh: first, p: fp, cost: h + 1, area: f.area });
+    for (const n of nbr6(r))
+      if (!seen.has(n.r.id)) { seen.add(n.r.id); q.push([n.r, first || n.a, h + 1, fp ?? n.p]) }
+  }
+  return o
+};
+
+/* static route usable? (exit interface up, or the next hop is in a connected network / a neighbor's link-local) */
+function r6ok(d, r) {
+  const mine = ifs6(d);
+  if (r.exit != null) return mine.some(f => f.p == r.exit) || (d.v6x?.[r.exit] && linked(d, r.exit) && !d.down?.[r.exit]);
+  return mine.some(f => in6(r.nh, f.a, f.len))
+}
+/* the best route toward dst: longest prefix, then lowest AD */
+function best6(d, dst) {
+  const c = (d.r6 || []).filter(r => in6(dst, r.net, r.len) && r6ok(d, r)).map(r => ({ ...r, ad: r.ad || 1, k: 'S' }))
+    .concat(learned6(d).filter(r => in6(dst, r.net, r.len)).map(r => ({ ...r, ad: 110, k: 'O' })));
+  return c.sort((a, b) => b.len - a.len || a.ad - b.ad)[0] || null
+}
+/* the neighbor on port p that owns address a (global or link-local) */
+function peerOn6(d, p, a) {
+  for (const [x, q] of peers(d, p)) {
+    if (isLL6(a) ? eq6(ll6(x, q), a) : ifs6(x).some(f => f.p == q && eq6(f.a, a))) return x
+  }
+  return null
+}
+route6 = function (d, dst, ttl = 16) {
+  if (ttl < 1 || n6(dst) == null) return null;
+  const mine = ifs6(d);
+  if (mine.some(f => eq6(f.a, dst))) return d;
+  const c = mine.find(f => in6(dst, f.a, f.len));
+  if (c) return peer6(d, c.p, dst)?.[0] || null;
+  let hop;
+  if (d.t == 'rt') {
+    if (!d.uni) return null;
+    hop = best6(d, dst);
+    if (!hop) return null
+  } else {
+    if (!d.gw6) return null;
+    hop = { nh: d.gw6, exit: isLL6(d.gw6) ? 0 : null }
+  }
+  let x = null;
+  if (hop.nh && isLL6(hop.nh)) x = hop.exit != null ? peerOn6(d, hop.exit, hop.nh) : null;
+  else if (hop.nh) { const o = mine.find(f => in6(hop.nh, f.a, f.len)); x = o ? peerOn6(d, o.p, hop.nh) : null }
+  else if (hop.exit != null) x = peers(d, hop.exit).map(([y]) => y).find(y => y.t == 'rt') || null;
+  return x && x.t == 'rt' ? route6(x, dst, ttl - 1) : null
+};
+
+/* ---------- show commands ---------- */
+function v6Brief(d) {
+  const o = [], rows = [...Array(ports(d)).keys()];
+  for (const p of rows) {
+    const [s, pr] = stOf(d, p), f = d.v6?.[p], x = d.v6x?.[p] || {}, on = f || x.en || x.ll || x.auto;
+    o.push((ifLong(d, p)).padEnd(23) + '[' + s + '/' + pr + ']');
+    if (on) o.push('    ' + ll6(d, p));
+    if (f) o.push('    ' + up6(f.a));
+    if (!on) o.push('    unassigned')
+  }
+  return o.join('\n')
+}
+function v6Routes(d, only) {
+  const R = [], add = (k, net, len, ad, met, via) => R.push((k.padEnd(4)) + net + '/' + len + ' [' + ad + '/' + met + ']\n     ' + via);
+  if (!only) for (const f of ifs6(d)) {
+    add('C', net6(f.a, f.len), f.len, 0, 0, 'via ' + ifLong(d, f.p) + ', directly connected');
+    add('L', up6(f.a), 128, 0, 0, 'via ' + ifLong(d, f.p) + ', receive')
+  }
+  const st = (d.r6 || []).filter(r => r6ok(d, r)), lrn = learned6(d);
+  const better = (net, len, ad) => st.concat(lrn.map(r => ({ ...r, ad: 110 }))).some(r => r.len == len && net6(r.net, r.len) == net6(net, len) && (r.ad || 1) < ad);
+  if (!only || only == 'static') for (const r of st) {
+    if (better(r.net, r.len, r.ad || 1)) continue;
+    const via = r.nh && r.exit != null ? 'via ' + up6(r.nh) + ', ' + ifLong(d, r.exit) : r.nh ? 'via ' + up6(r.nh) : 'via ' + ifLong(d, r.exit) + ', directly connected';
+    add('S', net6(r.net, r.len), r.len, r.ad || 1, 0, via)
+  }
+  if (!only || only == 'ospf') for (const r of lrn) {
+    if (better(r.net, r.len, 110)) continue;
+    const x = peerOn6(d, r.p, r.nh), q = x ? peers(d, r.p).find(([y]) => y == x)?.[1] : null;
+    add('O', net6(r.net, r.len), r.len, 110, r.cost, 'via ' + (x != null && q != null ? ll6(x, q) : up6(r.nh)) + ', ' + ifLong(d, r.p))
+  }
+  if (!only) add('L', 'FF00::', 8, 0, 0, 'via Null0, receive');
+  return ['IPv6 Routing Table - default - ' + R.length + ' entries',
+    'Codes: C - Connected, L - Local, S - Static, U - Per-user Static route',
+    '       B - BGP, R - RIP, H - NHRP, I1 - ISIS L1',
+    '       I2 - ISIS L2, IA - ISIS interarea, IS - ISIS summary, D - EIGRP',
+    '       EX - EIGRP external, ND - ND Default, NDp - ND Prefix, DCE - Destination',
+    '       NDr - Redirect, O - OSPF Intra, OI - OSPF Inter, OE1 - OSPF ext 1',
+    '       OE2 - OSPF ext 2, ON1 - OSPF NSSA ext 1, ON2 - OSPF NSSA ext 2',
+    '       a - Application'].concat(R).join('\n')
+}
+function v6Nbrs(d) {
+  if (!d.ospf3 || !rid6(d)) return '';
+  const me = rid6(d), o = ['', '            OSPFv3 Router with ID (' + me + ') (Process ID ' + (d.o3pid || 1) + ')', '',
+    'Neighbor ID     Pri   State           Dead Time   Interface ID    Interface'];
+  for (const n of nbr6(d)) {
+    const id = rid6(n.r), q = peers(d, n.p).find(([y]) => y == n.r)?.[1] ?? 0;
+    o.push(id.padEnd(16) + '1'.padStart(3) + '   ' + ('FULL/' + (num(id) > num(me) ? 'DR' : 'BDR')).padEnd(16) + '00:00:3' + (5 + n.p % 5) + '    ' + String(q + 1).padEnd(16) + ifLong(d, n.p))
+  }
+  return o.join('\n')
+}
+
+/* ---------- commands (layer of extra(): 90-layers.js) ---------- */
+function cmdIpv6Full(d, c, m, say, next) {
+  if (m.ask) return next(d, c, m, say);
+  let r;
+  const t = c.trim().replace(/\s+/g, ' '), done = () => { save(); draw(); return true },
+    cfg = m.m != '>' && m.m != '#', priv = m.m != '>';
+  /* PCs and servers */
+  if (d.t == 'pc' || d.t == 'sv') {
+    if ((r = t.match(/^ping (?:-6 )?(\S*:\S*)$/i)) && n6(r[1]) != null) {
+      const ok = ping6(d, r[1]);
+      say('Pinging ' + r[1] + ' with 32 bytes of data:');
+      say('');
+      for (let i = 0; i < 4; i++) say(ok ? 'Reply from ' + r[1] + ': time<1ms' : 'Request timed out.');
+      return true
+    }
+    if (/^ipconfig \/renew6$/i.test(t)) {
+      for (const [x, q] of peers(d, 0)) {
+        const f = x.t == 'rt' && x.uni && ifs6(x).find(f => f.p == q && f.len == 64);
+        if (f) {
+          snap();
+          d.ip6 = eui64(f.a, d, 0).toLowerCase();
+          d.gw6 = ll6(x, q).toLowerCase();
+          say('');
+          say('   IPv6 Address. . . . . . . . . . . : ' + d.ip6 + '   (SLAAC: ' + net6(f.a, 64).toLowerCase() + '/64 + EUI-64)');
+          say('   Link-local IPv6 Address . . . . . : ' + ll6(d, 0).toLowerCase());
+          say('   Default Gateway . . . . . . . . . : ' + d.gw6);
+          return done()
+        }
+      }
+      say('No IPv6 router advertisement received (is ipv6 unicast-routing on the router?)');
+      return true
+    }
+    if (/^ipconfig( \/all)?$/i.test(t) && (d.ip6 || d.gw6)) {
+      const f = iface(d, 0);
+      say(`IPv4: ${f.ip || '-'}\nMask: ${f.mask}\nGateway: ${d.gw || '-'}\nIPv6: ${d.ip6 || '-'}\nLink-local IPv6: ${ll6(d, 0).toLowerCase()}\nIPv6 Gateway: ${d.gw6 || '-'}`);
+      return true
+    }
+    return next(d, c, m, say)
+  }
+  if (d.t != 'rt') return next(d, c, m, say);
+  /* router mode of OSPFv3 */
+  if (m.m == 'r' && m.proto == 'ospf3') {
+    if ((r = t.match(/^router-id (\S+)$/i))) {
+      if (num(r[1]) == null) return say("% Invalid input detected at '^' marker."), true;
+      snap(); d.o3rid = r[1]; return done()
+    }
+    if (/^no router-id$/i.test(t)) { snap(); delete d.o3rid; return done() }
+    if (/^(exit|end)$/i.test(t)) { delete m.proto; return next(d, c, m, say) }
+    if (/^(network|passive-interface|default-information|redistribute)\b/i.test(t)) return say("% Invalid input detected at '^' marker."), true;
+  }
+  if ((r = t.match(/^ipv6 router ospf (\d+)$/i)) && cfg) {
+    snap();
+    d.ospf3 = true; d.o3pid = +r[1];
+    m.m = 'r'; m.proto = 'ospf3';
+    if (!rid6(d)) say('%OSPFv3-4-NORTRID: OSPFv3 process ' + r[1] + ' could not pick a router-id,\nplease configure manually');
+    return done()
+  }
+  if ((r = t.match(/^no ipv6 router ospf (\d+)$/i)) && cfg) {
+    snap(); delete d.ospf3; delete d.o3rid; for (const p in d.v6 || {}) delete d.v6[p].area; return done()
+  }
+  if ((r = t.match(/^ipv6 ospf (\d+) area (\d+)$/i)) && m.m == 'i') {
+    if (!d.v6?.[m.p] && !d.v6x?.[m.p]) return next(d, c, m, say);
+    const first = !d.ospf3;
+    const res = next(d, c, m, say);
+    d.o3pid = d.o3pid || +r[1];
+    if (first && !rid6(d)) say('%OSPFv3-4-NORTRID: OSPFv3 process ' + r[1] + ' could not pick a router-id,\nplease configure manually');
+    return res
+  }
+  if ((r = t.match(/^no ipv6 ospf \d+ area \d+$/i)) && m.m == 'i') {
+    if (d.v6?.[m.p]) { snap(); delete d.v6[m.p].area }
+    return done()
+  }
+  if ((r = t.match(/^ipv6 add\w* (\S+)\/(\d+) eui-64$/i)) && m.m == 'i') {
+    if (n6(r[1]) == null || +r[2] > 64) return say('% Invalid address'), true;
+    snap();
+    (d.v6 = d.v6 || {})[m.p] = { ...d.v6[m.p], a: eui64(r[1], d, m.p), len: +r[2], eui: net6(r[1], +r[2]) };
+    return done()
+  }
+  if ((r = t.match(/^ipv6 add\w* (\S+)\/(\d+)$/i)) && m.m == 'i' && d.v6?.[m.p]?.eui) delete d.v6[m.p].eui;
+  if (/^no ipv6 add\w*( .*)?$/i.test(t) && m.m == 'i') { snap(); if (d.v6) delete d.v6[m.p]; return done() }
+  if (/^no ipv6 unicast-routing$/i.test(t) && cfg) { snap(); delete d.uni; return done() }
+  /* static routes: X/len NEXTHOP | X/len INTERFACE [NEXTHOP] [AD] */
+  if ((r = t.match(/^(no )?ipv6 route (\S+)\/(\d+) (\S+)(?: (\S+))?(?: (\d+))?$/i)) && cfg) {
+    let [, no, net, len, a1, a2, ad] = r;
+    if (a2 && /^\d+$/.test(a2) && !ad) { ad = a2; a2 = null }
+    const ia = ifArg(d, a1);
+    let nh = null, exit = null;
+    if (ia && typeof ia.p == 'number') { exit = ia.p; nh = a2 || null } else { nh = a1; if (a2) return say("% Invalid input detected at '^' marker."), true }
+    if (n6(net) == null || +len > 128 || (nh && n6(nh) == null)) return say('% Invalid address'), true;
+    if (nh && isLL6(nh) && exit == null) return say('% Interface has to be specified for a link-local nexthop'), true;
+    const same = x => net6(x.net, x.len) == net6(net, +len) && x.len == +len && (no || ((x.nh ? up6(x.nh) : '') == (nh ? up6(nh) : '') && x.exit == exit));
+    snap();
+    d.r6 = (d.r6 || []).filter(x => !same(x));
+    if (!no) d.r6.push({ net: net6(net, +len).toLowerCase(), len: +len, nh: nh ? nh.toLowerCase() : null, exit, ...(ad ? { ad: +ad } : {}) });
+    return done()
+  }
+  if (priv) {
+    if (/^sh\w* ipv6 int\w* br\w*$/i.test(t)) return say(v6Brief(d)), true;
+    if ((r = t.match(/^sh\w* ipv6 ro\w*(?: (static|ospf))?$/i))) return say(v6Routes(d, r[1]?.toLowerCase())), true;
+    if (/^sh\w* ipv6 ospf nei\w*$/i.test(t)) { const s = v6Nbrs(d); if (s) say(s); return true }
+    if (/^sh\w* ipv6 ospf$/i.test(t)) {
+      if (d.ospf3 && rid6(d)) say(' Routing Process "ospfv3 ' + (d.o3pid || 1) + '" with ID ' + rid6(d) + '\n Number of areas in this router is 1. 1 normal 0 stub 0 nssa\n    Area BACKBONE(0)\n        Number of interfaces in this area is ' + ifs6(d).filter(f => f.area != null).length);
+      return true
+    }
+    if (/^sh\w* ipv6 proto\w*$/i.test(t)) {
+      say('IPv6 Routing Protocol is "connected"\nIPv6 Routing Protocol is "ND"' + ((d.r6 || []).length ? '\nIPv6 Routing Protocol is "static"' : '') +
+        (d.ospf3 ? '\nIPv6 Routing Protocol is "ospf ' + (d.o3pid || 1) + '"\n  Router ID ' + (rid6(d) || '0.0.0.0') + '\n  Number of areas: 1 normal, 0 stub, 0 nssa\n  Interfaces (Area 0):\n' + ifs6(d).filter(f => f.area != null).map(f => '    ' + ifLong(d, f.p)).join('\n') : ''));
+      return true
+    }
+    if (/^clear ipv6 ospf( \d+)? process$/i.test(t)) { say('Reset ALL OSPF processes? [no]: y'); return true }
+  }
+  return next(d, c, m, say)
+}
+
+/* running-config (layer of config(): 90-layers.js): IOS-style IPv6 lines */
+function cfgIpv6Full(d, next) {
+  const L = next(d).split('\n');
+  if (d.t != 'rt') return L.join('\n');
+  for (let i = 0; i < L.length; i++) {
+    let r;
+    if ((r = L[i].match(/^ ipv6 address (\S+)\/(\d+)$/))) {
+      const hd = L.slice(0, i).reverse().find(l => /^interface /.test(l)), p = hd ? ifIdx(d, hd.slice(10)) : null, f = p != null ? d.v6?.[p] : null;
+      L[i] = f?.eui ? ' ipv6 address ' + f.eui + '/' + r[2] + ' eui-64' : ' ipv6 address ' + up6(r[1]) + '/' + r[2]
+    }
+  }
+  const out = L.filter(l => !/^ipv6 route /.test(l));
+  (d.r6 || []).forEach(x => out.push('ipv6 route ' + up6(x.net) + '/' + x.len + (x.exit != null ? ' ' + pname(d, x.exit) : '') + (x.nh ? ' ' + up6(x.nh) : '') + (x.ad ? ' ' + x.ad : '')));
+  if (d.ospf3) out.push('ipv6 router ospf ' + (d.o3pid || 1), ...(d.o3rid ? [' router-id ' + d.o3rid] : []));
+  return out.join('\n')
+}
+/* ===== interface errors: duplex and speed mismatch =====
+ * speed: both ends fixed to different speeds = no link (speedBadL in 02-network.js: down/down, no traffic).
+ * duplex: a side left on auto facing a side with a fixed duplex falls back to half duplex (like real gear).
+ * Half on one end and full on the other = duplex mismatch: the link stays up, but some pings are lost (!!.!!),
+ * the half side counts collisions / late collisions, the full side counts CRC errors and runts,
+ * and CDP logs %CDP-4-DUPLEX_MISMATCH. clear counters resets the counters. */
+CMDS.push(['clear', 'counters'], ['clear', 'counters', '*']);
+
+/* the cable on port p and the device + port at its other end */
+function linkOn(d, p) { return S.l.find(l => l.a == d.id && l.ap == p || l.b == d.id && l.bp == p) || null }
+function linkEnd(d, p) {
+  const l = linkOn(d, p);
+  if (!l) return null;
+  const [o, q] = l.a == d.id && l.ap == p ? [l.b, l.bp] : [l.a, l.ap], x = S.d.find(k => k.id == o);
+  return x ? [x, q] : null
+}
+const dupSet = (d, p) => d.t == 'rt' || d.t == 'sw' ? d.dup?.[p] || 'auto' : 'auto';
+/* the duplex the port really runs */
+function dupEff(d, p) {
+  const me = dupSet(d, p);
+  if (me != 'auto') return me;
+  const o = linkEnd(d, p);
+  return o && dupSet(o[0], o[1]) != 'auto' ? 'half' : 'full'
+}
+function spdEff(d, p) {
+  const me = d.spd?.[p], o = linkEnd(d, p), ot = o ? o[0].spd?.[o[1]] : null;
+  if (typeof me == 'number') return me;
+  if (typeof ot == 'number') return ot;
+  const gi = x => x && (x[0].t == 'rt' ? true : x[0].t == 'sw' ? /^g/.test(pname(x[0], x[1])) : false);
+  return gi([d, p]) && (!o || gi(o)) ? 1000 : 100
+}
+function dupBadL(l) {
+  const a = S.d.find(k => k.id == l.a), b = S.d.find(k => k.id == l.b);
+  return !!a && !!b && !speedBadL(l) && dupEff(a, l.ap) != dupEff(b, l.bp)
+}
+/* does the path from d to ip cross a cable with a duplex mismatch? */
+function dupLossy(d, ip) {
+  if (!S.l.some(dupBadL)) return false;
+  try {
+    const pl = pktPlan(d, ip);
+    for (const s of pl.segs)
+      for (let i = 0; i < s.l2.length - 1; i++) {
+        const u = s.l2[i], v = s.l2[i + 1];
+        if (S.l.some(l => (l.a == u && l.b == v || l.a == v && l.b == u) && dupBadL(l))) return true
+      }
+  } catch (e) {}
+  return false
+}
+
+/* show interfaces: the real duplex/speed, and growing error counters on a mismatched cable */
+const ifBlockDup = ifBlock;
+ifBlock = function (d, p, sub) {
+  let s = ifBlockDup(d, p, sub);
+  if (typeof p != 'number' || sub != null || !linked(d, p)) return s;
+  if (stOf(d, p)[0] == 'up') {
+    const du = dupEff(d, p);
+    s = s.replace(/  (Full|Half|Auto)-duplex, [^\n]*/, '  ' + du[0].toUpperCase() + du.slice(1) + '-duplex, ' + spdEff(d, p) + 'Mb/s, media type is RJ45')
+  }
+  const l = linkOn(d, p);
+  if (l && dupBadL(l)) {
+    l.errN = (l.errN || 0) + 37;
+    const n = l.errN;
+    if (dupEff(d, p) == 'half') s = s.replace('     0 output errors, 0 collisions, 0 interface resets', '     ' + Math.round(n / 4) + ' output errors, ' + n * 3 + ' collisions, 0 interface resets\n     0 babbles, ' + Math.round(n / 4) + ' late collision, ' + n + ' deferred');
+    else s = s.replace('     0 input errors, 0 CRC, 0 frame, 0 overrun, 0 ignored', '     ' + Math.round(n * 1.4) + ' input errors, ' + n + ' CRC, ' + Math.round(n / 3) + ' frame, 0 overrun, 0 ignored\n     ' + Math.round(n / 2) + ' runts, 0 giants, 0 throttles')
+  }
+  return s
+};
+
+/* commands (layer of extra(): 90-layers.js) */
+function cmdLinkErrors(d, c, m, say, next) {
+  if (m.ask || (d.t != 'rt' && d.t != 'sw')) return next(d, c, m, say);
+  const t = c.trim().replace(/\s+/g, ' ');
+  if (/^clear counters( .*)?$/i.test(t) && m.m == '#') {
+    say('Clear "show interface" counters on all interfaces [confirm]');
+    S.l.forEach(l => { if (l.a == d.id || l.b == d.id) delete l.errN });
+    return true
+  }
+  if (m.m == 'i' && /^(no )?(duplex|speed)\b/i.test(t)) {
+    const ps = m.range ? (m.range.list || m.range) : [m.p], before = ps.map(p => { const l = linkOn(d, p); return l ? [speedBadL(l), dupBadL(l)] : [false, false] });
+    const res = next(d, c, m, say);
+    (Array.isArray(ps) ? ps : []).forEach((p, i) => {
+      const l = typeof p == 'number' ? linkOn(d, p) : null, o = l && linkEnd(d, p);
+      if (!l || !o) return;
+      const sb = speedBadL(l), db = dupBadL(l);
+      if (sb && !before[i][0]) say('%LINK-3-UPDOWN: Interface ' + ifLong(d, p) + ', changed state to down\n%LINEPROTO-5-UPDOWN: Line protocol on Interface ' + ifLong(d, p) + ', changed state to down');
+      if (!sb && before[i][0]) say('%LINK-3-UPDOWN: Interface ' + ifLong(d, p) + ', changed state to up\n%LINEPROTO-5-UPDOWN: Line protocol on Interface ' + ifLong(d, p) + ', changed state to up');
+      if (db && !before[i][1] && (o[0].t == 'rt' || o[0].t == 'sw'))
+        say('%CDP-4-DUPLEX_MISMATCH: duplex mismatch discovered on ' + ifLong(d, p) + ' (not ' + dupEff(o[0], o[1]) + ' duplex), with ' + o[0].name + ' ' + ifLong(o[0], o[1]) + ' (' + dupEff(o[0], o[1]) + ' duplex).')
+    });
+    return res
+  }
+  return next(d, c, m, say)
+}
+/* ===== more faults for "מצא את התקלה" =====
+ * New faults on the same two-router network, some of them on an OSPF version of it (f.ospf),
+ * and a hard mode with two faults at once (k = 'a+b', f.combo; not counted in the progress).
+ * Every fault has cure: [[device, commands | {field: value}]] - what fixes it (tests/faults.py checks each one:
+ * PC1 → PC2 fails with the fault, and works after the cure). */
+const FAULT_CURE = {
+  shut: [['R1', 'en;conf t;int g0/0;no shutdown;end']],
+  gw: [['PC1', { gw: '192.168.1.254' }]],
+  mask: [['PC2', { mask: '255.255.255.0' }]],
+  route: [['R2', 'en;conf t;ip route 192.168.1.0 255.255.255.0 10.0.0.1;end']],
+  nh: [['R1', 'en;conf t;no ip route 192.168.2.0 255.255.255.0 10.0.0.3;ip route 192.168.2.0 255.255.255.0 10.0.0.2;end']],
+  vlan: [['SW1', 'en;conf t;int f0/1;switchport access vlan 1;end']],
+  ip: [['R2', 'en;conf t;int g0/1;ip address 192.168.2.254 255.255.255.0;end']],
+  acl: [['R2', 'en;conf t;int g0/0;no ip access-group 10 in;end']],
+};
+FAULTS.forEach(f => { f.cure = f.cure || FAULT_CURE[f.k] });
+FAULTS.push(
+  { k: 'speed', apply: t => { cfgRun(t.r1, 'en;conf t;int g0/1;speed 100;end'); cfgRun(t.r2, 'en;conf t;int g0/0;speed 1000;end') }, cure: [['R2', 'en;conf t;int g0/0;speed 100;end']],
+    h: [__t('כל ההגדרות של IP והניתוב נכונות, אבל הקישור בין R1 ל-R2 לא עולה.', 1617), __t('השוו show interfaces בשני הצדדים של הכבל בין הנתבים: מה המהירות (speed) בכל צד?', 1618)],
+    fix: __t('בשני הצדדים של הכבל בין R1 ל-R2 הוגדרו מהירויות שונות (speed 100 מול speed 1000), ולכן הקישור down/down. התיקון: אותה מהירות בשני הצדדים, או no speed (auto) בצד אחד לפחות.', 1619) },
+  { k: 'dupip', apply: t => { iface(t.p2, 0).ip = '192.168.2.254' }, cure: [['PC2', { ip: '192.168.2.10' }]],
+    h: [__t('הבעיה בכתובות ברשת של PC2.', 1620), __t('השוו את הכתובת של PC2 (ipconfig) לכתובות של R2 (show ip interface brief).', 1621)],
+    fix: __t('ל-PC2 הייתה אותה כתובת כמו השער שלו, 192.168.2.254 (כתובת כפולה). התיקון: לתת ל-PC2 כתובת אחרת, למשל 192.168.2.10.', 1622) },
+  { k: 'icmp', apply: t => cfgRun(t.r1, 'en;conf t;access-list 110 deny icmp any any;access-list 110 permit ip any any;int g0/1;ip access-group 110 out;end'), cure: [['R1', 'en;conf t;int g0/1;no ip access-group 110 out;end']],
+    h: [__t('הכתובות והנתיבים נכונים, אבל משהו חוסם דווקא את ה-ping.', 1623), __t('בדקו ב-R1: show access-lists ו-show ip interface g0/1. איזה ACL יושב על הממשק ובאיזה כיוון?', 1624)],
+    fix: __t('ב-R1 היה ACL 110 שחוסם icmp (ping), על g0/1 בכיוון out. התיקון: interface g0/1 ← no ip access-group 110 out', 1625) },
+  { k: 'rmask', apply: t => cfgRun(t.r1, 'en;conf t;int g0/0;ip address 192.168.1.254 255.255.255.128;end'), cure: [['R1', 'en;conf t;int g0/0;ip address 192.168.1.254 255.255.255.0;end']],
+    h: [__t('הבעיה בממשק של R1 שפונה ל-PC1.', 1626), __t('השוו את המסכה של g0/0 ב-R1 (show running-config interface g0/0) למסכה של PC1.', 1627)],
+    fix: __t('ל-g0/0 ב-R1 הייתה מסכה /25 (255.255.255.128), אז הנתב חושב ש-PC1 (192.168.1.10) לא ברשת שלו ולא יודע להחזיר אליו תשובה. התיקון: ip address 192.168.1.254 255.255.255.0', 1628) },
+  { k: 'o-area', ospf: true, apply: t => cfgRun(t.r2, 'en;conf t;router ospf 1;no network 10.0.0.0 0.0.0.3 area 0;network 10.0.0.0 0.0.0.3 area 1;end'), cure: [['R2', 'en;conf t;router ospf 1;no network 10.0.0.0 0.0.0.3 area 1;network 10.0.0.0 0.0.0.3 area 0;end']],
+    h: [__t('הנתבים מריצים OSPF, אבל הם לא הופכים לשכנים.', 1629), __t('השוו show ip protocols (או show run | section ospf) בשני הנתבים: באיזה area כל אחד שם את הקישור 10.0.0.0/30?', 1630)],
+    fix: __t('ב-R2 הקישור לרשת 10.0.0.0/30 היה ב-area 1, וב-R1 ב-area 0. שכני OSPF חייבים להיות באותו area. התיקון ב-R2: router ospf 1 ← no network 10.0.0.0 0.0.0.3 area 1 ← network 10.0.0.0 0.0.0.3 area 0', 1631) },
+  { k: 'o-hello', ospf: true, apply: t => cfgRun(t.r1, 'en;conf t;int g0/1;ip ospf hello-interval 5;end'), cure: [['R1', 'en;conf t;int g0/1;no ip ospf hello-interval;end']],
+    h: [__t('הנתבים מריצים OSPF באותו area, אבל אין שכנות.', 1632), __t('השוו show ip ospf interface g0/1 ב-R1 מול show ip ospf interface g0/0 ב-R2: ה-Hello וה-Dead timers.', 1633)],
+    fix: __t('ב-R1 הוגדר ip ospf hello-interval 5 על g0/1, וב-R2 ה-hello הוא 10. הטיימרים חייבים להתאים. התיקון: interface g0/1 ← no ip ospf hello-interval', 1634) },
+  { k: 'o-pass', ospf: true, apply: t => cfgRun(t.r1, 'en;conf t;router ospf 1;passive-interface g0/1;end'), cure: [['R1', 'en;conf t;router ospf 1;no passive-interface g0/1;end']],
+    h: [__t('ב-R1 ה-OSPF מוגדר עם כל הרשתות, אבל אין שכן.', 1635), __t('בדקו ב-R1: show ip protocols. האם יש ממשק שמופיע כ-Passive Interface?', 1636)],
+    fix: __t('ב-R1 הממשק g0/1 (הקישור ל-R2) הוגדר passive-interface, אז הוא לא שולח Hello ואין שכנות. passive שמים רק בממשקים של המחשבים. התיקון: router ospf 1 ← no passive-interface g0/1', 1637) },
+  { k: 'o-net', ospf: true, apply: t => cfgRun(t.r2, 'en;conf t;router ospf 1;no network 192.168.2.0 0.0.0.255 area 0;end'), cure: [['R2', 'en;conf t;router ospf 1;network 192.168.2.0 0.0.0.255 area 0;end']],
+    h: [__t('השכנות בין R1 ל-R2 תקינה (FULL), אבל R1 לא מכיר רשת אחת.', 1638), __t('בדקו show ip route ב-R1: איזו רשת חסרה? ואז show run | section ospf ב-R2.', 1639)],
+    fix: __t('ב-R2 חסרה הפקודה network לרשת של PC2, אז R2 לא פרסם אותה ב-OSPF. התיקון ב-R2: router ospf 1 ← network 192.168.2.0 0.0.0.255 area 0', 1640) },
+);
+const FAULTS1 = () => FAULTS.filter(f => !f.combo);
+
+/* build: the OSPF version of the network for f.ospf, both faults for a combo */
+const buildTrouble57 = buildTrouble;
+buildTrouble = function (fk) {
+  const ks = String(fk).split('+'), fs = ks.map(k => FAULTS.find(f => f.k == k)).filter(Boolean);
+  if (!fs.some(f => f.ospf)) {
+    if (ks.length == 1) return buildTrouble57(fk);
+    const t = topoTwo(); twoIfs(t.r1, t.r2); twoHosts(t.p1, t.p2);
+    cfgRun(t.r1, 'en;conf t;ip route 192.168.2.0 255.255.255.0 10.0.0.2;end');
+    cfgRun(t.r2, 'en;conf t;ip route 192.168.1.0 255.255.255.0 10.0.0.1;end');
+    fs.forEach(f => f.apply(t));
+    return
+  }
+  const t = topoTwo(); twoIfs(t.r1, t.r2); twoHosts(t.p1, t.p2);
+  cfgRun(t.r1, 'en;conf t;router ospf 1;network 192.168.1.0 0.0.0.255 area 0;network 10.0.0.0 0.0.0.3 area 0;end');
+  cfgRun(t.r2, 'en;conf t;router ospf 1;network 10.0.0.0 0.0.0.3 area 0;network 192.168.2.0 0.0.0.255 area 0;end');
+  fs.forEach(f => f.apply(t))
+};
+
+/* hard mode: two different faults of the same family (static / OSPF) */
+const FAULT_CLASH = [['route', 'nh'], ['o-area', 'o-hello'], ['o-area', 'o-pass'], ['o-hello', 'o-pass'], ['gw', 'dupip'], ['mask', 'dupip'], ['ip', 'dupip']];
+function faultCombo() {
+  const base = FAULTS1(), a = base[Math.floor(Math.random() * base.length)];
+  const pool = base.filter(b => b.k != a.k && !!b.ospf == !!a.ospf && !FAULT_CLASH.some(([x, y]) => x == a.k && y == b.k || x == b.k && y == a.k));
+  return comboMake(a.k + '+' + pool[Math.floor(Math.random() * pool.length)].k)
+}
+/* the combined fault entry (also re-made after a reload, when S.task.id is 'a+b') */
+function comboMake(k) {
+  if (FAULTS.some(f => f.k == k)) return k;
+  const [a, b] = k.split('+').map(x => FAULTS.find(f => f.k == x));
+  if (!a || !b) return null;
+  FAULTS.push({ k, combo: true, ospf: a.ospf, apply: () => {}, cure: a.cure.concat(b.cure),
+    h: [a.h[0], b.h[0], a.h[1], b.h[1]].map((x, i) => (i % 2 ? __t('תקלה 2: ', 1641) : __t('תקלה 1: ', 1642)) + x),
+    fix: __t('היו כאן שתי תקלות. 1) ', 1643) + a.fix + ' 2) ' + b.fix });
+  return k
+}
+
+/* the task card says "two faults" in hard mode */
+const taskUI57 = taskUI;
+taskUI = function () {
+  if (S.task?.kind == 'tr' && String(S.task.id).includes('+') && !comboMake(S.task.id)) delete S.task;
+  taskUI57.apply(this, arguments);
+  const t = S.task, ti = document.querySelector('#task .ti');
+  if (t?.kind == 'tr' && String(t.id).includes('+') && ti) ti.textContent = __t('מצב קשה: הרשת עבדה, ומישהו שינה בה שני דברים. PC1 כבר לא מצליח לעשות ping ל-PC2. מצאו ותקנו את שתי התקלות.', 1644)
+};
+
+/* a "two faults" button next to "תן לי תקלה" */
+const learnOpen57 = learnOpen;
+learnOpen = function (tab) {
+  if (arranging || document.getElementById('learnbox')) return;
+  learnOpen57(tab);
+  const go = document.getElementById('trgo');
+  if (!go || document.getElementById('trgo2')) return;
+  go.insertAdjacentHTML('afterend', __t(' <button id="trgo2" class="big">שתי תקלות (קשה)</button>', 1645));
+  document.getElementById('trgo2').onclick = () => { document.getElementById('learnbox')?.remove(); taskOpen('tr', faultCombo()) }
+};
+
+/* ---------- commands the fixes need (were missing in the engine) ----------
+   no ip access-group N in|out (interface) and no network X W area A (router ospf) - layer of extra(): 90-layers.js */
+CMDS.push(['no', 'ip', 'access-group', '*', '*'], ['no', 'ip', 'access-group', '*'], ['no', 'network', '*', '*', 'area', '*']);
+function cmdNoFixes(d, c, m, say, next) {
+  if (m.ask || (d.t != 'rt' && d.t != 'sw')) return next(d, c, m, say);
+  const t = c.trim().replace(/\s+/g, ' ');
+  let r;
+  if (m.m == 'i' && (r = t.match(/^no ip access-group (\S+)(?: (in|out))?$/i))) {
+    const dirs = r[2] ? [r[2].toLowerCase()] : ['in', 'out'], ps = m.range || [m.p];
+    snap();
+    ps.forEach(p => dirs.forEach(k => {
+      const v = d.acg?.[p + k];
+      if (v != null && (v == r[1] || (aclNm(d)[v] || '') == r[1])) delete d.acg[p + k]
+    }));
+    save(); draw();
+    return true
+  }
+  if (m.m == 'r' && (m.proto || 'ospf') == 'ospf' && (r = t.match(/^no network (\S+) (\S+) area (\S+)$/i))) {
+    if (num(r[1]) == null || num(r[2]) == null) return say("% Invalid input detected at '^' marker."), true;
+    const i = (d.onets || []).findIndex(n => n.ip == r[1] && n.w == num(r[2]) && String(n.area) == r[3]);
+    if (i < 0) return say('% Network not configured'), true;
+    snap();
+    d.onets.splice(i, 1);
+    save(); draw();
+    return true
+  }
+  return next(d, c, m, say)
+}
+/* ===== more lessons and exercises =====
+ * Lessons: interface errors, IPv6 (SLAAC / link-local / OSPFv3), SNMP + TFTP/FTP, AAA, wireless (theory only:
+ * the simulator has no wireless), automation. Exercises: duplex mismatch, OSPFv3 + SLAAC, and a big summary lab.
+ * Same formats as 51-lessons-data.js and 50-more-exercises.js. Lesson quiz questions also go into the practice exam. */
+CATS.push(__t('אלחוט ואוטומציה', 1578), __t('סיכום', 1646));
+
+LESSONS.push({
+  id: 'errors', cat: __t('יסודות', 444), title: __t('שגיאות בממשקים: speed, duplex ו-CRC', 1647), min: 5,
+  sum: __t('למה קישור לא עולה, למה הוא איטי, ומה אומרים המונים ב-show interfaces', 1648),
+  parts: [
+    '## Auto-negotiation',
+    __t('- כששני הצדדים על auto (ברירת המחדל), הם מסכימים לבד על המהירות הגבוהה המשותפת ועל full duplex.', 1649),
+    __t('- כשצד אחד מוגדר ביד (למשל `speed 100` ו-`duplex full`), ה-auto-negotiation שלו כבוי. הצד השני, שנשאר על auto, מזהה את המהירות לבד, אבל לא יודע מה ה-duplex, ולכן עובר ל-half duplex (במהירות 10/100).', 1650),
+    __t('## שתי תקלות קלאסיות', 1651),
+    [[__t('תקלה', 1652), __t('מה קורה', 1275), __t('איך מזהים', 1653)],
+     [__t('Speed mismatch: שני הצדדים קבועים במהירויות שונות', 1654), __t('אין קישור בכלל', 1655), __t('`down/down` בשני הצדדים', 1656)],
+     [__t('Duplex mismatch: צד אחד full והשני half', 1657), __t('הקישור עולה, אבל איטי ומאבד חבילות', 1658), __t('`up/up`, ‏ping כמו `!!.!!`, שגיאות במונים', 1659)]],
+    __t('## המונים ב-show interfaces', 1660),
+    [[__t('מונה', 1661), __t('מה זה אומר', 1662)],
+     ['CRC', __t('מסגרת הגיעה פגומה. ב-duplex mismatch זה בצד ה-full. גם כבל פגום או הפרעות חשמליות', 1663)],
+     ['runts', __t('מסגרת קצרה מ-64 בתים (בדרך כלל אחרי התנגשות)', 1664)],
+     ['giants', __t('מסגרת ארוכה מ-1518 בתים', 1665)],
+     ['late collision', __t('התנגשות אחרי 64 הבתים הראשונים. ב-duplex mismatch זה בצד ה-half', 1666)],
+     ['input errors / output errors', __t('סך כל השגיאות בכניסה / ביציאה', 1667)]],
+    __t('- CDP מזהה את הבעיה ומדפיס `%CDP-4-DUPLEX_MISMATCH` עם השם של המכשיר שבצד השני.', 1668),
+    __t('## איך מתקנים', 1669),
+    __t('- או ששני הצדדים על auto (`no speed`, `no duplex`), או ששניהם מוגדרים ביד לאותו ערך בדיוק.', 1670),
+    __t('- אחרי התיקון: `clear counters`, מחכים קצת ובודקים שוב שהמונים לא עולים.', 1671)
+  ],
+  cmds: [['show interfaces g0/1', __t('מהירות, duplex ומוני שגיאות של ממשק', 1672)], ['show interfaces status', __t('בסוויץ\': כל הפורטים עם duplex ומהירות', 1673)], ['duplex full', __t('קובע full duplex (ומכבה auto-negotiation)', 1674)], ['speed 100', __t('קובע מהירות', 1675)], ['no duplex', __t('מחזיר את ה-duplex ל-auto', 1676)], ['clear counters', __t('מאפס את מוני השגיאות', 1677)]],
+  err: [__t('לקבוע `duplex full` רק בצד אחד ולהשאיר את השני על auto. הצד השני יעבור ל-half, וזה בדיוק duplex mismatch.', 1678), __t('לבדוק מונים בלי `clear counters` לפני. אולי השגיאות ישנות.', 1679)],
+  tip: __t('שאלה נפוצה: late collisions = בצד ה-half duplex, ‏CRC ו-runts = בצד ה-full duplex.', 1680),
+  quiz: [
+    [__t('צד אחד מוגדר speed 100 ו-duplex full, והצד השני על auto. מה יקרה?', 1681), [__t('הצד השני יעבוד ב-100 ו-half duplex: duplex mismatch', 1682), __t('שניהם יעבדו ב-100 ו-full duplex', 1683), __t('הקישור לא יעלה', 1684)], 0, __t('הצד שעל auto מזהה את המהירות, אבל לא את ה-duplex, ולכן עובר ל-half. התוצאה: mismatch.', 1685)],
+    [__t('באיזה צד של duplex mismatch רואים late collisions?', 1686), [__t('בצד ה-half duplex', 1687), __t('בצד ה-full duplex', 1688), __t('בשני הצדדים באותה כמות', 1689)], 0, __t('רק צד ב-half מזהה התנגשויות. הצד ב-full פשוט מקבל מסגרות פגומות (CRC, ‏runts).', 1690)],
+    [__t('מה הסימן ל-speed mismatch?', 1691), [__t('הממשק down/down בשני הצדדים', 1692), __t('הממשק up/up עם CRC', 1693), __t('הפורט err-disabled', 1694)], 0, __t('כשהמהירויות קבועות ושונות, אין קישור בכלל.', 1695)]
+  ],
+  ex: ['duplex']
+}, {
+  id: 'ipv6b', cat: 'IPv6', title: __t('IPv6: ‏SLAAC, ‏link-local ו-OSPFv3', 1696), min: 6,
+  sum: __t('סוגי כתובות, EUI-64, איך מחשב מקבל כתובת לבד ואיך OSPF עובד ב-IPv6', 1697),
+  parts: [
+    __t('## סוגי כתובות', 1347),
+    [[__t('סוג', 1241), __t('טווח', 739), __t('למה', 1698)],
+     ['Global unicast', '2000::/3', __t('כתובת "רגילה" שמנותבת באינטרנט', 1699)],
+     ['Link-local', 'FE80::/10', __t('קיימת בכל ממשק IPv6, רק על הקישור עצמו. משמשת כשער וכשכנים ב-OSPFv3', 1700)],
+     ['Unique local', 'FC00::/7', __t('כמו כתובת פרטית ב-IPv4', 1701)],
+     ['Multicast', 'FF00::/8', __t('`FF02::1` = כל המכשירים, `FF02::2` = כל הנתבים', 1702)],
+     ['Loopback', '::1', __t('המכשיר עצמו', 1703)]],
+    '## EUI-64',
+    __t('- דרך לבנות לבד את 64 הביטים של ה-interface ID מכתובת ה-MAC: חוצים את ה-MAC לשניים, מכניסים `FFFE` באמצע והופכים את הביט השביעי.', 1704),
+    __t('- דוגמה: ה-MAC `00A0.C900.0010` הופך ל-`2A0:C9FF:FE00:10`.', 1705),
+    __t('- בנתב: `ipv6 address 2001:db8:1::/64 eui-64`.', 1706),
+    __t('## SLAAC: מחשב שמקבל כתובת לבד', 1707),
+    __t('- המחשב שולח Router Solicitation (RS), והנתב עונה ב-Router Advertisement (RA) עם ה-prefix. הנתב שולח RA רק אם מוגדר בו `ipv6 unicast-routing`.', 1708),
+    __t('- המחשב בונה לבד את שאר הכתובת (EUI-64 או אקראי). השער שלו הוא כתובת ה-link-local של הנתב.', 1709),
+    __t('- DHCPv6 stateless: הכתובת מ-SLAAC, ושאר המידע (כמו DNS) משרת DHCPv6. ‏DHCPv6 stateful: השרת נותן גם את הכתובת.', 1710),
+    '## OSPFv3',
+    __t('- מפעילים אותו על כל ממשק: `ipv6 ospf 1 area 0`. אין פקודות `network`.', 1711),
+    __t('- גם ב-OSPFv3 ה-router-id הוא מספר של 32 ביט (כמו כתובת IPv4). בנתב בלי אף כתובת IPv4 חייבים להגדיר `router-id` ביד, אחרת אין שכנים.', 1712),
+    __t('- השכנים מדברים בכתובות link-local, ולכן ב-`show ipv6 route` ה-next hop של OSPF הוא כתובת `FE80::`.', 1713),
+    __t('## ניתוב סטטי', 1714),
+    __t('- `ipv6 route ::/0 2001:db8:12::2` הוא default route.', 1715),
+    __t('- next hop שהוא link-local דורש גם ממשק: `ipv6 route 2001:db8:3::/64 g0/1 FE80::2`.', 1716)
+  ],
+  cmds: [['ipv6 unicast-routing', __t('הנתב מנתב IPv6 ושולח RA', 1717)], ['ipv6 address 2001:db8:1::/64 eui-64', __t('כתובת עם interface ID מה-MAC', 1718)], ['ipv6 address fe80::1 link-local', __t('קובע link-local ביד', 1719)], ['ipv6 router ospf 1', __t('נכנסים להגדרות OSPFv3', 1720)], ['router-id 1.1.1.1', __t('בתוך ipv6 router ospf: ה-router-id', 1721)], ['ipv6 ospf 1 area 0', __t('על ממשק: מפעיל עליו OSPFv3', 1722)], ['show ipv6 interface brief', __t('כתובות IPv6 לכל ממשק, כולל link-local', 1723)], ['show ipv6 route', __t('טבלת הניתוב של IPv6', 1362)], ['show ipv6 ospf neighbor', __t('השכנים ב-OSPFv3', 1724)], ['ipconfig /renew6', __t('במחשב בסימולטור: מקבל כתובת ב-SLAAC', 1725)]],
+  err: [__t('לשכוח `ipv6 unicast-routing`. בלי זה הנתב לא מנתב IPv6 ולא שולח RA, אז SLAAC לא עובד.', 1726), __t('OSPFv3 בנתב בלי IPv4 ובלי `router-id`: מופיעה ההודעה `%OSPFv3-4-NORTRID` ואין שכנים.', 1727), __t('נתיב סטטי עם next hop של `FE80::` בלי לציין ממשק.', 1728)],
+  tip: __t('ב-show ipv6 route זה תקין שה-next hop של OSPF הוא כתובת link-local ולא כתובת global.', 1729),
+  quiz: [
+    [__t('מה המחשב משתמש בו כשער IPv6 כשהוא מקבל כתובת ב-SLAAC?', 1730), [__t('כתובת ה-link-local של הנתב', 1731), __t('כתובת ה-global של הנתב', 1732), 'FF02::2'], 0, __t('ה-RA נשלח מכתובת ה-link-local של הנתב, וזה השער של המחשב.', 1733)],
+    [__t('איך מפעילים OSPFv3 על ממשק?', 1734), [__t('ipv6 ospf 1 area 0 בתוך הממשק', 1735), 'network 2001:db8::/64 area 0', __t('router ospf 1 ואז ipv6 enable', 1736)], 0, __t('ב-OSPFv3 אין network: מפעילים אותו ישירות על כל ממשק.', 1737)],
+    [__t('למה ב-OSPFv3 צריך לפעמים router-id ידני?', 1738), [__t('כי בלי כתובת IPv4 אין ממה לבחור router-id', 1739), __t('כי OSPFv3 לא תומך ב-loopback', 1740), __t('כי ה-router-id הוא כתובת IPv6', 1741)], 0, __t('ה-router-id הוא 32 ביט ונבחר מכתובות IPv4. בנתב IPv6 בלבד צריך להגדיר אותו ביד.', 1742)]
+  ],
+  ex: ['ospfv3', 'ipv6']
+}, {
+  id: 'mgmt', cat: __t('שירותי IP', 447), title: __t('ניהול רשת: SNMP, ‏TFTP ו-FTP', 1743), min: 5,
+  sum: __t('איך מנטרים ציוד מרחוק, ואיך מגבים קונפיגורציה ומעדכנים IOS', 1744),
+  parts: [
+    __t('בסימולטור הפקודות של השיעור הזה לא מבוצעות, אבל הנושאים חשובים למבחן.', 1745),
+    '## SNMP',
+    __t('- יש Manager (מערכת הניטור, NMS) ו-Agent (תוכנה בנתב או בסוויץ\'). המידע מאורגן ב-MIB, וכל נתון מזוהה ב-OID.', 1746),
+    __t('- ה-Manager שולח Get/Set ל-agent ב-UDP 161. ה-agent שולח Trap או Inform ל-manager ב-UDP 162 (על Inform מקבלים אישור, על Trap לא).', 1747),
+    [[__t('גרסה', 1748), __t('אבטחה', 448)],
+     ['SNMPv1 / v2c', __t('community string, נשלח כטקסט גלוי', 1749)],
+     ['SNMPv3', __t('שם משתמש, אימות והצפנה (authPriv)', 1750)]],
+    __t('## TFTP ו-FTP', 1751),
+    [['', 'TFTP', 'FTP'],
+     [__t('פרוטוקול', 844), 'UDP 69', __t('TCP 20 (נתונים), 21 (פקודות)', 1752)],
+     [__t('שם משתמש וסיסמה', 1753), __t('אין', 1754), __t('יש', 1755)],
+     [__t('שימוש נפוץ', 1756), __t('גיבוי קונפיגורציה, העתקת IOS ברשת פנימית', 1757), __t('העברת קבצים עם אימות', 1758)]],
+    __t('## גיבוי ועדכון IOS', 1759),
+    __t('- `copy running-config tftp:` מגבה את הקונפיגורציה לשרת TFTP.', 1760),
+    __t('- `copy tftp: flash:` מעתיק קובץ IOS חדש לזיכרון ה-flash. אחרי זה `boot system flash:<file>` ו-`reload`.', 1761),
+    __t('- `show flash:` מראה מה יש ב-flash וכמה מקום נשאר.', 1762)
+  ],
+  cmds: [['snmp-server community NetLab ro', __t('SNMPv2c לקריאה בלבד', 1763)], ['snmp-server host 192.168.1.100 version 2c NetLab', __t('לאן לשלוח traps', 1764)], ['copy running-config tftp:', __t('גיבוי הקונפיגורציה לשרת TFTP', 1765)], ['copy tftp: flash:', __t('העתקת IOS חדש מהשרת', 1766)], ['show flash:', __t('מה יש בזיכרון ה-flash', 1767)]],
+  err: [__t('לחשוב ש-SNMPv2c מאובטח. ה-community נשלח כטקסט גלוי, רק SNMPv3 מצפין.', 1768), __t('להתבלבל בין 161 (בקשות ל-agent) ל-162 (traps למנהל).', 1769)],
+  tip: __t('לזכור פורטים: SNMP ‏UDP 161/162, ‏TFTP ‏UDP 69, ‏FTP ‏TCP 20/21, ‏Syslog ‏UDP 514, ‏SSH ‏TCP 22, ‏Telnet ‏TCP 23.', 1770),
+  quiz: [
+    [__t('איזו גרסת SNMP מצפינה את המידע?', 1771), ['SNMPv3', 'SNMPv2c', 'SNMPv1'], 0, __t('רק SNMPv3 תומך באימות ובהצפנה. v1 ו-v2c משתמשים ב-community string גלוי.', 1772)],
+    [__t('מה ההבדל בין Trap ל-Inform?', 1773), [__t('על Inform המנהל שולח אישור, על Trap לא', 1774), __t('Trap מוצפן ו-Inform לא', 1775), __t('Inform נשלח מהמנהל ל-agent', 1776)], 0, __t('שניהם נשלחים מה-agent למנהל ב-UDP 162. ‏Inform אמין יותר כי יש אישור.', 1777)],
+    [__t('באיזה פרוטוקול TFTP עובד?', 1778), ['UDP 69', 'TCP 21', 'TCP 69'], 0, __t('TFTP פשוט: ‏UDP 69 ובלי אימות.', 1779)]
+  ]
+}, {
+  id: 'aaa', cat: __t('אבטחה', 448), title: __t('AAA: ‏RADIUS ו-TACACS+', 1780), min: 5,
+  sum: __t('מי נכנס, מה מותר לו, ומה הוא עשה. ושרת אחד שמנהל את כל המשתמשים', 1781),
+  parts: [
+    __t('בסימולטור הפקודות של השיעור הזה לא מבוצעות, אבל הנושא חשוב למבחן.', 1782),
+    __t('## שלושת ה-A', 1783),
+    [['A', __t('שאלה', 1784), __t('דוגמה', 697)],
+     ['Authentication', __t('מי אתה?', 1785), __t('שם משתמש וסיסמה', 1753)],
+     ['Authorization', __t('מה מותר לך?', 1786), __t('רק פקודות show', 1787)],
+     ['Accounting', __t('מה עשית?', 1788), __t('יומן של כל הפקודות והחיבורים', 1789)]],
+    __t('- במקום משתמש בכל נתב, שרת AAA אחד מחזיק את כל המשתמשים. מגדירים גם משתמש מקומי כגיבוי, למקרה שהשרת לא זמין.', 1790),
+    __t('## RADIUS מול TACACS+', 1791),
+    [['', 'RADIUS', 'TACACS+'],
+     [__t('פותח על ידי', 1792), __t('תקן פתוח', 1793), 'Cisco'],
+     [__t('פרוטוקול', 844), 'UDP 1812/1813', 'TCP 49'],
+     [__t('הצפנה', 1794), __t('רק הסיסמה', 1795), __t('כל החבילה', 1796)],
+     [__t('A-ים', 1797), __t('Authentication ו-Authorization יחד', 1798), __t('שלושתם בנפרד', 1799)],
+     [__t('שימוש נפוץ', 1756), __t('גישה לרשת (802.1X, ‏Wi-Fi)', 1800), __t('ניהול ציוד (מי מתחבר לנתבים)', 1801)]],
+    '## 802.1X',
+    __t('- אימות לפני שמכשיר מקבל גישה לרשת. שלושה תפקידים: Supplicant (המחשב), Authenticator (הסוויץ\' או ה-AP), ו-Authentication Server (שרת RADIUS).', 1802)
+  ],
+  cmds: [['aaa new-model', __t('מפעיל AAA בנתב', 1803)], ['username admin secret Cisco123', __t('משתמש מקומי לגיבוי', 1804)], ['aaa authentication login default group tacacs+ local', __t('קודם שרת TACACS+, ואם הוא לא זמין, משתמש מקומי', 1805)], ['tacacs server TS1', __t('מגדיר שרת TACACS+ (ואז address ipv4 ו-key)', 1806)]],
+  err: [__t('להגדיר AAA בלי `local` כגיבוי. אם השרת נופל, אי אפשר להתחבר לנתב.', 1807), __t('לחשוב ש-RADIUS מצפין את כל החבילה. הוא מצפין רק את הסיסמה.', 1808)],
+  tip: __t('שאלה נפוצה: TACACS+ = ‏TCP 49 ומצפין הכל, ‏RADIUS = ‏UDP ומצפין רק סיסמה. ב-802.1X: supplicant, ‏authenticator, ‏authentication server.', 1809),
+  quiz: [
+    [__t('מה Authorization קובע?', 1810), [__t('מה מותר למשתמש לעשות', 1811), __t('מי המשתמש', 1812), __t('מה המשתמש עשה', 1813)], 0, __t('Authentication = מי אתה, ‏Authorization = מה מותר לך, ‏Accounting = מה עשית.', 1814)],
+    [__t('איזה פרוטוקול מצפין את כל החבילה?', 1815), ['TACACS+', 'RADIUS', __t('שניהם', 1011)], 0, __t('TACACS+ מצפין את כל גוף החבילה. ‏RADIUS מצפין רק את הסיסמה.', 1816)],
+    [__t('ב-802.1X, מה התפקיד של הסוויץ\'?', 1817), ['Authenticator', 'Supplicant', 'Authentication Server'], 0, __t('הסוויץ\' מעביר את הבקשה בין המחשב (supplicant) לשרת ה-RADIUS (authentication server).', 1818)]
+  ]
+}, {
+  id: 'wireless', cat: __t('אלחוט ואוטומציה', 1578), title: __t('אלחוט: תקנים, ערוצים, WLC ואבטחה', 1819), min: 6,
+  sum: __t('תיאוריה בלבד: איך Wi-Fi עובד, איך מנהלים הרבה APs ואיך מאבטחים', 1820),
+  parts: [
+    __t('בסימולטור אין אלחוט, אבל הנושא הוא חלק מהמבחן, אז הנה העיקר.', 1821),
+    __t('## תקנים', 1822),
+    [[__t('תקן', 1823), __t('שם', 3), __t('תדר', 1824)],
+     ['802.11b / g', '', '2.4GHz'],
+     ['802.11n', 'Wi-Fi 4', '2.4 / 5GHz'],
+     ['802.11ac', 'Wi-Fi 5', '5GHz'],
+     ['802.11ax', 'Wi-Fi 6 / 6E', '2.4 / 5 / 6GHz']],
+    __t('## ערוצים', 1825),
+    __t('- ב-2.4GHz יש רק שלושה ערוצים שלא חופפים: 1, 6 ו-11. ב-5GHz יש הרבה יותר ערוצים שלא חופפים.', 1826),
+    __t('- APs שכנים שמים על ערוצים שלא חופפים, כדי שלא יפריעו זה לזה.', 1827),
+    __t('## מושגים', 1828),
+    __t('- SSID: שם הרשת. ‏BSS: ‏AP אחד והמכשירים שלו. ‏BSSID: ה-MAC של הרדיו ב-AP. ‏ESS: כמה APs עם אותו SSID, כך שאפשר לעבור ביניהם (roaming).', 1829),
+    __t('## סוגי APs', 1830),
+    __t('- Autonomous: כל AP מנוהל לבד.', 1831),
+    __t('- Lightweight: כל ה-APs מנוהלים מ-WLC אחד דרך מנהרות CAPWAP (‏UDP 5246 לניהול, 5247 לנתונים). ה-AP מחובר לפורט access בסוויץ\' ומקבל חשמל ב-PoE.', 1832),
+    __t('- Cloud-based: ניהול מהענן (למשל Meraki).', 1833),
+    __t('## אבטחה', 1834),
+    [['', __t('הצפנה', 1794), __t('הערה', 969)],
+     ['WEP', 'RC4', __t('שבור, אסור להשתמש', 1835)],
+     ['WPA', 'TKIP', __t('ישן', 1836)],
+     ['WPA2', 'AES (CCMP)', __t('נפוץ מאוד', 1837)],
+     ['WPA3', 'AES (GCMP), ‏SAE', __t('החדש והמומלץ', 1838)]],
+    __t('- Personal = סיסמה משותפת (PSK). ‏Enterprise = כל משתמש עם שם וסיסמה משלו, דרך 802.1X ושרת RADIUS.', 1839)
+  ],
+  err: [__t('לחשוב שב-2.4GHz יש הרבה ערוצים שלא חופפים. יש רק 1, 6 ו-11.', 1840), __t('לחשוב ש-WPA2-Personal משתמש ב-RADIUS. ‏Personal = סיסמה משותפת, ‏Enterprise = ‏RADIUS.', 1841)],
+  tip: __t('לזכור: CAPWAP = ‏UDP 5246 (control) ו-5247 (data), ו-WPA3 משתמש ב-SAE במקום PSK.', 1842),
+  quiz: [
+    [__t('אילו ערוצים ב-2.4GHz לא חופפים?', 1843), ['1, 6, 11', '1, 2, 3', '1, 7, 13'], 0, __t('כל ערוץ ב-2.4GHz רחב 22MHz, ולכן רק 1, 6 ו-11 מספיק רחוקים זה מזה.', 1844)],
+    [__t('איך Lightweight AP מקבל את ההגדרות שלו?', 1845), [__t('מה-WLC דרך CAPWAP', 1846), __t('מהגדרה ידנית בכל AP', 1847), __t('משרת DHCP בלבד', 1848)], 0, __t('ה-WLC מנהל את כל ה-APs ממקום אחד דרך מנהרות CAPWAP.', 1849)],
+    [__t('מה ההבדל בין WPA2-Personal ל-WPA2-Enterprise?', 1850), [__t('Personal = סיסמה משותפת, Enterprise = משתמש לכל אחד דרך 802.1X/RADIUS', 1851), __t('Enterprise לא מוצפן', 1852), __t('Personal עובד רק ב-5GHz', 1853)], 0, __t('ב-Enterprise כל משתמש מזדהה לבד מול שרת RADIUS.', 1854)]
+  ]
+}, {
+  id: 'automation', cat: __t('אלחוט ואוטומציה', 1578), title: __t('אוטומציה: SDN, ‏REST API, ‏JSON ו-Ansible', 1855), min: 6,
+  sum: __t('איך מנהלים רשת גדולה עם תוכנה במקום להקליד פקודות בכל מכשיר', 1856),
+  parts: [
+    __t('## למה אוטומציה', 1857),
+    __t('- פחות טעויות של הקלדה, אותן הגדרות בדיוק בכל המכשירים, ושינוי ב-100 מכשירים בבת אחת.', 1858),
+    __t('## שלושת ה-planes', 1859),
+    [['Plane', __t('מה הוא עושה', 1860), __t('דוגמאות', 1861)],
+     ['Data plane', __t('מעביר את התעבורה עצמה', 1862), __t('העברת מסגרות וחבילות, NAT, ‏ACL', 1863)],
+     ['Control plane', __t('מחליט לאן להעביר', 1864), 'OSPF, ‏STP, ‏ARP'],
+     ['Management plane', __t('ניהול המכשיר', 1865), 'SSH, ‏SNMP, ‏Syslog']],
+    '## SDN',
+    __t('- Controller מרכזי מחזיק את ה-control plane, והמכשירים בעיקר מעבירים תעבורה.', 1866),
+    __t('- Southbound API: מה-controller למכשירים (OpenFlow, ‏NETCONF, ‏RESTCONF). ‏Northbound API: מה-controller לאפליקציות (בדרך כלל REST).', 1867),
+    __t('- Cisco Catalyst Center (לשעבר DNA Center) הוא controller כזה, עם רשת שמנוהלת לפי "כוונה" (intent-based).', 1868),
+    '## REST API',
+    [[__t('פעולה (CRUD)', 1869), 'HTTP', __t('קוד תשובה לדוגמה', 1870)],
+     ['Create', 'POST', '201 Created'],
+     ['Read', 'GET', '200 OK'],
+     ['Update', 'PUT / PATCH', '200 OK'],
+     ['Delete', 'DELETE', '204 No Content']],
+    __t('- REST הוא stateless: כל בקשה עומדת בפני עצמה. עוד קודים: `401 Unauthorized`, `404 Not Found`.', 1871),
+    '## JSON',
+    __t('- פורמט נתונים של מפתח וערך: `{"hostname": "R1", "interfaces": ["g0/0", "g0/1"]}`. סוגריים מסולסלים = אובייקט, מרובעים = רשימה, ומחרוזות במירכאות כפולות.', 1872),
+    __t('- פורמטים נוספים: XML ו-YAML.', 1873),
+    __t('## כלי ניהול תצורה', 1874),
+    [[__t('כלי', 1875), __t('Agent במכשיר?', 1876), __t('שיטה', 1877), __t('קבצים', 1878)],
+     ['Ansible', __t('לא (SSH)', 1879), 'Push', __t('Playbooks ב-YAML', 1880)],
+     ['Puppet', __t('כן', 1881), 'Pull', 'Manifests'],
+     ['Chef', __t('כן', 1881), 'Pull', 'Recipes / Cookbooks']]
+  ],
+  err: [__t('להתבלבל בין Northbound (לאפליקציות) ל-Southbound (למכשירים).', 1882), __t('לחשוב ש-Ansible צריך agent. הוא עובד דרך SSH, בלי agent.', 1883)],
+  tip: __t('שאלה נפוצה: איזה כלי agentless? Ansible. ואיזו פעולת HTTP יוצרת משאב? POST.', 1884),
+  quiz: [
+    [__t('איזה API מחבר בין ה-SDN controller לנתבים ולסוויצ\'ים?', 1885), ['Southbound', 'Northbound', 'Eastbound'], 0, __t('Southbound = כלפי מטה, למכשירים. ‏Northbound = כלפי מעלה, לאפליקציות.', 1886)],
+    [__t('איזו פעולת HTTP קוראת מידע ב-REST?', 1887), ['GET', 'POST', 'DELETE'], 0, __t('GET = קריאה. ‏POST = יצירה, ‏PUT/PATCH = עדכון, ‏DELETE = מחיקה.', 1888)],
+    [__t('איזה כלי עובד בלי agent במכשירים?', 1889), ['Ansible', 'Puppet', 'Chef'], 0, __t('Ansible מתחבר ב-SSH ודוחף (push) את ההגדרות. ‏Puppet ו-Chef צריכים agent.', 1890)]
+  ]
+});
+
+/* ---------- exercises ---------- */
+EXS.push({
+  id: 'duplex', cat: __t('יסודות', 444), lvl: __t('בינוני', 153), title: __t('תיקון duplex mismatch', 1891),
+  intro: __t('PC1 ו-PC2 מתקשרים, אבל הרשת איטית וחלק מה-ping נכשל. מצאו את הבעיה בקישור בין הסוויצ\'ים ותקנו אותה.', 1892),
+  about: __t('כשצד אחד מוגדר duplex full והשני נשאר על auto, הצד שעל auto עובר ל-half duplex. הקישור עולה, אבל יש התנגשויות ושגיאות. בודקים עם show interfaces בשני הצדדים.', 1893),
+  build() {
+    const p1 = lnew('pc', 'PC1', 140, 380), s1 = lnew('sw', 'SW1', 360, 380), s2 = lnew('sw', 'SW2', 600, 380), p2 = lnew('pc', 'PC2', 820, 380);
+    connect(p1, s1); connect(s1, s2); connect(p2, s2);
+    hostSet(p1, '192.168.1.10', '255.255.255.0', '192.168.1.254'); hostSet(p2, '192.168.1.11', '255.255.255.0', '192.168.1.254');
+    cfgRun(s1, 'en;conf t;int f0/2;duplex full;end')
+  },
+  steps: [
+    [__t('אין duplex mismatch בקישור בין SW1 ל-SW2', 1894), () => !sameLink('SW1', 'SW2').some(dupBadL), __t('show interfaces f0/2 ב-SW1 ו-show interfaces f0/1 ב-SW2: מה ה-duplex בכל צד?', 1895)],
+    [__t('PC1 עושה ping ל-PC2 בלי לאבד חבילות', 1896), () => pingOk('PC1', 'PC2') && !dupLossy(byName('PC1'), ipOf('PC2')), __t('או ששני הצדדים על auto (no duplex), או ששניהם duplex full', 1897)],
+  ],
+  sol: { [__t('SW2 (או: ב-SW1 על f0/2 no duplex)', 1898)]: ['enable', 'configure terminal', 'interface f0/1', 'duplex full', 'end'] }
+}, {
+  id: 'ospfv3', cat: 'IPv6', lvl: __t('מתקדם', 187), title: __t('OSPFv3 ו-SLAAC', 1899),
+  intro: __t('לנתבים יש כתובות IPv6, אבל אין בהם IPv4 בכלל. מפעילים ניתוב IPv6 ו-OSPFv3, והמחשבים מקבלים כתובת לבד ב-SLAAC.', 1900),
+  about: __t('OSPFv3 מופעל על כל ממשק (ipv6 ospf 1 area 0). ה-router-id הוא מספר של 32 ביט, ובנתב בלי IPv4 חייבים להגדיר אותו ביד. ב-SLAAC המחשב לוקח את ה-prefix מהנתב ובונה לבד את הכתובת.', 1901),
+  build() {
+    const t = topoTwo();
+    cfgRun(t.r1, 'en;conf t;int g0/0;ipv6 address 2001:db8:1::1/64;no shut;int g0/1;ipv6 address 2001:db8:12::1/64;no shut;end');
+    cfgRun(t.r2, 'en;conf t;int g0/0;ipv6 address 2001:db8:12::2/64;no shut;int g0/1;ipv6 address 2001:db8:2::1/64;no shut;end');
+    [t.p1, t.p2].forEach(p => { const f = iface(p, 0); f.ip = ''; f.mask = ''; p.gw = '' })
+  },
+  steps: [
+    [__t('ipv6 unicast-routing בשני הנתבים', 646), () => ['R1', 'R2'].every(n => byName(n).uni), 'ipv6 unicast-routing'],
+    [__t('OSPFv3 עם router-id: ‏R1 = 1.1.1.1, ‏R2 = 2.2.2.2', 1902), () => byName('R1').o3rid == '1.1.1.1' && byName('R2').o3rid == '2.2.2.2', 'ipv6 router ospf 1 ← router-id 1.1.1.1'],
+    [__t('כל הממשקים של הנתבים ב-OSPFv3 area 0', 1903), () => ['R1', 'R2'].every(n => [0, 1].every(p => byName(n).v6?.[p]?.area == '0')), __t('בכל ממשק: ipv6 ospf 1 area 0', 1904)],
+    [__t('R1 ו-R2 שכנים', 1905), () => nbr6(byName('R1')).length > 0, __t('show ipv6 ospf neighbor: צריך לראות את השכן במצב FULL', 1906)],
+    [__t('PC1 ו-PC2 קיבלו כתובת IPv6 ב-SLAAC', 1907), () => /^2001:db8:1:/i.test(byName('PC1').ip6 || '') && /^2001:db8:2:/i.test(byName('PC2').ip6 || ''), __t('בשורת הפקודה של כל מחשב: ipconfig /renew6', 1908)],
+    [__t('PC1 מצליח לעשות ping ל-PC2 ב-IPv6', 1909), () => !!byName('PC2').ip6 && ping6(byName('PC1'), byName('PC2').ip6), __t('show ipv6 route ב-R1: צריך לראות שורת O לרשת 2001:DB8:2::/64', 1910)],
+  ],
+  sol: {
+    R1: ['enable', 'configure terminal', 'ipv6 unicast-routing', 'ipv6 router ospf 1', 'router-id 1.1.1.1', 'exit', 'interface g0/0', 'ipv6 ospf 1 area 0', 'interface g0/1', 'ipv6 ospf 1 area 0', 'end'],
+    R2: ['enable', 'configure terminal', 'ipv6 unicast-routing', 'ipv6 router ospf 1', 'router-id 2.2.2.2', 'exit', 'interface g0/0', 'ipv6 ospf 1 area 0', 'interface g0/1', 'ipv6 ospf 1 area 0', 'end'],
+    PC1: ['ipconfig /renew6'], PC2: ['ipconfig /renew6']
+  }
+}, {
+  id: 'capstone', cat: __t('סיכום', 1646), lvl: __t('מתקדם', 187), title: __t('מעבדת סיכום: רשת שלמה', 1911),
+  intro: __t('רשת קטנה של חברה: שני VLANים, ניתוב ביניהם, DHCP, ‏OSPF בין שני נתבים ויציאה לאינטרנט עם NAT. בונים הכל מההתחלה.', 1912),
+  about: __t('כאן מחברים את כל מה שלמדתם: VLAN ו-trunk, ‏router-on-a-stick, ‏DHCP, ‏OSPF עם default route, ו-PAT. ‏R2 הוא נתב הקצה שמחובר ל-ISP. אם נתקעים, כל שלב מופיע גם בתרגיל קטן משלו.', 1913),
+  build() {
+    const p1 = lnew('pc', 'PC1', 110, 300), p2 = lnew('pc', 'PC2', 110, 470), s = lnew('sw', 'SW1', 300, 385), r1 = lnew('rt', 'R1', 490, 385), r2 = lnew('rt', 'R2', 680, 385);
+    connect(p1, s); connect(p2, s); connect(s, r1); connect(r1, r2);
+    ispRouter(870, 385, false); connect(r2, byName('ISP'));
+    cfgRun(r1, 'en;conf t;int g0/1;ip address 10.0.0.1 255.255.255.252;no shut;end');
+    cfgRun(r2, 'en;conf t;int g0/0;ip address 10.0.0.2 255.255.255.252;no shut;int g0/1;ip address 203.0.113.1 255.255.255.248;no shut;end');
+    [p1, p2].forEach(p => { p.dhcpOn = true; const f = iface(p, 0); f.ip = ''; f.mask = ''; p.gw = '' })
+  },
+  steps: [
+    [__t('SW1: ‏PC1 ב-VLAN 10 ו-PC2 ב-VLAN 20', 1914), () => swp('SW1', 0).vlan == 10 && swp('SW1', 1).vlan == 20, __t('vlan 10 ← vlan 20, ואז interface f0/1 ← switchport access vlan 10 (ו-f0/2 ל-VLAN 20)', 1915)],
+    [__t('SW1: הפורט f0/3 לנתב במצב trunk', 1916), () => swp('SW1', 2).mode == 'trunk', 'interface f0/3 ← switchport mode trunk'],
+    [__t('R1: תתי-ממשקים g0/0.10 (192.168.10.254) ו-g0/0.20 (192.168.20.254)', 1917), () => ['10', '20'].every(v => (byName('R1').sub || []).some(x => x.v == +v && x.ip == '192.168.' + v + '.254')), __t('interface g0/0 ← no shutdown, ואז interface g0/0.10 ← encapsulation dot1Q 10 ← ip address 192.168.10.254 255.255.255.0', 166)],
+    [__t('R1: ‏DHCP לשני ה-VLANים, עם שער .254', 1918), () => ['10', '20'].every(v => (byName('R1').pools || []).some(p => p.net == '192.168.' + v + '.0' && p.gw == '192.168.' + v + '.254')), __t('ip dhcp pool V10 ← network 192.168.10.0 255.255.255.0 ← default-router 192.168.10.254 (וכך גם ל-VLAN 20)', 1919)],
+    [__t('PC1 ו-PC2 קיבלו כתובת ב-DHCP', 1920), () => [['PC1', '10'], ['PC2', '20']].every(([n, v]) => { const d = byName(n); if (!(d.if[0]?.ip || '').startsWith('192.168.' + v + '.')) dhcpRetry(d); return (d.if[0]?.ip || '').startsWith('192.168.' + v + '.') }), __t('בשורת הפקודה של כל מחשב: ipconfig /renew', 597)],
+    [__t('R1 לומד default route מ-R2 דרך OSPF', 1921), () => ribOf(byName('R1')).some(e => e.net == '0.0.0.0' && /^O/.test(e.proto)), __t('ב-R2: ip route 0.0.0.0 0.0.0.0 203.0.113.2, ואז router ospf 1 ← default-information originate. ‏OSPF בשני הנתבים עם כל הרשתות', 1922)],
+    [__t('R2: ‏NAT overload על הכתובת של g0/1', 1923), () => /ip nat inside source list \S+ interface (g0\/1|GigabitEthernet0\/1) overload/.test(cfgOf('R2')), __t('g0/0 ← ip nat inside, ‏g0/1 ← ip nat outside, ‏access-list 1 permit 192.168.0.0 0.0.255.255, ואז ip nat inside source list 1 interface g0/1 overload', 1924)],
+    [__t('PC1 מצליח לעשות ping ל-PC2 ול-8.8.8.8', 1925), () => pingOk('PC1', 'PC2') && pingOk('PC1', '8.8.8.8'), __t('show ip route ב-R1 וב-R2, ו-show ip nat translations ב-R2 אחרי ה-ping', 1926)],
+  ],
+  sol: {
+    SW1: ['enable', 'configure terminal', 'vlan 10', 'vlan 20', 'exit', 'interface f0/1', 'switchport mode access', 'switchport access vlan 10', 'interface f0/2', 'switchport mode access', 'switchport access vlan 20', 'interface f0/3', 'switchport mode trunk', 'end'],
+    R1: ['enable', 'configure terminal', 'interface g0/0', 'no shutdown', 'interface g0/0.10', 'encapsulation dot1Q 10', 'ip address 192.168.10.254 255.255.255.0', 'interface g0/0.20', 'encapsulation dot1Q 20', 'ip address 192.168.20.254 255.255.255.0', 'exit',
+      'ip dhcp excluded-address 192.168.10.250 192.168.10.254', 'ip dhcp excluded-address 192.168.20.250 192.168.20.254',
+      'ip dhcp pool V10', 'network 192.168.10.0 255.255.255.0', 'default-router 192.168.10.254', 'dns-server 8.8.8.8', 'exit',
+      'ip dhcp pool V20', 'network 192.168.20.0 255.255.255.0', 'default-router 192.168.20.254', 'dns-server 8.8.8.8', 'exit',
+      'router ospf 1', 'network 192.168.10.0 0.0.0.255 area 0', 'network 192.168.20.0 0.0.0.255 area 0', 'network 10.0.0.0 0.0.0.3 area 0', 'end'],
+    R2: ['enable', 'configure terminal', 'ip route 0.0.0.0 0.0.0.0 203.0.113.2', 'router ospf 1', 'network 10.0.0.0 0.0.0.3 area 0', 'default-information originate', 'exit',
+      'interface g0/0', 'ip nat inside', 'interface g0/1', 'ip nat outside', 'exit', 'access-list 1 permit 192.168.0.0 0.0.255.255', 'ip nat inside source list 1 interface g0/1 overload', 'end'],
+    PC1: ['ipconfig /renew'], PC2: ['ipconfig /renew']
+  }
+});
 document.head.insertAdjacentHTML('beforeend', "<style>/* ===== New design: colors, top bar, equipment bar, minimap, color terminal ===== */\n\n/* theme colors (dark is the default, set on <html> in index.html) */\n:root[data-theme=dark] {\n  --bg: #0f1720; --panel: #141f2b; --ink: #d7e3ec; --line: #26384a; --acc: #3cc4a0;\n  --cab: #3d5468; --bad: #f07a7a; --muted: #8aa0b2; --term: #0a1118; --side: #121c27;\n  --pc-f: #0c447c; --pc-s: #4a9be6; --sw-f: #27500a; --sw-s: #74b02e;\n  --rt-f: #633806; --rt-s: #ef9f27; --sv-f: #3c3489; --sv-s: #8f88e6;\n  --t-prompt: #5dcaa5; --t-ok: #97c459; --t-err: #f09595; --t-dim: #8aa0b2;\n}\n:root[data-theme=light], :root:not([data-theme]) {\n  --bg: #eef2f5; --panel: #fff; --ink: #16242e; --line: #cfd9e0; --acc: #0f7c68;\n  --cab: #8ea3b3; --bad: #c73a3a; --muted: #5d7180; --term: #f7f9fb; --side: #f6f8fa;\n  --pc-f: #e6f1fb; --pc-s: #185fa5; --sw-f: #eaf3de; --sw-s: #3b6d11;\n  --rt-f: #faeeda; --rt-s: #a8650d; --sv-f: #eeedfe; --sv-s: #534ab7;\n  --t-prompt: #0f6e56; --t-ok: #3b6d11; --t-err: #b32d2d; --t-dim: #5d7180;\n}\n\n/* top bar: brand, lab tabs, tool buttons */\n#top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none }\n#brand { font-weight: 600; font-size: 16px; color: var(--acc); padding-inline-end: 4px }\n#top #tabs { flex: 1 1 auto; padding: 0 !important; min-width: 120px; overflow-x: auto; scrollbar-width: thin }\n#tabs > * { flex: 0 0 auto }\n#tabs button { border: 0; background: transparent; color: var(--muted); padding: 4px 10px }\n#tabs button.on { background: var(--line); color: var(--ink) }\n#top header { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; padding: 0; background: none; border: 0; gap: 2px; align-items: center }\n#top #pv, #top #sim { flex: 0 0 100% }\nheader button[id] { font-size: 0; min-width: 46px; height: 46px; padding: 3px 4px 2px; border: 0; background: transparent; color: var(--ink); border-radius: 8px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px }\nheader button[id]:hover { background: var(--line) }\nheader button[id].on { background: var(--acc); color: var(--panel) }\n/* icon on top, a small word under it */\nheader button[id]::after { content: ''; order: -1; width: 20px; height: 20px; flex: none; background: currentColor; -webkit-mask: var(--ic) center/contain no-repeat; mask: var(--ic) center/contain no-repeat }\nheader button[id]::before { content: attr(data-lb); font-size: 11px; line-height: 1.1; white-space: nowrap; color: var(--muted) }\nheader button[id].on::before { color: inherit }\n/* show the full words while arranging buttons, or while a button asks to confirm */\nheader button[id][data-ok], #arr.on { font-size: 13px; flex-direction: row; height: 34px; padding: 4px 10px }\nheader button[id][data-ok]::after, #arr.on::after, header button[id][data-ok]::before, #arr.on::before { display: none }\n#undo, #cable, #demo, #arr { margin-inline-start: 12px }\n#settings { font-size: 0 !important; position: relative !important; inset: auto !important; bottom: auto !important; right: auto !important; width: auto !important; height: 46px !important; border-radius: 7px !important; box-shadow: none !important; z-index: auto !important }\n\n/* equipment bar on the side of the canvas */\n#stage { flex: 1; display: flex; min-width: 0; min-height: 0; position: relative }\n#palette { flex: none; width: 92px; background: var(--side); border-inline-start: 1px solid var(--line); padding: 8px 6px; display: flex; flex-direction: column; gap: 6px; overflow: auto }\n#ipmode { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; margin: 2px 0 }\n#ipmode > span { color: var(--muted); min-width: 70px }\n#ipmode label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; margin: 0 }\n#ipmode input { accent-color: var(--acc); width: 15px; height: 15px; margin: 0 }\n#ipmode button { padding: 2px 10px; font-size: 12px }\n#side input.auto { opacity: .65; cursor: default }\n#palette .pt { font-size: 11px; color: var(--muted); text-align: center; display: flex; align-items: center; justify-content: center; gap: 4px }\n#palette .pt button { all: unset; cursor: pointer; font-size: 12px; padding: 1px 5px; border-radius: 5px; color: var(--muted) }\n#palette .pt button:hover { color: var(--acc) }\n#palette.edit .pt button { background: var(--acc); color: var(--panel); font-size: 11px }\n#palette button.off { display: none }\n/* editing the equipment bar: red − hides an item, green + brings it back */\n#palette.edit button[data-add] { cursor: pointer; outline: 1px dashed var(--line); outline-offset: -1px; position: relative }\n#palette.edit button[data-add]::before { content: '−'; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; line-height: 15px; border-radius: 50%; background: #d12f2f; color: #fff; font-weight: 700; font-size: 13px }\n#palette.edit button[data-add].off { display: flex; opacity: .45 }\n#palette.edit button[data-add].off::before { content: '+'; background: #23834f }\n#palette button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 9px; font-size: 12px; line-height: 1.2; touch-action: none; cursor: grab }\n#palette button svg { width: 46px; height: 26px; flex: none; background: none; pointer-events: none }\n#palette button small { color: var(--muted); font-size: 10px }\n#palette button[data-add=pc] { border-color: var(--pc-s); background: color-mix(in srgb, var(--pc-s) 14%, transparent) }\n#palette button[data-add=sw] { border-color: var(--sw-s); background: color-mix(in srgb, var(--sw-s) 14%, transparent) }\n#palette button[data-add=rt] { border-color: var(--rt-s); background: color-mix(in srgb, var(--rt-s) 14%, transparent) }\n#palette button[data-add=sv] { border-color: var(--sv-s); background: color-mix(in srgb, var(--sv-s) 14%, transparent) }\n#ghost { position: fixed; z-index: 50; pointer-events: none; opacity: .8; transform: translate(-50%, -50%) }\n@media (max-width: 700px) { #palette { width: 70px } #palette button small { display: none } }\n\n/* canvas */\nsvg#net { background: radial-gradient(color-mix(in srgb, var(--ink) 13%, transparent) 1px, transparent 1px) 0 0/22px 22px }\n.vz text { font-size: 11px; text-anchor: start; stroke: none !important }\n\n/* minimap (top-left corner of the canvas) */\n#mini { position: absolute; bottom: 10px; left: 10px; width: 130px; height: 84px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; z-index: 4; cursor: pointer; opacity: .92; direction: ltr }\n#mini[hidden] { display: none }\n#mini svg { width: 100%; height: 100%; display: block; background: none }\n\n/* side panel and terminal */\naside { background: var(--side) }\n#term { background: var(--term) !important; border: 1px solid var(--line); line-height: 1.55 }\n#term .tp { color: var(--t-prompt) }\n#term .tok { color: var(--t-ok) }\n#term .terr { color: var(--t-err) }\n#term .tdim { color: var(--t-dim) }\n#ports { display: flex; flex-direction: column; gap: 2px; font-size: 12px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel) }\n#ports .r { display: flex; justify-content: space-between; gap: 8px; direction: ltr }\n#ports .r span:first-child { color: var(--muted) }\n#ports i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 6px }\n@media (max-width: 700px) { #top { gap: 4px; padding: 4px 6px } #top header { flex: 1 1 100%; justify-content: center } #undo, #cable, #demo, #arr { margin-inline-start: 4px } header button[id] { min-width: 34px; height: 34px } header button[id]::before { display: none } }\n@media (max-width: 700px) { #mini { width: 96px; height: 62px } }\n#tabs .tabpen { padding: 4px 6px; color: var(--muted); font-size: 13px }\n#tabs .tabpen:hover { color: var(--acc) }\n#tabs input { width: 130px; padding: 3px 8px; direction: rtl }\n/* customize toolbar: buttons keep their icon and word; a red − (hide) or green + (show) badge in the corner */\nheader button[id].off:not(#arr) { display: none }\nheader.arr button[id]:not(#arr) { outline: 1px dashed var(--line); outline-offset: -1px; cursor: move;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, radial-gradient(circle at 9px 9px, #d12f2f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id].off:not(#arr) { display: inline-flex; opacity: .5;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, linear-gradient(#fff, #fff) 8px 5px / 2px 8px no-repeat, radial-gradient(circle at 9px 9px, #23834f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id]:not(#arr)::before { content: attr(data-lb); display: block; width: auto; height: auto; line-height: 1.1; margin: 0; border-radius: 0; background: none; color: var(--muted); font-weight: 400; font-size: 11px }</style>");
 /* ===== New design: top bar with icons, equipment bar, device colors, VLAN zones, minimap, color terminal ===== */
 
@@ -12754,8 +14288,8 @@ const ICONS = {
   theme: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',
   settings: 'M10.3 4.3c.4-1.8 2.9-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.6c1.8.4 1.8 2.9 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.8 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-2.9 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.8-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-2.9 0-3.4a1.7 1.7 0 0 0 1-2.6c-.9-1.5.8-3.3 2.4-2.4c1 .6 2.3.1 2.6-1.1M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0'
 };
-const TIPS = { share: __t('שיתוף מעבדה בקישור / פתיחה מקישור', 1383), learn: __t('למידה: תרגילים, מצא את התקלה, Subnetting', 1384), undo: __t('ביטול (Ctrl+Z)', 1385), del: __t('מחיקה', 1386), cable: __t('כבלים', 1387), pdub: __t('פינג מהיר', 1388), simb: __t('סימולציה', 1389), audit: __t('בדיקת מעבדה', 1390), write: __t('כתיבה (N)', 1391), demo: __t('רשת לדוגמה', 1392), open: __t('פתיחת קובץ pkt', 1393), imp: __t('ייבוא', 1394), exp: __t('ייצוא', 1395), reset: __t('איפוס מעבדה', 40), arr: __t('התאמת סרגל: סידור והסתרה של כפתורים', 1396), theme: __t('מצב כהה / בהיר', 1397), settings: __t('הגדרות', 1398) };
-const LABELS = { share: __t('שיתוף', 1399), learn: __t('למידה', 1400), undo: LANG == 'en' ? 'Undo' : __t('ביטול', 30), del: __t('מחיקה', 1386), cable: __t('כבלים', 1387), pdub: __t('פינג', 1401), simb: __t('סימולציה', 1389), audit: __t('בדיקה', 1402), write: __t('כתיבה', 83), demo: __t('רשת לדוגמה', 1392), open: __t('פתיחה', 1403), imp: __t('ייבוא', 1394), exp: __t('ייצוא', 1395), reset: __t('איפוס', 111), arr: __t('התאמת סרגל', 1404), theme: __t('כהה / בהיר', 1405), settings: __t('הגדרות', 1398) };
+const TIPS = { share: __t('שיתוף מעבדה בקישור / פתיחה מקישור', 1927), learn: __t('למידה: תרגילים, מצא את התקלה, Subnetting', 1928), undo: __t('ביטול (Ctrl+Z)', 1929), del: __t('מחיקה', 1930), cable: __t('כבלים', 1931), pdub: __t('פינג מהיר', 1932), simb: __t('סימולציה', 1933), audit: __t('בדיקת מעבדה', 1934), write: __t('כתיבה (N)', 1935), demo: __t('רשת לדוגמה', 1936), open: __t('פתיחת קובץ pkt', 1937), imp: __t('ייבוא', 1938), exp: __t('ייצוא', 1939), reset: __t('איפוס מעבדה', 40), arr: __t('התאמת סרגל: סידור והסתרה של כפתורים', 1940), theme: __t('מצב כהה / בהיר', 1941), settings: __t('הגדרות', 1942) };
+const LABELS = { share: __t('שיתוף', 1943), learn: __t('למידה', 1944), undo: LANG == 'en' ? 'Undo' : __t('ביטול', 30), del: __t('מחיקה', 1930), cable: __t('כבלים', 1931), pdub: __t('פינג', 1945), simb: __t('סימולציה', 1933), audit: __t('בדיקה', 1946), write: __t('כתיבה', 83), demo: __t('רשת לדוגמה', 1936), open: __t('פתיחה', 1947), imp: __t('ייבוא', 1938), exp: __t('ייצוא', 1939), reset: __t('איפוס', 111), arr: __t('התאמת סרגל', 1948), theme: __t('כהה / בהיר', 1949), settings: __t('הגדרות', 1942) };
 const iconUrl = d => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='${d}'/></svg>`)}")`;
 
 function designTopBar() {
@@ -12790,21 +14324,21 @@ function designTopBar() {
 }
 
 /* --- equipment bar: big colored device buttons, click or drag onto the canvas --- */
-const PAL = { pc: [__t('מחשב', 1406), 'PC'], sv: [__t('שרת', 1407), 'Server'], sw: [__t("סוויץ'", 820), ''], rt: [__t('נתב', 819), ''] };
+const PAL = { pc: [__t('מחשב', 1950), 'PC'], sv: [__t('שרת', 1951), 'Server'], sw: [__t("סוויץ'", 820), ''], rt: [__t('נתב', 819), ''] };
 
 function designPalette() {
   const stage = document.createElement('div'), pal = document.createElement('div');
   stage.id = 'stage';
   pal.id = 'palette';
-  pal.innerHTML = __t('<div class="pt">ציוד <button id="paledit" title="הוספה או הסרה של ציוד בסרגל" aria-label="עריכת סרגל הציוד">✎</button></div>', 1408);
+  pal.innerHTML = __t('<div class="pt">ציוד <button id="paledit" title="הוספה או הסרה של ציוד בסרגל" aria-label="עריכת סרגל הציוד">✎</button></div>', 1952);
   svg.before(stage);
   stage.append(pal, svg);
-  stage.insertAdjacentHTML('beforeend', __t('<div id="mini" hidden title="מפה: לחצו או גררו כדי לזוז"><svg></svg></div>', 1409));
+  stage.insertAdjacentHTML('beforeend', __t('<div id="mini" hidden title="מפה: לחצו או גררו כדי לזוז"><svg></svg></div>', 1953));
   const order = ['pc', 'sw', 'rt', 'sv'];
   [...document.querySelectorAll('[data-add]')].sort((a, b) => order.indexOf(a.dataset.add) - order.indexOf(b.dataset.add)).forEach(b => {
     const t = b.dataset.add, m = b.dataset.model || '';
     b.classList.remove('off');
-    b.title = __t('לחצו או גררו אל המסך', 1410);
+    b.title = __t('לחצו או גררו אל המסך', 1954);
     b.innerHTML = `<svg viewBox="-44 -26 88 52"><g fill="var(--${t}-f)" stroke="var(--${t}-s)" stroke-width="2.5">${ICON[t]}</g></svg>${PAL[t][0]}<small>${m == '3650' ? '3650 · L3' : m || PAL[t][1]}</small>`;
     pal.append(b)
   });
@@ -12816,7 +14350,7 @@ function designPalette() {
   const palEdit = on => {
     pal.classList.toggle('edit', on);
     const pe = $('#paledit');
-    pe.textContent = on ? __t('סיום', 1411) : '✎'
+    pe.textContent = on ? __t('סיום', 1955) : '✎'
   };
   $('#paledit').onclick = () => palEdit(!pal.classList.contains('edit'));
   $('#arr')?.addEventListener('click', () => setTimeout(() => palEdit(arranging)));
@@ -12951,7 +14485,7 @@ function dhcpAsk(d) {
   d.gw = '';
   d.dns = '';
   save();
-  return 'DHCP failed. APIPA is being used: ' + f.ip + __t('\nרמז: אף שרת לא נתן כתובת. בדקו שהכבל מחובר ושבנתב מוגדר pool לרשת של המחשב:\n  ip dhcp pool LAN\n   network 192.168.1.0 255.255.255.0\n   default-router 192.168.1.254', 1412)
+  return 'DHCP failed. APIPA is being used: ' + f.ip + __t('\nרמז: אף שרת לא נתן כתובת. בדקו שהכבל מחובר ושבנתב מוגדר pool לרשת של המחשב:\n  ip dhcp pool LAN\n   network 192.168.1.0 255.255.255.0\n   default-router 192.168.1.254', 1956)
 }
 /* DHCP mode and still no real address: ask again (a cable or a pool may have been added since) */
 function dhcpRetry(d) {
@@ -12964,12 +14498,12 @@ function ipModeUI(d) {
   const ipIn = $('#side input[data-k="ip"]'), dh = $('#dh');
   if (dh) dh.hidden = true;
   if (!ipIn) return;
-  ipIn.closest('label').insertAdjacentHTML('beforebegin', __T(1414)`<div id="ipmode" role="radiogroup" aria-label="הגדרת כתובת IP"><span>הגדרת IP</span>
+  ipIn.closest('label').insertAdjacentHTML('beforebegin', __T(1958)`<div id="ipmode" role="radiogroup" aria-label="הגדרת כתובת IP"><span>הגדרת IP</span>
     <label><input type="radio" name="ipm" value="static" ${d.dhcpOn ? '' : 'checked'}> ידני (Static)</label>
-    <label><input type="radio" name="ipm" value="dhcp" ${d.dhcpOn ? 'checked' : ''}> DHCP</label>${d.dhcpOn ? __t('<button id="renew" title="לבקש כתובת מחדש מהשרת">חידוש</button>', 1413) : ''}</div>`);
+    <label><input type="radio" name="ipm" value="dhcp" ${d.dhcpOn ? 'checked' : ''}> DHCP</label>${d.dhcpOn ? __t('<button id="renew" title="לבקש כתובת מחדש מהשרת">חידוש</button>', 1957) : ''}</div>`);
   if (d.dhcpOn) ['ip', 'mask', 'gw', 'dns'].forEach(k => {
     const i = $('#side input[data-k="' + k + '"]');
-    if (i) { i.readOnly = true; i.classList.add('auto'); i.title = __t('הכתובת מגיעה מ-DHCP', 1415) }
+    if (i) { i.readOnly = true; i.classList.add('auto'); i.title = __t('הכתובת מגיעה מ-DHCP', 1959) }
   })
 }
 $('#side').addEventListener('change', e => {
@@ -13054,7 +14588,7 @@ function portSummary(d) {
     if (d.t == 'sw' && !up) continue;
     const c = !up ? 'var(--muted)' : off ? 'var(--bad)' : 'var(--t-ok)';
     const ip = d.t == 'rt' ? d.if[p]?.ip : d.sw?.[p]?.mode == 'trunk' ? 'trunk' : 'vlan ' + (d.sw?.[p]?.vlan || 1);
-    rows.push(`<div class="r"><span>${pname(d, p)}</span><span><i style="background:${c}"></i>${esc(off ? __t('כבוי', 988) : !up ? __t('לא מחובר', 1416) : ip || __t('ללא IP', 1417))}</span></div>`)
+    rows.push(`<div class="r"><span>${pname(d, p)}</span><span><i style="background:${c}"></i>${esc(off ? __t('כבוי', 988) : !up ? __t('לא מחובר', 1960) : ip || __t('ללא IP', 1961))}</span></div>`)
   }
   return rows.length ? `<div id="ports">${rows.join('')}</div>` : ''
 }
@@ -13121,8 +14655,8 @@ tabs = function() {
     const pen = document.createElement('button');
     pen.className = 'tabpen';
     pen.textContent = '✎';
-    pen.title = __t('שינוי שם המעבדה', 1418);
-    pen.setAttribute('aria-label', __t('שינוי שם המעבדה', 1418));
+    pen.title = __t('שינוי שם המעבדה', 1962);
+    pen.setAttribute('aria-label', __t('שינוי שם המעבדה', 1962));
     pen.onclick = renameTab;
     on.after(pen)
   }
@@ -13151,6 +14685,9 @@ function layers(core, outerFirst) {
 
 /* extra: commands that change state or print output, by topic */
 var extra = layers(cmdCore, [
+  cmdNoFixes,
+  cmdLinkErrors,
+  cmdIpv6Full,
   cmdPortSecShow,
   cmdBasicsMore,
   cmdOspfMore,
@@ -13179,6 +14716,7 @@ var extra = layers(cmdCore, [
 
 /* config: running-config lines */
 var config = layers(cfgCore, [
+  cfgIpv6Full,
   cfgOspfMore,
   cfgCcnaExtras,
   cfgNameResolution,

@@ -49,7 +49,7 @@ function runCore(d, line) {
     'c': '(config)#',
     'i': '(config-if)#',
     d: '(dhcp-config)#',
-    r: '(config-router)#',
+    r: (echoed(d) ? ECHO.o3 : m.proto == 'ospf3') ? '(config-rtr)#' : '(config-router)#',
     l: '(config-line)#',
     v: '(config-vlan)#',
     a: '(config-nacl)#'
@@ -59,7 +59,9 @@ function runCore(d, line) {
   if (r = c.match(/^ping\s+(-t\s+)?(\S+?)(\s+-t)?$/i)) {
     stop();
     const ip = resolve(d, r[2]),
-      one = () => say(ping(d, ip) ? 'Reply from ' + ip + ': bytes=32 TTL=128' : failMsg(d, ip));
+      lossy = num(ip) != null && dupLossy(d, ip);
+    let k = 0;
+    const one = () => { const ok = ping(d, ip); k++; say(ok && !(lossy && k % 4 == 3) ? 'Reply from ' + ip + ': bytes=32 TTL=128' : ok ? 'Request timed out.' : failMsg(d, ip)) };
     if (num(ip) == null) return say(num(r[2]) == null && !/^\d+\.\d+/.test(r[2]) ? 'Ping request could not find host ' + r[2] + '. Please check the name and try again.' : 'Bad IP address');
     if (num(r[2]) == null) say('Pinging ' + r[2] + ' [' + ip + '] with 32 bytes of data:');
     if (r[1] || r[3]) {

@@ -2,3 +2,4 @@
 #langset .lsw{display:flex;gap:4px}
 #langset .lsw button{min-width:78px}
 #langset .lsw button.on{background:var(--acc,#2fbf71);color:#fff;border-color:transparent}
+#nlnote{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:11px;line-height:1.5;opacity:.65}

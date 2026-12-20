@@ -4,6 +4,8 @@
 
 **A free network simulator for learning CCNA.** Build a network, type commands just like on real Cisco gear, and learn step by step with lessons and auto-checked exercises. One HTML file: no install, no account, works offline.
 
+> NetLab is an independent, non-commercial learning project. It is not affiliated with, endorsed by, or sponsored by Cisco Systems, Inc.
+
 ![CCNA](https://img.shields.io/badge/CCNA-200--301-1BA0D7?style=flat-square)
 ![Single file](https://img.shields.io/badge/HTML%20%2B%20JS-single%20file-E34F26?style=flat-square)
 ![Mac](https://img.shields.io/badge/Mac-app-000000?style=flat-square&logo=apple)
@@ -19,7 +21,7 @@
 | 🖥️ **Lab** | PCs, servers, 2960 switches, a 3650 L3 switch, 1941 / 2911 / 4321 routers. Drag them in, connect cables, and start configuring. |
 | ⌨️ **Cisco-like CLI** | `>` `#` `(config)` modes, abbreviations (`sh ip int br`), Tab completion, `?` help, real IOS error messages, `show run`, `copy run start`. |
 | 📦 **Simulation** | Watch a packet cross the network: ARP, a new MAC at every router, TTL, and the VLAN tag on a trunk. |
-| 🎓 **Learning** | 23 lessons by topic, 32 exercises with automatic checking, "Find the fault" troubleshooting, and a Subnetting calculator and quiz. |
+| 🎓 **Learning** | 29 lessons by topic, 35 exercises with automatic checking and a score, a big summary lab, 16 "Find the fault" scenarios (plus a two-fault hard mode), a timed practice exam with 135 questions, and a Subnetting calculator and quiz. |
 | 🔗 **Sharing** | Send a lab as a `netlab://` link, or save a `.netlab` file that opens with a double-click. |
 | 💾 **Saving** | Auto-save in the browser, and in the app also to a folder you choose. |
 | 🌐 **English / Hebrew** | ⚙ Settings → Language. The first time, the language follows your browser. |
@@ -28,9 +30,11 @@
 
 - **Switching:** VLANs, trunks and native VLAN, DTP, STP / Rapid PVST+ (PortFast, BPDU Guard), EtherChannel (LACP / PAgP), Port Security, DHCP Snooping, DAI
 - **Routing:** static (including floating and default routes), OSPF (neighbors, DR/BDR, cost, areas, authentication), RIP, EIGRP, router-on-a-stick, L3 switch with SVIs
+- **Interfaces:** speed and duplex (auto-negotiation, duplex and speed mismatch), error counters (CRC, runts, collisions), `clear counters`
 - **IP services:** DHCP (server and relay), DNS, NAT / PAT / static NAT, HSRP, NTP, Syslog, CDP / LLDP
 - **Security:** ACLs (standard, extended, named), passwords, SSH and Telnet between devices
-- **IPv6:** addressing, static routing, basic OSPFv3, SLAAC
+- **IPv6:** addressing, EUI-64, link-local, static routes (next hop, exit interface, floating), OSPFv3 (router ID, neighbors, routes), SLAAC on PCs
+- **Theory lessons (no lab):** SNMP, TFTP / FTP, AAA with RADIUS and TACACS+, wireless (standards, channels, WLC, WPA2/WPA3), automation (SDN, REST, JSON, Ansible)
 
 ## 🎓 Learning
 
@@ -49,7 +53,9 @@
 
 - **Lessons:** from the basics (OSI, addressing, subnetting) to OSPF, NAT and IPv6. Each lesson has a command table, common mistakes, an exam tip, a short quiz and a link to a hands-on exercise.
 - **Exercises:** each one builds a ready network and gives you tasks. Click "Check" to get ✓ or ✗ per task, with a hint and the full solution.
-- **Find the fault:** a network that worked, and someone changed one thing. Find and fix it with `show`, `ping` and the simulation.
+- **Find the fault:** a network that worked, and someone changed one thing. Find and fix it with `show`, `ping` and the simulation. In hard mode two things were changed.
+- **Practice exam:** a short (20 questions, 25 minutes) or full (50 questions, 60 minutes) exam, with a timer, mark-for-review, a score, a breakdown by topic and an explanation for every mistake.
+- **Summary lab:** one network that combines VLANs, router-on-a-stick, DHCP, OSPF with a default route, and NAT.
 - **Subnetting:** a calculator and a quiz.
 
 > In all exercises the default gateway is the last address in the network (for example `192.168.1.254`).
@@ -115,3 +121,9 @@ This project was built with [Claude Code](https://claude.com/claude-code). `CLAU
 - No wireless, VPN, QoS or BGP.
 - Encrypted Packet Tracer `.pkt` files cannot be opened.
 - It is a learning simulator, not an IOS emulator: commands and output are built to look like Cisco, but not every command exists.
+
+## ⚖️ Disclaimer
+
+NetLab is an independent, non-commercial educational project created by a CCNA student. It is **not affiliated with, endorsed by, or sponsored by Cisco Systems, Inc.**
+
+Cisco, CCNA, Cisco IOS and Packet Tracer are trademarks or registered trademarks of Cisco Systems, Inc. and/or its affiliates in the United States and other countries. They are mentioned here only to describe what the simulator helps you learn. NetLab contains no Cisco software, code, images or IOS files: all command behavior and output were written from scratch to imitate publicly documented behavior for learning purposes.

@@ -172,12 +172,12 @@ function ciscoPing(d, c, r) {
   try {
     fresh = !own && arpFresh(d, ip)
   } catch (e) {}
-  const ok = xpO.src ? pingFrom(d, ip, xpO.src) : ping(d, ip);
+  const ok = xpO.src ? pingFrom(d, ip, xpO.src) : ping(d, ip), lossy = ok && dupLossy(d, ip);
   let line = '',
     okc = 0;
   if (ok) {
     for (let i = 0; i < n; i++) {
-      const bad = fresh && i == 0;
+      const bad = fresh && i == 0 || lossy && i % 5 == 2;
       line += bad ? '.' : '!';
       if (!bad) okc++
     }

@@ -82,7 +82,8 @@ function runEcho(d, line, next) {
   ECHO = {
     id: d.id,
     line: line.trim(),
-    mode: m.m
+    mode: m.m,
+    o3: m.proto == 'ospf3'
   };
   try {
     return next(d, line)

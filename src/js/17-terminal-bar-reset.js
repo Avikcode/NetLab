@@ -15,7 +15,7 @@ function promptCore(d) {
     c: '(config)#',
     i: '(' + i + ')#',
     d: '(dhcp-config)#',
-    r: '(config-router)#',
+    r: m.proto == 'ospf3' ? '(config-rtr)#' : '(config-router)#',
     l: '(config-line)#',
     a: '(config-nacl)#',
     v: '(config-vlan)#'
