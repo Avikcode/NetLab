@@ -17,5 +17,6 @@ $('#settings').onclick = function (e) {
   const nb = document.createElement('div');
   nb.id = 'nlnote';
   nb.textContent = 'NetLab הוא פרויקט לימודי עצמאי ולא מסחרי, ואין לו קשר לחברת Cisco. ‏Cisco, ‏CCNA, ‏IOS ו-Packet Tracer הם סימנים מסחריים של Cisco Systems, Inc.';
-  m.appendChild(nb)
+  const btns = m.querySelector("#fsr")?.parentElement;
+  btns ? btns.before(nb) : (m.firstElementChild || m).appendChild(nb)
 };

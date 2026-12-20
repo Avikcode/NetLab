@@ -1,0 +1,6 @@
+#nlnew{position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:71;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 40px);background:var(--panel);color:var(--ink);border:1px solid var(--acc);border-radius:10px;padding:8px 12px;font-size:14px;box-shadow:0 8px 24px #0006}
+#nlnew button{width:auto;padding:5px 12px}
+#nlnew .x{background:none;border:0;font-size:18px;padding:0 4px}
+#nlver{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:13px}
+#nlver button{width:auto;padding:4px 12px}
+#nlvmsg{opacity:.8}

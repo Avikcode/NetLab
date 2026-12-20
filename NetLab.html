@@ -1978,6 +1978,12 @@ I18N_EN = [
 "g0/0 ← ip nat inside, g0/1 ← ip nat outside, access-list 1 permit 192.168.0.0 0.0.255.255, then ip nat inside source list 1 interface g0/1 overload",
 "PC1 can ping PC2 and 8.8.8.8",
 "show ip route on R1 and R2, and show ip nat translations on R2 after the ping",
+"<span>A new version of NetLab is available: <b dir=\"ltr\">{}</b> (you have <span dir=\"ltr\">{}</span>). Your labs are kept.</span><button class=\"pri\" data-u=\"dl\">Download</button><button data-u=\"news\">What's new?</button><button class=\"x\" title=\"Don't remind me about this version\">×</button>",
+"<span>Version <b dir=\"ltr\">{}</b></span><button id=\"nlvchk\">Check for updates</button><span id=\"nlvmsg\"></span>",
+"Checking...",
+"Could not reach GitHub right now. Try again later.",
+"A new version is available (see the message at the top).",
+"You have the latest version ✓",
 "Share a lab by link / open from a link",
 "Learning: exercises, find the fault, Subnetting",
 "Undo (Ctrl+Z)",
@@ -13287,7 +13293,8 @@ $('#settings').onclick = function (e) {
   const nb = document.createElement('div');
   nb.id = 'nlnote';
   nb.textContent = __t('NetLab הוא פרויקט לימודי עצמאי ולא מסחרי, ואין לו קשר לחברת Cisco. ‏Cisco, ‏CCNA, ‏IOS ו-Packet Tracer הם סימנים מסחריים של Cisco Systems, Inc.', 1383);
-  m.appendChild(nb)
+  const btns = m.querySelector("#fsr")?.parentElement;
+  btns ? btns.before(nb) : (m.firstElementChild || m).appendChild(nb)
 };
 document.head.insertAdjacentHTML('beforeend', "<style>/* practice exam tab + exercise score */\n#learnbox .exmodes{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}\n#learnbox .exmodes .big{display:flex;flex-direction:column;gap:2px;flex:1;min-width:170px;text-align:center}\n#learnbox .exmodes .big span{font-size:12px;font-weight:400;opacity:.9}\n#learnbox .excat{display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0 8px}\n#learnbox .excat select{padding:4px 8px}\n#learnbox .exnote{font-size:12px;color:var(--muted)}\n#learnbox .exhist div,#learnbox .excats>div{display:flex;align-items:center;gap:10px;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px}\n#learnbox .exhist div span:first-child,#learnbox .excats>div>span{flex:1}\n#learnbox .excats .lprog{flex:1;margin:0}\n#learnbox .good{color:#2fbf71}\n#learnbox .mid{color:#e5a50a}\n#learnbox .bad{color:var(--bad,#e5534b)}\n#learnbox .exbar{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);margin:8px 0}\n#learnbox #extime{font:600 15px monospace;color:var(--ink)}\n#learnbox #extime.low{color:var(--bad,#e5534b)}\n#learnbox .exdots{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:10px}\n#learnbox .exdots button{min-width:26px;height:24px;padding:0 4px;font-size:11px;border-radius:6px}\n#learnbox .exdots button.ans{background:color-mix(in srgb,var(--acc) 25%,transparent)}\n#learnbox .exdots button.mark{border-color:#e5a50a;box-shadow:inset 0 -2px #e5a50a}\n#learnbox .exdots button.cur{outline:2px solid var(--acc)}\n#learnbox .exq>b{display:block;font-size:15px;line-height:1.6;margin-bottom:6px}\n#learnbox .exo{display:flex;flex-direction:column;gap:6px;margin-top:8px}\n#learnbox .exo button{text-align:start;padding:9px 12px;border-radius:10px;line-height:1.5}\n#learnbox .exo button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 22%,transparent)}\n#learnbox .exnav{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}\n#learnbox .exnav .pri{background:var(--acc);color:#fff;border-color:var(--acc)}\n#learnbox .exwarn{margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid #e5a50a;font-size:13px}\n#learnbox .exres{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px;margin:8px 0;border:1px solid var(--line);border-radius:12px}\n#learnbox .exres b{font-size:40px;line-height:1.1}\n#learnbox .exres span{color:var(--ink);font-size:13px}\n#learnbox .exrev{padding:10px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.6}\n#learnbox .exrev>b{display:block;margin-bottom:4px}\n#learnbox .lv.lsc{background:color-mix(in srgb,#e5a50a 30%,transparent)}\n#task .tscore{margin:6px 0 2px;font-weight:600;font-size:14px}\n#task .tscore.good{color:#2fbf71}#task .tscore.mid{color:#e5a50a}#task .tscore.bad{color:var(--bad,#e5534b)}</style>");
 /* ===== practice exam + exercise score =====
@@ -14265,6 +14272,77 @@ EXS.push({
     PC1: ['ipconfig /renew'], PC2: ['ipconfig /renew']
   }
 });
+document.head.insertAdjacentHTML('beforeend', "<style>#nlnew{position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:71;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 40px);background:var(--panel);color:var(--ink);border:1px solid var(--acc);border-radius:10px;padding:8px 12px;font-size:14px;box-shadow:0 8px 24px #0006}\n#nlnew button{width:auto;padding:5px 12px}\n#nlnew .x{background:none;border:0;font-size:18px;padding:0 4px}\n#nlver{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:13px}\n#nlver button{width:auto;padding:4px 12px}\n#nlvmsg{opacity:.8}</style>");
+/* ===== new version on GitHub =====
+ * NETLAB_VERSION is this copy's version: raise it (and desktop/package.json) before every GitHub release,
+ * and name the release tag vX.Y.Z. At start (at most every 12 hours) NetLab asks GitHub for the latest release;
+ * if it is newer, a bar offers the right file: the Mac or Windows zip in the app, NetLab.html in a browser.
+ * Settings shows the version and a "check for updates" button. Nothing about the user is sent. */
+const NETLAB_VERSION = '1.1.0', NETLAB_REPO = 'Avikcode/NetLab';
+const verNum = v => String(v || '').replace(/^v/i, '').split('.').map(n => parseInt(n) || 0);
+function verNewer(a, b) {
+  const x = verNum(a), y = verNum(b);
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) != (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+  return false
+}
+function updState() { try { return JSON.parse(localStorage.getItem('netlab-upd') || '{}') } catch (e) { return {} } }
+function updSave(s) { try { localStorage.setItem('netlab-upd', JSON.stringify(s)) } catch (e) {} }
+async function updFetch() {
+  const r = await fetch('https://api.github.com/repos/' + NETLAB_REPO + '/releases/latest', { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  return { tag: j.tag_name, url: j.html_url, assets: (j.assets || []).map(a => ({ name: a.name, url: a.browser_download_url })) }
+}
+/* which file fits this copy: the app knows its system, a browser takes the html */
+const updKind = () => !window.netlabFS ? 'html' : /Mac/i.test(navigator.platform) ? 'mac' : /Win/i.test(navigator.platform) ? 'win' : 'html';
+function updAsset(rel) {
+  const want = { mac: /mac/i, win: /win/i, html: /\.html$/i }[updKind()];
+  return (rel.assets || []).find(a => want.test(a.name))
+}
+async function updCheck(manual) {
+  const s = updState();
+  let rel = s.rel;
+  if (manual || !rel || Date.now() - (s.at || 0) > 12 * 3600e3) {
+    try { rel = await updFetch(); updSave({ ...s, rel, at: Date.now() }) }
+    catch (e) { return manual ? { err: true } : null }
+  }
+  const newer = !!rel && verNewer(rel.tag, NETLAB_VERSION);
+  if (newer && (manual || s.skip != rel.tag)) updBar(rel);
+  return { rel, newer }
+}
+function updBar(rel) {
+  document.getElementById('nlnew')?.remove();
+  const v = String(rel.tag).replace(/^v/i, ''), a = updAsset(rel), b = document.createElement('div');
+  b.id = 'nlnew';
+  b.innerHTML = __T(1927)`<span>יש גרסה חדשה של NetLab: <b dir="ltr">${v}</b> (אצלך <span dir="ltr">${NETLAB_VERSION}</span>). המעבדות שלך נשמרות.</span><button class="pri" data-u="dl">להורדה</button><button data-u="news">מה חדש?</button><button class="x" title="לא להזכיר על הגרסה הזאת">×</button>`;
+  document.body.append(b);
+  b.querySelector('[data-u=dl]').onclick = () => window.open(a ? a.url : rel.url, '_blank');
+  b.querySelector('[data-u=news]').onclick = () => window.open(rel.url, '_blank');
+  b.querySelector('.x').onclick = () => { updSave({ ...updState(), skip: rel.tag }); b.remove() }
+}
+/* automatic check after start; not in automated test browsers (they would only spend GitHub's rate limit) */
+addEventListener('load', () => { if (!navigator.webdriver) setTimeout(() => updCheck(false), 4000) });
+
+/* settings: version + check now */
+const updSetOpen0 = $('#settings').onclick;
+$('#settings').onclick = function (e) {
+  const had = document.getElementById('setbox');
+  updSetOpen0.call(this, e);
+  const m = document.getElementById('setbox');
+  if (!m || m === had) return;
+  const row = document.createElement('div');
+  row.id = 'nlver';
+  row.innerHTML = __T(1928)`<span>גרסה <b dir="ltr">${NETLAB_VERSION}</b></span><button id="nlvchk">בדיקת עדכונים</button><span id="nlvmsg"></span>`;
+  const note = m.querySelector('#nlnote');
+  note ? note.before(row) : (m.firstElementChild || m).appendChild(row);
+  const msg = row.querySelector('#nlvmsg'), btn = row.querySelector('#nlvchk');
+  btn.onclick = async () => {
+    btn.disabled = true; msg.textContent = __t('בודק...', 1929);
+    const r = await updCheck(true);
+    btn.disabled = false;
+    msg.textContent = !r || r.err ? __t('אין חיבור ל-GitHub כרגע. נסו שוב מאוחר יותר.', 1930) : r.newer ? __t('יש גרסה חדשה (ראו את ההודעה למעלה).', 1931) : __t('יש לך את הגרסה האחרונה ✓', 1932);
+  }
+};
 document.head.insertAdjacentHTML('beforeend', "<style>/* ===== New design: colors, top bar, equipment bar, minimap, color terminal ===== */\n\n/* theme colors (dark is the default, set on <html> in index.html) */\n:root[data-theme=dark] {\n  --bg: #0f1720; --panel: #141f2b; --ink: #d7e3ec; --line: #26384a; --acc: #3cc4a0;\n  --cab: #3d5468; --bad: #f07a7a; --muted: #8aa0b2; --term: #0a1118; --side: #121c27;\n  --pc-f: #0c447c; --pc-s: #4a9be6; --sw-f: #27500a; --sw-s: #74b02e;\n  --rt-f: #633806; --rt-s: #ef9f27; --sv-f: #3c3489; --sv-s: #8f88e6;\n  --t-prompt: #5dcaa5; --t-ok: #97c459; --t-err: #f09595; --t-dim: #8aa0b2;\n}\n:root[data-theme=light], :root:not([data-theme]) {\n  --bg: #eef2f5; --panel: #fff; --ink: #16242e; --line: #cfd9e0; --acc: #0f7c68;\n  --cab: #8ea3b3; --bad: #c73a3a; --muted: #5d7180; --term: #f7f9fb; --side: #f6f8fa;\n  --pc-f: #e6f1fb; --pc-s: #185fa5; --sw-f: #eaf3de; --sw-s: #3b6d11;\n  --rt-f: #faeeda; --rt-s: #a8650d; --sv-f: #eeedfe; --sv-s: #534ab7;\n  --t-prompt: #0f6e56; --t-ok: #3b6d11; --t-err: #b32d2d; --t-dim: #5d7180;\n}\n\n/* top bar: brand, lab tabs, tool buttons */\n#top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none }\n#brand { font-weight: 600; font-size: 16px; color: var(--acc); padding-inline-end: 4px }\n#top #tabs { flex: 1 1 auto; padding: 0 !important; min-width: 120px; overflow-x: auto; scrollbar-width: thin }\n#tabs > * { flex: 0 0 auto }\n#tabs button { border: 0; background: transparent; color: var(--muted); padding: 4px 10px }\n#tabs button.on { background: var(--line); color: var(--ink) }\n#top header { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; padding: 0; background: none; border: 0; gap: 2px; align-items: center }\n#top #pv, #top #sim { flex: 0 0 100% }\nheader button[id] { font-size: 0; min-width: 46px; height: 46px; padding: 3px 4px 2px; border: 0; background: transparent; color: var(--ink); border-radius: 8px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px }\nheader button[id]:hover { background: var(--line) }\nheader button[id].on { background: var(--acc); color: var(--panel) }\n/* icon on top, a small word under it */\nheader button[id]::after { content: ''; order: -1; width: 20px; height: 20px; flex: none; background: currentColor; -webkit-mask: var(--ic) center/contain no-repeat; mask: var(--ic) center/contain no-repeat }\nheader button[id]::before { content: attr(data-lb); font-size: 11px; line-height: 1.1; white-space: nowrap; color: var(--muted) }\nheader button[id].on::before { color: inherit }\n/* show the full words while arranging buttons, or while a button asks to confirm */\nheader button[id][data-ok], #arr.on { font-size: 13px; flex-direction: row; height: 34px; padding: 4px 10px }\nheader button[id][data-ok]::after, #arr.on::after, header button[id][data-ok]::before, #arr.on::before { display: none }\n#undo, #cable, #demo, #arr { margin-inline-start: 12px }\n#settings { font-size: 0 !important; position: relative !important; inset: auto !important; bottom: auto !important; right: auto !important; width: auto !important; height: 46px !important; border-radius: 7px !important; box-shadow: none !important; z-index: auto !important }\n\n/* equipment bar on the side of the canvas */\n#stage { flex: 1; display: flex; min-width: 0; min-height: 0; position: relative }\n#palette { flex: none; width: 92px; background: var(--side); border-inline-start: 1px solid var(--line); padding: 8px 6px; display: flex; flex-direction: column; gap: 6px; overflow: auto }\n#ipmode { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; margin: 2px 0 }\n#ipmode > span { color: var(--muted); min-width: 70px }\n#ipmode label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; margin: 0 }\n#ipmode input { accent-color: var(--acc); width: 15px; height: 15px; margin: 0 }\n#ipmode button { padding: 2px 10px; font-size: 12px }\n#side input.auto { opacity: .65; cursor: default }\n#palette .pt { font-size: 11px; color: var(--muted); text-align: center; display: flex; align-items: center; justify-content: center; gap: 4px }\n#palette .pt button { all: unset; cursor: pointer; font-size: 12px; padding: 1px 5px; border-radius: 5px; color: var(--muted) }\n#palette .pt button:hover { color: var(--acc) }\n#palette.edit .pt button { background: var(--acc); color: var(--panel); font-size: 11px }\n#palette button.off { display: none }\n/* editing the equipment bar: red − hides an item, green + brings it back */\n#palette.edit button[data-add] { cursor: pointer; outline: 1px dashed var(--line); outline-offset: -1px; position: relative }\n#palette.edit button[data-add]::before { content: '−'; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; line-height: 15px; border-radius: 50%; background: #d12f2f; color: #fff; font-weight: 700; font-size: 13px }\n#palette.edit button[data-add].off { display: flex; opacity: .45 }\n#palette.edit button[data-add].off::before { content: '+'; background: #23834f }\n#palette button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 9px; font-size: 12px; line-height: 1.2; touch-action: none; cursor: grab }\n#palette button svg { width: 46px; height: 26px; flex: none; background: none; pointer-events: none }\n#palette button small { color: var(--muted); font-size: 10px }\n#palette button[data-add=pc] { border-color: var(--pc-s); background: color-mix(in srgb, var(--pc-s) 14%, transparent) }\n#palette button[data-add=sw] { border-color: var(--sw-s); background: color-mix(in srgb, var(--sw-s) 14%, transparent) }\n#palette button[data-add=rt] { border-color: var(--rt-s); background: color-mix(in srgb, var(--rt-s) 14%, transparent) }\n#palette button[data-add=sv] { border-color: var(--sv-s); background: color-mix(in srgb, var(--sv-s) 14%, transparent) }\n#ghost { position: fixed; z-index: 50; pointer-events: none; opacity: .8; transform: translate(-50%, -50%) }\n@media (max-width: 700px) { #palette { width: 70px } #palette button small { display: none } }\n\n/* canvas */\nsvg#net { background: radial-gradient(color-mix(in srgb, var(--ink) 13%, transparent) 1px, transparent 1px) 0 0/22px 22px }\n.vz text { font-size: 11px; text-anchor: start; stroke: none !important }\n\n/* minimap (top-left corner of the canvas) */\n#mini { position: absolute; bottom: 10px; left: 10px; width: 130px; height: 84px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; z-index: 4; cursor: pointer; opacity: .92; direction: ltr }\n#mini[hidden] { display: none }\n#mini svg { width: 100%; height: 100%; display: block; background: none }\n\n/* side panel and terminal */\naside { background: var(--side) }\n#term { background: var(--term) !important; border: 1px solid var(--line); line-height: 1.55 }\n#term .tp { color: var(--t-prompt) }\n#term .tok { color: var(--t-ok) }\n#term .terr { color: var(--t-err) }\n#term .tdim { color: var(--t-dim) }\n#ports { display: flex; flex-direction: column; gap: 2px; font-size: 12px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel) }\n#ports .r { display: flex; justify-content: space-between; gap: 8px; direction: ltr }\n#ports .r span:first-child { color: var(--muted) }\n#ports i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 6px }\n@media (max-width: 700px) { #top { gap: 4px; padding: 4px 6px } #top header { flex: 1 1 100%; justify-content: center } #undo, #cable, #demo, #arr { margin-inline-start: 4px } header button[id] { min-width: 34px; height: 34px } header button[id]::before { display: none } }\n@media (max-width: 700px) { #mini { width: 96px; height: 62px } }\n#tabs .tabpen { padding: 4px 6px; color: var(--muted); font-size: 13px }\n#tabs .tabpen:hover { color: var(--acc) }\n#tabs input { width: 130px; padding: 3px 8px; direction: rtl }\n/* customize toolbar: buttons keep their icon and word; a red − (hide) or green + (show) badge in the corner */\nheader button[id].off:not(#arr) { display: none }\nheader.arr button[id]:not(#arr) { outline: 1px dashed var(--line); outline-offset: -1px; cursor: move;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, radial-gradient(circle at 9px 9px, #d12f2f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id].off:not(#arr) { display: inline-flex; opacity: .5;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, linear-gradient(#fff, #fff) 8px 5px / 2px 8px no-repeat, radial-gradient(circle at 9px 9px, #23834f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id]:not(#arr)::before { content: attr(data-lb); display: block; width: auto; height: auto; line-height: 1.1; margin: 0; border-radius: 0; background: none; color: var(--muted); font-weight: 400; font-size: 11px }</style>");
 /* ===== New design: top bar with icons, equipment bar, device colors, VLAN zones, minimap, color terminal ===== */
 
@@ -14288,8 +14366,8 @@ const ICONS = {
   theme: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',
   settings: 'M10.3 4.3c.4-1.8 2.9-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.6c1.8.4 1.8 2.9 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.8 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-2.9 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.8-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-2.9 0-3.4a1.7 1.7 0 0 0 1-2.6c-.9-1.5.8-3.3 2.4-2.4c1 .6 2.3.1 2.6-1.1M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0'
 };
-const TIPS = { share: __t('שיתוף מעבדה בקישור / פתיחה מקישור', 1927), learn: __t('למידה: תרגילים, מצא את התקלה, Subnetting', 1928), undo: __t('ביטול (Ctrl+Z)', 1929), del: __t('מחיקה', 1930), cable: __t('כבלים', 1931), pdub: __t('פינג מהיר', 1932), simb: __t('סימולציה', 1933), audit: __t('בדיקת מעבדה', 1934), write: __t('כתיבה (N)', 1935), demo: __t('רשת לדוגמה', 1936), open: __t('פתיחת קובץ pkt', 1937), imp: __t('ייבוא', 1938), exp: __t('ייצוא', 1939), reset: __t('איפוס מעבדה', 40), arr: __t('התאמת סרגל: סידור והסתרה של כפתורים', 1940), theme: __t('מצב כהה / בהיר', 1941), settings: __t('הגדרות', 1942) };
-const LABELS = { share: __t('שיתוף', 1943), learn: __t('למידה', 1944), undo: LANG == 'en' ? 'Undo' : __t('ביטול', 30), del: __t('מחיקה', 1930), cable: __t('כבלים', 1931), pdub: __t('פינג', 1945), simb: __t('סימולציה', 1933), audit: __t('בדיקה', 1946), write: __t('כתיבה', 83), demo: __t('רשת לדוגמה', 1936), open: __t('פתיחה', 1947), imp: __t('ייבוא', 1938), exp: __t('ייצוא', 1939), reset: __t('איפוס', 111), arr: __t('התאמת סרגל', 1948), theme: __t('כהה / בהיר', 1949), settings: __t('הגדרות', 1942) };
+const TIPS = { share: __t('שיתוף מעבדה בקישור / פתיחה מקישור', 1933), learn: __t('למידה: תרגילים, מצא את התקלה, Subnetting', 1934), undo: __t('ביטול (Ctrl+Z)', 1935), del: __t('מחיקה', 1936), cable: __t('כבלים', 1937), pdub: __t('פינג מהיר', 1938), simb: __t('סימולציה', 1939), audit: __t('בדיקת מעבדה', 1940), write: __t('כתיבה (N)', 1941), demo: __t('רשת לדוגמה', 1942), open: __t('פתיחת קובץ pkt', 1943), imp: __t('ייבוא', 1944), exp: __t('ייצוא', 1945), reset: __t('איפוס מעבדה', 40), arr: __t('התאמת סרגל: סידור והסתרה של כפתורים', 1946), theme: __t('מצב כהה / בהיר', 1947), settings: __t('הגדרות', 1948) };
+const LABELS = { share: __t('שיתוף', 1949), learn: __t('למידה', 1950), undo: LANG == 'en' ? 'Undo' : __t('ביטול', 30), del: __t('מחיקה', 1936), cable: __t('כבלים', 1937), pdub: __t('פינג', 1951), simb: __t('סימולציה', 1939), audit: __t('בדיקה', 1952), write: __t('כתיבה', 83), demo: __t('רשת לדוגמה', 1942), open: __t('פתיחה', 1953), imp: __t('ייבוא', 1944), exp: __t('ייצוא', 1945), reset: __t('איפוס', 111), arr: __t('התאמת סרגל', 1954), theme: __t('כהה / בהיר', 1955), settings: __t('הגדרות', 1948) };
 const iconUrl = d => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='${d}'/></svg>`)}")`;
 
 function designTopBar() {
@@ -14324,21 +14402,21 @@ function designTopBar() {
 }
 
 /* --- equipment bar: big colored device buttons, click or drag onto the canvas --- */
-const PAL = { pc: [__t('מחשב', 1950), 'PC'], sv: [__t('שרת', 1951), 'Server'], sw: [__t("סוויץ'", 820), ''], rt: [__t('נתב', 819), ''] };
+const PAL = { pc: [__t('מחשב', 1956), 'PC'], sv: [__t('שרת', 1957), 'Server'], sw: [__t("סוויץ'", 820), ''], rt: [__t('נתב', 819), ''] };
 
 function designPalette() {
   const stage = document.createElement('div'), pal = document.createElement('div');
   stage.id = 'stage';
   pal.id = 'palette';
-  pal.innerHTML = __t('<div class="pt">ציוד <button id="paledit" title="הוספה או הסרה של ציוד בסרגל" aria-label="עריכת סרגל הציוד">✎</button></div>', 1952);
+  pal.innerHTML = __t('<div class="pt">ציוד <button id="paledit" title="הוספה או הסרה של ציוד בסרגל" aria-label="עריכת סרגל הציוד">✎</button></div>', 1958);
   svg.before(stage);
   stage.append(pal, svg);
-  stage.insertAdjacentHTML('beforeend', __t('<div id="mini" hidden title="מפה: לחצו או גררו כדי לזוז"><svg></svg></div>', 1953));
+  stage.insertAdjacentHTML('beforeend', __t('<div id="mini" hidden title="מפה: לחצו או גררו כדי לזוז"><svg></svg></div>', 1959));
   const order = ['pc', 'sw', 'rt', 'sv'];
   [...document.querySelectorAll('[data-add]')].sort((a, b) => order.indexOf(a.dataset.add) - order.indexOf(b.dataset.add)).forEach(b => {
     const t = b.dataset.add, m = b.dataset.model || '';
     b.classList.remove('off');
-    b.title = __t('לחצו או גררו אל המסך', 1954);
+    b.title = __t('לחצו או גררו אל המסך', 1960);
     b.innerHTML = `<svg viewBox="-44 -26 88 52"><g fill="var(--${t}-f)" stroke="var(--${t}-s)" stroke-width="2.5">${ICON[t]}</g></svg>${PAL[t][0]}<small>${m == '3650' ? '3650 · L3' : m || PAL[t][1]}</small>`;
     pal.append(b)
   });
@@ -14350,7 +14428,7 @@ function designPalette() {
   const palEdit = on => {
     pal.classList.toggle('edit', on);
     const pe = $('#paledit');
-    pe.textContent = on ? __t('סיום', 1955) : '✎'
+    pe.textContent = on ? __t('סיום', 1961) : '✎'
   };
   $('#paledit').onclick = () => palEdit(!pal.classList.contains('edit'));
   $('#arr')?.addEventListener('click', () => setTimeout(() => palEdit(arranging)));
@@ -14485,7 +14563,7 @@ function dhcpAsk(d) {
   d.gw = '';
   d.dns = '';
   save();
-  return 'DHCP failed. APIPA is being used: ' + f.ip + __t('\nרמז: אף שרת לא נתן כתובת. בדקו שהכבל מחובר ושבנתב מוגדר pool לרשת של המחשב:\n  ip dhcp pool LAN\n   network 192.168.1.0 255.255.255.0\n   default-router 192.168.1.254', 1956)
+  return 'DHCP failed. APIPA is being used: ' + f.ip + __t('\nרמז: אף שרת לא נתן כתובת. בדקו שהכבל מחובר ושבנתב מוגדר pool לרשת של המחשב:\n  ip dhcp pool LAN\n   network 192.168.1.0 255.255.255.0\n   default-router 192.168.1.254', 1962)
 }
 /* DHCP mode and still no real address: ask again (a cable or a pool may have been added since) */
 function dhcpRetry(d) {
@@ -14498,12 +14576,12 @@ function ipModeUI(d) {
   const ipIn = $('#side input[data-k="ip"]'), dh = $('#dh');
   if (dh) dh.hidden = true;
   if (!ipIn) return;
-  ipIn.closest('label').insertAdjacentHTML('beforebegin', __T(1958)`<div id="ipmode" role="radiogroup" aria-label="הגדרת כתובת IP"><span>הגדרת IP</span>
+  ipIn.closest('label').insertAdjacentHTML('beforebegin', __T(1964)`<div id="ipmode" role="radiogroup" aria-label="הגדרת כתובת IP"><span>הגדרת IP</span>
     <label><input type="radio" name="ipm" value="static" ${d.dhcpOn ? '' : 'checked'}> ידני (Static)</label>
-    <label><input type="radio" name="ipm" value="dhcp" ${d.dhcpOn ? 'checked' : ''}> DHCP</label>${d.dhcpOn ? __t('<button id="renew" title="לבקש כתובת מחדש מהשרת">חידוש</button>', 1957) : ''}</div>`);
+    <label><input type="radio" name="ipm" value="dhcp" ${d.dhcpOn ? 'checked' : ''}> DHCP</label>${d.dhcpOn ? __t('<button id="renew" title="לבקש כתובת מחדש מהשרת">חידוש</button>', 1963) : ''}</div>`);
   if (d.dhcpOn) ['ip', 'mask', 'gw', 'dns'].forEach(k => {
     const i = $('#side input[data-k="' + k + '"]');
-    if (i) { i.readOnly = true; i.classList.add('auto'); i.title = __t('הכתובת מגיעה מ-DHCP', 1959) }
+    if (i) { i.readOnly = true; i.classList.add('auto'); i.title = __t('הכתובת מגיעה מ-DHCP', 1965) }
   })
 }
 $('#side').addEventListener('change', e => {
@@ -14588,7 +14666,7 @@ function portSummary(d) {
     if (d.t == 'sw' && !up) continue;
     const c = !up ? 'var(--muted)' : off ? 'var(--bad)' : 'var(--t-ok)';
     const ip = d.t == 'rt' ? d.if[p]?.ip : d.sw?.[p]?.mode == 'trunk' ? 'trunk' : 'vlan ' + (d.sw?.[p]?.vlan || 1);
-    rows.push(`<div class="r"><span>${pname(d, p)}</span><span><i style="background:${c}"></i>${esc(off ? __t('כבוי', 988) : !up ? __t('לא מחובר', 1960) : ip || __t('ללא IP', 1961))}</span></div>`)
+    rows.push(`<div class="r"><span>${pname(d, p)}</span><span><i style="background:${c}"></i>${esc(off ? __t('כבוי', 988) : !up ? __t('לא מחובר', 1966) : ip || __t('ללא IP', 1967))}</span></div>`)
   }
   return rows.length ? `<div id="ports">${rows.join('')}</div>` : ''
 }
@@ -14655,8 +14733,8 @@ tabs = function() {
     const pen = document.createElement('button');
     pen.className = 'tabpen';
     pen.textContent = '✎';
-    pen.title = __t('שינוי שם המעבדה', 1962);
-    pen.setAttribute('aria-label', __t('שינוי שם המעבדה', 1962));
+    pen.title = __t('שינוי שם המעבדה', 1968);
+    pen.setAttribute('aria-label', __t('שינוי שם המעבדה', 1968));
     pen.onclick = renameTab;
     on.after(pen)
   }
