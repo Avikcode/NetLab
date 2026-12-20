@@ -194,5 +194,5 @@ def table(w, en, html_keys):
     arr = [en.get(k) for k in w.keys]
     page = {k: en[k] for k in html_keys if k in en}
     missing = [k for k in w.keys if k not in en] + [k for k in html_keys if k not in en]
-    js = 'I18N_EN = %s;\nI18N_PAGE = %s;' % (json.dumps(arr, ensure_ascii=False), json.dumps(page, ensure_ascii=False))
+    js = 'I18N_EN = %s;\nI18N_PAGE = %s;' % (json.dumps(arr, ensure_ascii=False, indent=0), json.dumps(page, ensure_ascii=False, indent=0))
     return js, missing
