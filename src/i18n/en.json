@@ -1979,5 +1979,8 @@
  "תת-ממשק g0/0.20: dot1Q 20, כתובת 192.168.20.254": "Subinterface g0/0.20: dot1Q 20, address 192.168.20.254",
  "תת-ממשק ל-VLAN 10": "Subinterface for VLAN 10",
  "★ מסומנת": "★ Marked",
- "☆ סמן לבדיקה": "☆ Mark for review"
+ "☆ סמן לבדיקה": "☆ Mark for review",
+ "מוחק טווח כתובות שהוחרג, כך שה-DHCP יוכל לחלק אותו שוב": "Removes an excluded address range, so DHCP can hand it out again",
+ "מוחק את מאגר הכתובות של DHCP": "Deletes the DHCP address pool",
+ "מוחק את רשימת הכתובות שחולקו (המחשב שומר את הכתובת עד חידוש)": "Clears the list of handed-out addresses (the PC keeps its address until it renews)"
 }

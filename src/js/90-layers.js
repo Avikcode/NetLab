@@ -13,6 +13,7 @@ function layers(core, outerFirst) {
 
 /* extra: commands that change state or print output, by topic */
 var extra = layers(cmdCore, [
+  cmdDhcpMore,
   cmdNoFixes,
   cmdLinkErrors,
   cmdIpv6Full,

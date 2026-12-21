@@ -1984,6 +1984,9 @@ I18N_EN = [
 "Could not reach GitHub right now. Try again later.",
 "A new version is available (see the message at the top).",
 "You have the latest version ✓",
+"Removes an excluded address range, so DHCP can hand it out again",
+"Deletes the DHCP address pool",
+"Clears the list of handed-out addresses (the PC keeps its address until it renews)",
 "Share a lab by link / open from a link",
 "Learning: exercises, find the fault, Subnetting",
 "Undo (Ctrl+Z)",
@@ -2381,7 +2384,7 @@ function dhcp(d) {
     if (!o) continue;
     const used = S.d.filter(y => y != d).flatMap(y => y.if.concat(y.sub || []).map(g => g && g.ip));
     let k = 0,
-      n = o.start ? num(o.start) : ((num(o.net) & num(o.mask)) >>> 0) + 2,
+      n = o.start ? num(o.start) : ((num(o.net) & num(o.mask)) >>> 0) + 1,
       ip;
     do {
       ip = [24, 16, 8, 0].map(s => n >>> s & 255).join('.');
@@ -10556,7 +10559,7 @@ function dhcpOnPort(d, p) {
     else if (x.t == 'sv' && x.start && f) o = { net: f.ip, mask: f.mask, start: x.start };
     if (!o) continue;
     const used = S.d.filter(y => y != d).flatMap(y => y.if.concat(y.sub || []).map(g => g && g.ip));
-    let k = 0, n = o.start ? num(o.start) : ((num(o.net) & num(o.mask)) >>> 0) + 2, ip;
+    let k = 0, n = o.start ? num(o.start) : ((num(o.net) & num(o.mask)) >>> 0) + 1, ip;
     do {
       ip = [24, 16, 8, 0].map(s => n >>> s & 255).join('.');
       n++
@@ -14278,7 +14281,7 @@ document.head.insertAdjacentHTML('beforeend', "<style>#nlnew{position:fixed;top:
  * and name the release tag vX.Y.Z. At start (at most every 12 hours) NetLab asks GitHub for the latest release;
  * if it is newer, a bar offers the right file: the Mac or Windows zip in the app, NetLab.html in a browser.
  * Settings shows the version and a "check for updates" button. Nothing about the user is sent. */
-const NETLAB_VERSION = '1.1.0', NETLAB_REPO = 'Avikcode/NetLab';
+const NETLAB_VERSION = '1.1.1', NETLAB_REPO = 'Avikcode/NetLab';
 const verNum = v => String(v || '').replace(/^v/i, '').split('.').map(n => parseInt(n) || 0);
 function verNewer(a, b) {
   const x = verNum(a), y = verNum(b);
@@ -14343,6 +14346,58 @@ $('#settings').onclick = function (e) {
     msg.textContent = !r || r.err ? __t('אין חיבור ל-GitHub כרגע. נסו שוב מאוחר יותר.', 1930) : r.newer ? __t('יש גרסה חדשה (ראו את ההודעה למעלה).', 1931) : __t('יש לך את הגרסה האחרונה ✓', 1932);
   }
 };
+/* ---------- DHCP: removing exclusions/pools and clearing bindings ----------
+   no ip dhcp excluded-address A [B]   (config)  - removes that exact range
+   no ip dhcp pool NAME                (config)  - removes the pool
+   clear ip dhcp binding * | IP        (#)       - forgets leases; clients keep
+                                                   their address until renew
+   layer of extra(): 90-layers.js */
+CMDS.push(['no', 'ip', 'dhcp', 'excluded-address', '*'], ['no', 'ip', 'dhcp', 'excluded-address', '*', '*'], ['no', 'ip', 'dhcp', 'pool', '*'], ['clear', 'ip', 'dhcp', 'binding', '*']);
+
+function cmdDhcpMore(d, c, m, say, next) {
+  if (m.ask || d.t != 'rt') return next(d, c, m, say);
+  const t = c.trim().replace(/\s+/g, ' ');
+  let r;
+  if (m.m == 'c' && (r = t.match(/^no ip dhcp excluded-address (\S+)(?: (\S+))?$/i))) {
+    if (num(r[1]) == null || (r[2] && num(r[2]) == null)) return say("% Invalid input detected at '^' marker."), true;
+    const b = r[2] || r[1], i = (d.excl || []).findIndex(x => x.a == r[1] && x.b == b);
+    if (i < 0) return true; // IOS: nothing to remove, no message
+    snap();
+    d.excl.splice(i, 1);
+    save();
+    return true
+  }
+  if (m.m == 'c' && (r = t.match(/^no ip dhcp pool (\S+)$/i))) {
+    const i = (d.pools || []).findIndex(q => q.name == r[1]);
+    if (i < 0) return say('%DHCP pool ' + r[1] + ' does not exist'), true;
+    snap();
+    d.pools.splice(i, 1);
+    save();
+    return true
+  }
+  if (m.m == '#' && (r = t.match(/^clear ip dhcp binding (\S+)$/i))) {
+    if (r[1] == '*') {
+      snap();
+      d.binds = [];
+      save();
+      return true
+    }
+    if (num(r[1]) == null) return say("% Invalid input detected at '^' marker."), true;
+    const i = (d.binds || []).findIndex(b => b.ip == r[1]);
+    if (i < 0) return say('% Address ' + r[1] + ' not in binding table'), true;
+    snap();
+    d.binds.splice(i, 1);
+    save();
+    return true
+  }
+  return next(d, c, m, say)
+}
+
+EXPL.unshift(
+  ['', /^no ip dhcp excluded-address/, __t('מוחק טווח כתובות שהוחרג, כך שה-DHCP יוכל לחלק אותו שוב', 1933)],
+  ['', /^no ip dhcp pool/, __t('מוחק את מאגר הכתובות של DHCP', 1934)],
+  ['', /^clear ip dhcp binding/, __t('מוחק את רשימת הכתובות שחולקו (המחשב שומר את הכתובת עד חידוש)', 1935)]
+);
 document.head.insertAdjacentHTML('beforeend', "<style>/* ===== New design: colors, top bar, equipment bar, minimap, color terminal ===== */\n\n/* theme colors (dark is the default, set on <html> in index.html) */\n:root[data-theme=dark] {\n  --bg: #0f1720; --panel: #141f2b; --ink: #d7e3ec; --line: #26384a; --acc: #3cc4a0;\n  --cab: #3d5468; --bad: #f07a7a; --muted: #8aa0b2; --term: #0a1118; --side: #121c27;\n  --pc-f: #0c447c; --pc-s: #4a9be6; --sw-f: #27500a; --sw-s: #74b02e;\n  --rt-f: #633806; --rt-s: #ef9f27; --sv-f: #3c3489; --sv-s: #8f88e6;\n  --t-prompt: #5dcaa5; --t-ok: #97c459; --t-err: #f09595; --t-dim: #8aa0b2;\n}\n:root[data-theme=light], :root:not([data-theme]) {\n  --bg: #eef2f5; --panel: #fff; --ink: #16242e; --line: #cfd9e0; --acc: #0f7c68;\n  --cab: #8ea3b3; --bad: #c73a3a; --muted: #5d7180; --term: #f7f9fb; --side: #f6f8fa;\n  --pc-f: #e6f1fb; --pc-s: #185fa5; --sw-f: #eaf3de; --sw-s: #3b6d11;\n  --rt-f: #faeeda; --rt-s: #a8650d; --sv-f: #eeedfe; --sv-s: #534ab7;\n  --t-prompt: #0f6e56; --t-ok: #3b6d11; --t-err: #b32d2d; --t-dim: #5d7180;\n}\n\n/* top bar: brand, lab tabs, tool buttons */\n#top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none }\n#brand { font-weight: 600; font-size: 16px; color: var(--acc); padding-inline-end: 4px }\n#top #tabs { flex: 1 1 auto; padding: 0 !important; min-width: 120px; overflow-x: auto; scrollbar-width: thin }\n#tabs > * { flex: 0 0 auto }\n#tabs button { border: 0; background: transparent; color: var(--muted); padding: 4px 10px }\n#tabs button.on { background: var(--line); color: var(--ink) }\n#top header { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; padding: 0; background: none; border: 0; gap: 2px; align-items: center }\n#top #pv, #top #sim { flex: 0 0 100% }\nheader button[id] { font-size: 0; min-width: 46px; height: 46px; padding: 3px 4px 2px; border: 0; background: transparent; color: var(--ink); border-radius: 8px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px }\nheader button[id]:hover { background: var(--line) }\nheader button[id].on { background: var(--acc); color: var(--panel) }\n/* icon on top, a small word under it */\nheader button[id]::after { content: ''; order: -1; width: 20px; height: 20px; flex: none; background: currentColor; -webkit-mask: var(--ic) center/contain no-repeat; mask: var(--ic) center/contain no-repeat }\nheader button[id]::before { content: attr(data-lb); font-size: 11px; line-height: 1.1; white-space: nowrap; color: var(--muted) }\nheader button[id].on::before { color: inherit }\n/* show the full words while arranging buttons, or while a button asks to confirm */\nheader button[id][data-ok], #arr.on { font-size: 13px; flex-direction: row; height: 34px; padding: 4px 10px }\nheader button[id][data-ok]::after, #arr.on::after, header button[id][data-ok]::before, #arr.on::before { display: none }\n#undo, #cable, #demo, #arr { margin-inline-start: 12px }\n#settings { font-size: 0 !important; position: relative !important; inset: auto !important; bottom: auto !important; right: auto !important; width: auto !important; height: 46px !important; border-radius: 7px !important; box-shadow: none !important; z-index: auto !important }\n\n/* equipment bar on the side of the canvas */\n#stage { flex: 1; display: flex; min-width: 0; min-height: 0; position: relative }\n#palette { flex: none; width: 92px; background: var(--side); border-inline-start: 1px solid var(--line); padding: 8px 6px; display: flex; flex-direction: column; gap: 6px; overflow: auto }\n#ipmode { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; margin: 2px 0 }\n#ipmode > span { color: var(--muted); min-width: 70px }\n#ipmode label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; margin: 0 }\n#ipmode input { accent-color: var(--acc); width: 15px; height: 15px; margin: 0 }\n#ipmode button { padding: 2px 10px; font-size: 12px }\n#side input.auto { opacity: .65; cursor: default }\n#palette .pt { font-size: 11px; color: var(--muted); text-align: center; display: flex; align-items: center; justify-content: center; gap: 4px }\n#palette .pt button { all: unset; cursor: pointer; font-size: 12px; padding: 1px 5px; border-radius: 5px; color: var(--muted) }\n#palette .pt button:hover { color: var(--acc) }\n#palette.edit .pt button { background: var(--acc); color: var(--panel); font-size: 11px }\n#palette button.off { display: none }\n/* editing the equipment bar: red − hides an item, green + brings it back */\n#palette.edit button[data-add] { cursor: pointer; outline: 1px dashed var(--line); outline-offset: -1px; position: relative }\n#palette.edit button[data-add]::before { content: '−'; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; line-height: 15px; border-radius: 50%; background: #d12f2f; color: #fff; font-weight: 700; font-size: 13px }\n#palette.edit button[data-add].off { display: flex; opacity: .45 }\n#palette.edit button[data-add].off::before { content: '+'; background: #23834f }\n#palette button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 9px; font-size: 12px; line-height: 1.2; touch-action: none; cursor: grab }\n#palette button svg { width: 46px; height: 26px; flex: none; background: none; pointer-events: none }\n#palette button small { color: var(--muted); font-size: 10px }\n#palette button[data-add=pc] { border-color: var(--pc-s); background: color-mix(in srgb, var(--pc-s) 14%, transparent) }\n#palette button[data-add=sw] { border-color: var(--sw-s); background: color-mix(in srgb, var(--sw-s) 14%, transparent) }\n#palette button[data-add=rt] { border-color: var(--rt-s); background: color-mix(in srgb, var(--rt-s) 14%, transparent) }\n#palette button[data-add=sv] { border-color: var(--sv-s); background: color-mix(in srgb, var(--sv-s) 14%, transparent) }\n#ghost { position: fixed; z-index: 50; pointer-events: none; opacity: .8; transform: translate(-50%, -50%) }\n@media (max-width: 700px) { #palette { width: 70px } #palette button small { display: none } }\n\n/* canvas */\nsvg#net { background: radial-gradient(color-mix(in srgb, var(--ink) 13%, transparent) 1px, transparent 1px) 0 0/22px 22px }\n.vz text { font-size: 11px; text-anchor: start; stroke: none !important }\n\n/* minimap (top-left corner of the canvas) */\n#mini { position: absolute; bottom: 10px; left: 10px; width: 130px; height: 84px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; z-index: 4; cursor: pointer; opacity: .92; direction: ltr }\n#mini[hidden] { display: none }\n#mini svg { width: 100%; height: 100%; display: block; background: none }\n\n/* side panel and terminal */\naside { background: var(--side) }\n#term { background: var(--term) !important; border: 1px solid var(--line); line-height: 1.55 }\n#term .tp { color: var(--t-prompt) }\n#term .tok { color: var(--t-ok) }\n#term .terr { color: var(--t-err) }\n#term .tdim { color: var(--t-dim) }\n#ports { display: flex; flex-direction: column; gap: 2px; font-size: 12px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel) }\n#ports .r { display: flex; justify-content: space-between; gap: 8px; direction: ltr }\n#ports .r span:first-child { color: var(--muted) }\n#ports i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 6px }\n@media (max-width: 700px) { #top { gap: 4px; padding: 4px 6px } #top header { flex: 1 1 100%; justify-content: center } #undo, #cable, #demo, #arr { margin-inline-start: 4px } header button[id] { min-width: 34px; height: 34px } header button[id]::before { display: none } }\n@media (max-width: 700px) { #mini { width: 96px; height: 62px } }\n#tabs .tabpen { padding: 4px 6px; color: var(--muted); font-size: 13px }\n#tabs .tabpen:hover { color: var(--acc) }\n#tabs input { width: 130px; padding: 3px 8px; direction: rtl }\n/* customize toolbar: buttons keep their icon and word; a red − (hide) or green + (show) badge in the corner */\nheader button[id].off:not(#arr) { display: none }\nheader.arr button[id]:not(#arr) { outline: 1px dashed var(--line); outline-offset: -1px; cursor: move;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, radial-gradient(circle at 9px 9px, #d12f2f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id].off:not(#arr) { display: inline-flex; opacity: .5;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, linear-gradient(#fff, #fff) 8px 5px / 2px 8px no-repeat, radial-gradient(circle at 9px 9px, #23834f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id]:not(#arr)::before { content: attr(data-lb); display: block; width: auto; height: auto; line-height: 1.1; margin: 0; border-radius: 0; background: none; color: var(--muted); font-weight: 400; font-size: 11px }</style>");
 /* ===== New design: top bar with icons, equipment bar, device colors, VLAN zones, minimap, color terminal ===== */
 
@@ -14366,8 +14421,8 @@ const ICONS = {
   theme: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',
   settings: 'M10.3 4.3c.4-1.8 2.9-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.6c1.8.4 1.8 2.9 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.8 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-2.9 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.8-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-2.9 0-3.4a1.7 1.7 0 0 0 1-2.6c-.9-1.5.8-3.3 2.4-2.4c1 .6 2.3.1 2.6-1.1M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0'
 };
-const TIPS = { share: __t('שיתוף מעבדה בקישור / פתיחה מקישור', 1933), learn: __t('למידה: תרגילים, מצא את התקלה, Subnetting', 1934), undo: __t('ביטול (Ctrl+Z)', 1935), del: __t('מחיקה', 1936), cable: __t('כבלים', 1937), pdub: __t('פינג מהיר', 1938), simb: __t('סימולציה', 1939), audit: __t('בדיקת מעבדה', 1940), write: __t('כתיבה (N)', 1941), demo: __t('רשת לדוגמה', 1942), open: __t('פתיחת קובץ pkt', 1943), imp: __t('ייבוא', 1944), exp: __t('ייצוא', 1945), reset: __t('איפוס מעבדה', 40), arr: __t('התאמת סרגל: סידור והסתרה של כפתורים', 1946), theme: __t('מצב כהה / בהיר', 1947), settings: __t('הגדרות', 1948) };
-const LABELS = { share: __t('שיתוף', 1949), learn: __t('למידה', 1950), undo: LANG == 'en' ? 'Undo' : __t('ביטול', 30), del: __t('מחיקה', 1936), cable: __t('כבלים', 1937), pdub: __t('פינג', 1951), simb: __t('סימולציה', 1939), audit: __t('בדיקה', 1952), write: __t('כתיבה', 83), demo: __t('רשת לדוגמה', 1942), open: __t('פתיחה', 1953), imp: __t('ייבוא', 1944), exp: __t('ייצוא', 1945), reset: __t('איפוס', 111), arr: __t('התאמת סרגל', 1954), theme: __t('כהה / בהיר', 1955), settings: __t('הגדרות', 1948) };
+const TIPS = { share: __t('שיתוף מעבדה בקישור / פתיחה מקישור', 1936), learn: __t('למידה: תרגילים, מצא את התקלה, Subnetting', 1937), undo: __t('ביטול (Ctrl+Z)', 1938), del: __t('מחיקה', 1939), cable: __t('כבלים', 1940), pdub: __t('פינג מהיר', 1941), simb: __t('סימולציה', 1942), audit: __t('בדיקת מעבדה', 1943), write: __t('כתיבה (N)', 1944), demo: __t('רשת לדוגמה', 1945), open: __t('פתיחת קובץ pkt', 1946), imp: __t('ייבוא', 1947), exp: __t('ייצוא', 1948), reset: __t('איפוס מעבדה', 40), arr: __t('התאמת סרגל: סידור והסתרה של כפתורים', 1949), theme: __t('מצב כהה / בהיר', 1950), settings: __t('הגדרות', 1951) };
+const LABELS = { share: __t('שיתוף', 1952), learn: __t('למידה', 1953), undo: LANG == 'en' ? 'Undo' : __t('ביטול', 30), del: __t('מחיקה', 1939), cable: __t('כבלים', 1940), pdub: __t('פינג', 1954), simb: __t('סימולציה', 1942), audit: __t('בדיקה', 1955), write: __t('כתיבה', 83), demo: __t('רשת לדוגמה', 1945), open: __t('פתיחה', 1956), imp: __t('ייבוא', 1947), exp: __t('ייצוא', 1948), reset: __t('איפוס', 111), arr: __t('התאמת סרגל', 1957), theme: __t('כהה / בהיר', 1958), settings: __t('הגדרות', 1951) };
 const iconUrl = d => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='${d}'/></svg>`)}")`;
 
 function designTopBar() {
@@ -14402,21 +14457,21 @@ function designTopBar() {
 }
 
 /* --- equipment bar: big colored device buttons, click or drag onto the canvas --- */
-const PAL = { pc: [__t('מחשב', 1956), 'PC'], sv: [__t('שרת', 1957), 'Server'], sw: [__t("סוויץ'", 820), ''], rt: [__t('נתב', 819), ''] };
+const PAL = { pc: [__t('מחשב', 1959), 'PC'], sv: [__t('שרת', 1960), 'Server'], sw: [__t("סוויץ'", 820), ''], rt: [__t('נתב', 819), ''] };
 
 function designPalette() {
   const stage = document.createElement('div'), pal = document.createElement('div');
   stage.id = 'stage';
   pal.id = 'palette';
-  pal.innerHTML = __t('<div class="pt">ציוד <button id="paledit" title="הוספה או הסרה של ציוד בסרגל" aria-label="עריכת סרגל הציוד">✎</button></div>', 1958);
+  pal.innerHTML = __t('<div class="pt">ציוד <button id="paledit" title="הוספה או הסרה של ציוד בסרגל" aria-label="עריכת סרגל הציוד">✎</button></div>', 1961);
   svg.before(stage);
   stage.append(pal, svg);
-  stage.insertAdjacentHTML('beforeend', __t('<div id="mini" hidden title="מפה: לחצו או גררו כדי לזוז"><svg></svg></div>', 1959));
+  stage.insertAdjacentHTML('beforeend', __t('<div id="mini" hidden title="מפה: לחצו או גררו כדי לזוז"><svg></svg></div>', 1962));
   const order = ['pc', 'sw', 'rt', 'sv'];
   [...document.querySelectorAll('[data-add]')].sort((a, b) => order.indexOf(a.dataset.add) - order.indexOf(b.dataset.add)).forEach(b => {
     const t = b.dataset.add, m = b.dataset.model || '';
     b.classList.remove('off');
-    b.title = __t('לחצו או גררו אל המסך', 1960);
+    b.title = __t('לחצו או גררו אל המסך', 1963);
     b.innerHTML = `<svg viewBox="-44 -26 88 52"><g fill="var(--${t}-f)" stroke="var(--${t}-s)" stroke-width="2.5">${ICON[t]}</g></svg>${PAL[t][0]}<small>${m == '3650' ? '3650 · L3' : m || PAL[t][1]}</small>`;
     pal.append(b)
   });
@@ -14428,7 +14483,7 @@ function designPalette() {
   const palEdit = on => {
     pal.classList.toggle('edit', on);
     const pe = $('#paledit');
-    pe.textContent = on ? __t('סיום', 1961) : '✎'
+    pe.textContent = on ? __t('סיום', 1964) : '✎'
   };
   $('#paledit').onclick = () => palEdit(!pal.classList.contains('edit'));
   $('#arr')?.addEventListener('click', () => setTimeout(() => palEdit(arranging)));
@@ -14563,7 +14618,7 @@ function dhcpAsk(d) {
   d.gw = '';
   d.dns = '';
   save();
-  return 'DHCP failed. APIPA is being used: ' + f.ip + __t('\nרמז: אף שרת לא נתן כתובת. בדקו שהכבל מחובר ושבנתב מוגדר pool לרשת של המחשב:\n  ip dhcp pool LAN\n   network 192.168.1.0 255.255.255.0\n   default-router 192.168.1.254', 1962)
+  return 'DHCP failed. APIPA is being used: ' + f.ip + __t('\nרמז: אף שרת לא נתן כתובת. בדקו שהכבל מחובר ושבנתב מוגדר pool לרשת של המחשב:\n  ip dhcp pool LAN\n   network 192.168.1.0 255.255.255.0\n   default-router 192.168.1.254', 1965)
 }
 /* DHCP mode and still no real address: ask again (a cable or a pool may have been added since) */
 function dhcpRetry(d) {
@@ -14576,12 +14631,12 @@ function ipModeUI(d) {
   const ipIn = $('#side input[data-k="ip"]'), dh = $('#dh');
   if (dh) dh.hidden = true;
   if (!ipIn) return;
-  ipIn.closest('label').insertAdjacentHTML('beforebegin', __T(1964)`<div id="ipmode" role="radiogroup" aria-label="הגדרת כתובת IP"><span>הגדרת IP</span>
+  ipIn.closest('label').insertAdjacentHTML('beforebegin', __T(1967)`<div id="ipmode" role="radiogroup" aria-label="הגדרת כתובת IP"><span>הגדרת IP</span>
     <label><input type="radio" name="ipm" value="static" ${d.dhcpOn ? '' : 'checked'}> ידני (Static)</label>
-    <label><input type="radio" name="ipm" value="dhcp" ${d.dhcpOn ? 'checked' : ''}> DHCP</label>${d.dhcpOn ? __t('<button id="renew" title="לבקש כתובת מחדש מהשרת">חידוש</button>', 1963) : ''}</div>`);
+    <label><input type="radio" name="ipm" value="dhcp" ${d.dhcpOn ? 'checked' : ''}> DHCP</label>${d.dhcpOn ? __t('<button id="renew" title="לבקש כתובת מחדש מהשרת">חידוש</button>', 1966) : ''}</div>`);
   if (d.dhcpOn) ['ip', 'mask', 'gw', 'dns'].forEach(k => {
     const i = $('#side input[data-k="' + k + '"]');
-    if (i) { i.readOnly = true; i.classList.add('auto'); i.title = __t('הכתובת מגיעה מ-DHCP', 1965) }
+    if (i) { i.readOnly = true; i.classList.add('auto'); i.title = __t('הכתובת מגיעה מ-DHCP', 1968) }
   })
 }
 $('#side').addEventListener('change', e => {
@@ -14666,7 +14721,7 @@ function portSummary(d) {
     if (d.t == 'sw' && !up) continue;
     const c = !up ? 'var(--muted)' : off ? 'var(--bad)' : 'var(--t-ok)';
     const ip = d.t == 'rt' ? d.if[p]?.ip : d.sw?.[p]?.mode == 'trunk' ? 'trunk' : 'vlan ' + (d.sw?.[p]?.vlan || 1);
-    rows.push(`<div class="r"><span>${pname(d, p)}</span><span><i style="background:${c}"></i>${esc(off ? __t('כבוי', 988) : !up ? __t('לא מחובר', 1966) : ip || __t('ללא IP', 1967))}</span></div>`)
+    rows.push(`<div class="r"><span>${pname(d, p)}</span><span><i style="background:${c}"></i>${esc(off ? __t('כבוי', 988) : !up ? __t('לא מחובר', 1969) : ip || __t('ללא IP', 1970))}</span></div>`)
   }
   return rows.length ? `<div id="ports">${rows.join('')}</div>` : ''
 }
@@ -14733,8 +14788,8 @@ tabs = function() {
     const pen = document.createElement('button');
     pen.className = 'tabpen';
     pen.textContent = '✎';
-    pen.title = __t('שינוי שם המעבדה', 1968);
-    pen.setAttribute('aria-label', __t('שינוי שם המעבדה', 1968));
+    pen.title = __t('שינוי שם המעבדה', 1971);
+    pen.setAttribute('aria-label', __t('שינוי שם המעבדה', 1971));
     pen.onclick = renameTab;
     on.after(pen)
   }
@@ -14763,6 +14818,7 @@ function layers(core, outerFirst) {
 
 /* extra: commands that change state or print output, by topic */
 var extra = layers(cmdCore, [
+  cmdDhcpMore,
   cmdNoFixes,
   cmdLinkErrors,
   cmdIpv6Full,
