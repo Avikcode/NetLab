@@ -1982,5 +1982,10 @@
  "☆ סמן לבדיקה": "☆ Mark for review",
  "מוחק טווח כתובות שהוחרג, כך שה-DHCP יוכל לחלק אותו שוב": "Removes an excluded address range, so DHCP can hand it out again",
  "מוחק את מאגר הכתובות של DHCP": "Deletes the DHCP address pool",
- "מוחק את רשימת הכתובות שחולקו (המחשב שומר את הכתובת עד חידוש)": "Clears the list of handed-out addresses (the PC keeps its address until it renews)"
+ "מוחק את רשימת הכתובות שחולקו (המחשב שומר את הכתובת עד חידוש)": "Clears the list of handed-out addresses (the PC keeps its address until it renews)",
+ "מחזיר את הפורט ל-VLAN 1 (ברירת המחדל)": "Returns the port to VLAN 1 (the default)",
+ "מתחבר...": "Connecting...",
+ "למטה (הצד השני כבוי)": "Down (other side is off)",
+ "דלוק": "Up",
+ "חסום (STP)": "Blocked (STP)"
 }

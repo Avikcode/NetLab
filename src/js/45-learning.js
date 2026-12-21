@@ -357,6 +357,7 @@ const EXPL = [
   ['', /^switchport mode access/, 'הפורט מחובר למכשיר קצה ושייך ל-VLAN אחד'],
   ['', /^switchport mode trunk/, 'הפורט מעביר כמה VLANים עם תג 802.1Q (בין סוויצ\'ים או לנתב)'],
   ['', /^switchport mode dynamic/, 'DTP: הפורט מנסה להחליט לבד אם להיות trunk'],
+  ['', /^no switchport access vlan/, 'מחזיר את הפורט ל-VLAN 1 (ברירת המחדל)'],
   ['', /^switchport access vlan/, 'משייך את הפורט ל-VLAN'],
   ['', /^switchport trunk allowed vlan/, 'אילו VLANים מותר להעביר ב-trunk'],
   ['', /^switchport trunk native vlan/, 'ה-VLAN שעובר ב-trunk בלי תג'],
