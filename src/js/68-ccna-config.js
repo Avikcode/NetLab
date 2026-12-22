@@ -706,7 +706,7 @@ service-policy type inspect! WORD
 @x:mst S
 name! WORD
 revision! <0-65535>
-instance <0-4094> vlan! VLANS
+instance <0-4094>! vlan VLANS
 show {pending|current} => mstShow
 @x:arpacl S
 {permit|deny} ip {any|host A.B.C.D} mac {any|host MAC} [log]
@@ -1322,7 +1322,8 @@ CX.rmap = X => { const { d, m, w, no } = X, l = 'route-map ' + w[1] + ' ' + (w[2
 CX.eigN = X => { const { d, m, w, no } = X; if (/^\d+$/.test(w[2])) { if (no) xcDrop(d, 'router eigrp ' + w[2]); X.go(X.c); return true } const l = 'router eigrp ' + w[2]; snap(); if (no) xcDel(d, '', l); else { xcAdd(d, '', l, l); xEnter(m, 'eign', l) } return X.ok() };
 CX.afExit = X => { X.m.x = X.m.x.up || X.m.x; return true };
 CX.eig6sh = () => {};
-CX.ipRt = X => { X.go(X.c); if (X.w[1] == 'cef') return true; if (X.d.t == 'rt') { snap(); xcDel(X.d, '', 'no ip routing'); if (X.no) xcAdd(X.d, '', 'no ip routing', 'no ip routing'); X.ok() } return true };
+CX.ipRt = X => {
+  if (X.no && X.d.t == 'sw' && !X.d.l3) return true; X.go(X.c); if (X.w[1] == 'cef') return true; if (X.d.t == 'rt') { snap(); xcDel(X.d, '', 'no ip routing'); if (X.no) xcAdd(X.d, '', 'no ip routing', 'no ip routing'); X.ok() } return true };
 CX.lic = X => { X.say(X.d.t == 'rt' ? '% use \'write\' command to make license boot config take effect on next boot' : 'License activation will take effect after reload.') };
 
 /* ---------- DHCP pools (routers and switches): d.pools = [{name, net, mask, gw, dns, host}], other lines in d.xc ---------- */
@@ -1456,3 +1457,134 @@ function runAlias(d, line, next) {
   if (/^\s*ssh\s/i.test(line)) line = line.replace(/\s-(v\s+[12]|c\s+\S+|m\s+\S+|p\s+\d+)(?=\s)/gi, '');
   return next(d, line)
 }
+
+/* found by the second check of the course topics (tests/ccna_topics.py) */
+Object.assign(CMODE, { bgpaf: 'config-router-af', isis: 'config-router', ipsecp: 'ipsec-profile', ik2p: 'config-ikev2-proposal', ik2pol: 'config-ikev2-policy', ik2key: 'config-ikev2-keyring', ik2prof: 'config-ikev2-profile', edn: 'config-ephone-dn', eph: 'config-ephone', rag: 'config-nd-raguard', dtrk: 'config-device-tracking', vconf: 'config-vlan-config', npol: 'config-network-policy' });
+cTable(`
+@c A
+enable secret level! <1-15> [{0|5|8|9}] WORD
+enable secret 0 WORD => enSec0
+exception {crashinfo|dump|core-file} [LINE]
+scheduler {allocate <3000-60000> <1000-8000>|interval <100-65535>}
+{netconf-yang|restconf}
+~vstack
+macro name WORD
+cns {id|config|trusted-server} LINE
+^setup express
+ipv6 host WORD! X:X::X
+ipv6 nd raguard policy WORD > rag
+@x:rag A
+device-role {host|router}
+trusted-port
+@c R
+router isis [WORD] > isis
+ipv6 general-prefix WORD! X:X::X/P
+ip dhcp relay information {option|trust-all|check}
+ip dhcp use {class|vrf connected}
+ip access-list logging {interval|hash-generation}! [<0-2147483647>]
+ip access-list log-update threshold! <0-2147483647>
+crypto ipsec profile WORD > ipsecp
+crypto ikev2 proposal WORD > ik2p
+crypto ikev2 policy WORD > ik2pol
+crypto ikev2 keyring WORD > ik2key
+crypto ikev2 profile WORD > ik2prof
+vpdn enable
+ephone-dn <1-500> [dual-line] > edn
+ephone <1-500> > eph
+frame-relay switching
+bridge irb
+@x:isis R
+net! WORD
+is-type! {level-1|level-1-2|level-2-only}
+metric-style! {wide|narrow}
+passive-interface {default|IF}
+@x:ipsecp R
+set {transform-set|pfs|ikev2-profile|security-association}! LINE
+description! LINE
+@x:ik2p R
+{encryption|integrity|group|prf}! LINE
+@x:ik2pol R
+proposal WORD
+match {address|fvrf} LINE
+@x:ik2key R
+peer WORD
+address! A.B.C.D [A.B.C.D]
+pre-shared-key [{local|remote}] WORD
+@x:ik2prof R
+match identity remote LINE
+identity local LINE
+authentication {local|remote} pre-share
+keyring local WORD
+@x:edn R
+{number|name|label|description}! LINE
+call-forward {busy|noan|all}! LINE
+@x:eph R
+mac-address! MAC
+{type|button|username|codec}! LINE
+@x:cmapx R
+description! LINE
+@x:bgp L
+address-family {ipv4|ipv6} [{unicast|multicast|vrf WORD}] > bgpaf
+@x:bgpaf L
+~synchronization
+neighbor WORD {remote-as! <1-4294967295>|update-source! IF|next-hop-self|description! LINE|shutdown|password! LINE|route-map WORD {in|out}|prefix-list WORD {in|out}|ebgp-multihop! [<1-255>]|soft-reconfiguration inbound|peer-group WORD|timers! LINE|default-originate|send-community|weight! <0-65535>|activate}
+network A.B.C.D [mask A.B.C.D]
+aggregate-address A.B.C.D A.B.C.D [summary-only]
+redistribute {connected|static|rip|ospf <1-65535>|eigrp <1-65535>} [LINE]
+~auto-summary
+maximum-paths! <1-32>
+distance bgp! LINE
+network X:X::X/P
+exit-address-family => afExit
+@x:sla L
+dns WORD name-server A.B.C.D > slae
+@i R
+ip igmp {join-group|static-group} A.B.C.D
+channel-group! <1-64>
+tx-ring-limit! <1-32767>
+ip accounting [{output-packets|access-violations|precedence LINE}]
+ntp {broadcast|broadcast client|disable}
+bfd interval! <50-999> min_rx <50-999> multiplier <3-50>
+isis {circuit-type|metric|priority|hello-interval}! LINE
+ip router isis [WORD]
+@r:ospf L
+area WORD filter-list prefix WORD {in|out}
+@r:eigrp L
+traffic-share {balanced|min across-interfaces}
+@r:rip L
+output-delay! <8-50>
+@l A
+location! LINE
+notify
+@c S
+spanning-tree logging
+define interface-range WORD! LINE
+device-tracking policy WORD > dtrk
+device-tracking {tracking|upgrade-cli}
+vlan configuration <1-4094> > vconf
+network-policy profile <1-4294967295> > npol
+link state track! <1-2>
+@x:dtrk S
+{tracking enable|trusted-port|security-level guard|limit address-count <1-32000>}
+@x:vconf S
+{ip igmp snooping|device-tracking|ipv6 nd raguard} [LINE]
+@x:npol S
+voice vlan! LINE
+@x:mst S
+abort => mstAbort
+@i S
+channel-group <1-48> mode {desirable|auto} non-silent => chSil
+lldp med-tlv-select {inventory-management|location|network-policy|power-management}
+ipv6 nd raguard [attach-policy WORD]
+device-tracking [attach-policy WORD]
+macro {apply|trace|description} LINE
+flowcontrol receive! {on|off|desired}
+snmp trap mac-notification change {added|removed}
+network-policy <1-4294967295>
+switchport mode private-vlan! {host|promiscuous}
+switchport private-vlan {host-association|mapping} LINE
+switchport priority {default <0-7>|extend {cos <0-7>|trust}}
+`);
+CX.enSec0 = X => X.no ? 'enable secret' : 'enable secret ' + X.w[3];
+CX.mstAbort = X => { delete X.m.x; X.m.m = 'c'; return true };
+CX.chSil = X => X.no ? undefined : 'channel-group ' + X.w[1] + ' mode ' + X.w[3];

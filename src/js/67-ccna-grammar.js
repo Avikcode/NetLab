@@ -217,6 +217,8 @@ function cmdTable(d, c, m, say, next) {
   if (!f && cfg && m.m != 'c' && (f = cFind(d, 'c', w, no))) {
     if (f.bad == null && f.sp.fl != '.') { ['range', 's', 'svi', 'lo', 'proto', 'line2'].forEach(k => delete m[k]); m.m = 'c' }
   }
+  /* a 3650 before "ip routing" */
+  if (m.m == 'c' && d.model == '3650' && !d.l3 && !no && (/^rou/i.test(w[0]) && /^(rip|eig)/i.test(w[1] || '') || w[0].toLowerCase() == 'ip' && w[1]?.toLowerCase() == 'route')) return say('IP routing not enabled\nרמז: קודם מפעילים ניתוב בסוויץ\' עם הפקודה ip routing.'), true;
   if (!f) return next(d, c, m, say);
   if (f.bad != null) {
     /* a word of a command that the older layers know (show ip interface brief) */

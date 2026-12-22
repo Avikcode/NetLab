@@ -43,17 +43,17 @@ function check(c, d, md) {
 function checkIn(c, CMDS) {
   const t = c.trim().replace(/^(sh\w*)\s+(fl\w*):/i, '$1 flash').replace(/\b(gigabitethernet|gig|gi|g|fastethernet|fas|fa|f)\s*(?=\d+\/)/gi, x => x[0]).split(/\s+/);
   /* a word that is a command word is tried first; when the rest does not fit, the same place may also be a value (*) */
-  const go = (i, pool) => {
+  const go = (i, pool, was) => {
     if (i == t.length) return pool.some(p => p.length == t.length || p.at(-1) == '*' && t.length >= p.length) ? { t: [] } : { err: 'inc', i };
     const w = t[i].toLowerCase(),
       words = [...new Set(pool.map(p => pt(p, i)).filter(x => x && x != '*' && x.startsWith(w)))],
-      k = words.includes(w) ? w : i == 0 && words.includes(ALIAS[w]) ? ALIAS[w] : i < 2 && words.includes(PREFER[(i ? t[0] + ' ' : '') + w]) ? PREFER[(i ? t[0] + ' ' : '') + w] : words.length == 1 ? words[0] : null,
+      k = words.includes(w) ? w : i == 0 && words.includes(ALIAS[w]) ? ALIAS[w] : i < 2 && words.includes(PREFER[(i ? was + ' ' : '') + w]) ? PREFER[(i ? was + ' ' : '') + w] : words.length == 1 ? words[0] : null,
       star = pool.filter(p => pt(p, i) == '*');
     let a = null;
-    if (k) { a = go(i + 1, pool.filter(p => pt(p, i) == k)); if (a.t) return { t: [k, ...a.t] } }
+    if (k) { a = go(i + 1, pool.filter(p => pt(p, i) == k), k); if (a.t) return { t: [k, ...a.t] } }
     else if (words.length > 1 && !star.length) return { err: 'amb', i };
     if (!star.length) return a || { err: 'bad', i };
-    const b = go(i + 1, star);
+    const b = go(i + 1, star, t[i]);
     if (b.t) return { t: [t[i], ...b.t] };
     return a && a.i >= b.i ? a : b
   };
