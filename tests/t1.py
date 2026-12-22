@@ -4,10 +4,10 @@ def body(pg,errs):
     const p1=make('pc',100,100),p2=make('pc',500,100),s1=make('sw',250,100),s2=make('sw',400,100),p3=make('pc',100,250),p4=make('pc',500,250);
     connect(p1,s1);connect(p2,s2);connect(s1,s2);connect(p3,s1);connect(p4,s2);
     iface(p1,0).ip='10.0.0.1';iface(p2,0).ip='10.0.0.2';iface(p3,0).ip='10.0.0.3';iface(p4,0).ip='10.0.0.4';
-    window.D={p1,p2,s1,s2,p3,p4};window.last=d=>logs[d.id].split('\\n').filter(Boolean).slice(-1)[0]; window.P=(a,b)=>{logs[D[a].id]='';R(D[a],'ping '+b);return (logs[D[a].id]||'').includes('Reply')?'OK':'FAIL'};
+    window.D={p1,p2,s1,s2,p3,p4};window.last=d=>logs[d.id].split('\\n').filter(Boolean).slice(-1)[0]; window.PNG=(a,b)=>{logs[D[a].id]='';R(D[a],'ping '+b);return (logs[D[a].id]||'').includes('Reply')?'OK':'FAIL'};
     window.O=(a)=>logs[D[a].id].slice(-900);draw()}""")
     def R(d,c): pg.evaluate("([d,c])=>R(D[d],c)",[d,c])
-    def P(a,b): return pg.evaluate("([a,b])=>P(a,b)",[a,b])
+    def P(a,b): return pg.evaluate("([a,b])=>PNG(a,b)",[a,b])
     # s1: f0/1 p1, f0/2 p3? connect order: p1-s1 (s1 port 0), s1-s2 (s1 port1 / s2 port1), p3-s1(port 2); s2: p2 port0, trunk port1, p4 port2
     print('default all vlan1:',P('p1','10.0.0.2'))
     for sw,acc in (('s1',[1,3]),('s2',[1,3])): pass
