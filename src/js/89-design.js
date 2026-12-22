@@ -33,14 +33,20 @@ function designTopBar() {
   top.append($('#tabs'), head);
   const gear = $('#settings');
   if (gear) head.append(gear);
-  let saved = null;
-  try {
-    saved = localStorage.getItem('netlab-order')
-  } catch (e) {}
-  if (!saved) ['undo', 'del', 'cable', 'pdub', 'simb', 'learn', 'audit', 'write', 'demo', 'open', 'imp', 'exp', 'share', 'feedback', 'reset', 'arr', 'theme', 'settings'].forEach(id => {
-    const b = document.getElementById(id);
-    if (b) head.append(b)
+  /* The saved order is applied here, when every button exists. 08-toolbar-buttons.js runs before most
+     buttons are created, so alone it moved only the early ones and the rest jumped to other places.
+     A button the saved order does not know (new in an update) goes next to its default neighbour. */
+  const DEF = ['undo', 'del', 'cable', 'pdub', 'simb', 'learn', 'audit', 'write', 'demo', 'open', 'imp', 'exp', 'share', 'feedback', 'reset', 'arr', 'theme', 'settings'];
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem('netlab-order')) || [] } catch (e) {}
+  const order = saved.filter(k => typeof k == 'string');
+  if (!order.length) order.push(...DEF);
+  DEF.forEach((id, i) => {
+    if (order.includes(id)) return;
+    const prev = DEF.slice(0, i).reverse().find(x => order.includes(x));
+    order.splice(prev ? order.indexOf(prev) + 1 : 0, 0, id)
   });
+  order.forEach(k => { const b = [...head.querySelectorAll('button')].find(b => (b.id || b.textContent) == k); if (b) head.append(b) });
   /* restore hidden buttons here too: some buttons are created after 08-toolbar-buttons.js ran */
   try {
     const hid = JSON.parse(localStorage.getItem('netlab-hidden')) || [];

@@ -205,7 +205,7 @@ function dhcp(d) {
     if (!o) continue;
     const used = S.d.filter(y => y != d).flatMap(y => y.if.concat(y.sub || []).map(g => g && g.ip));
     let k = 0,
-      n = o.start ? num(o.start) : ((num(o.net) & num(o.mask)) >>> 0) + 2,
+      n = o.start ? num(o.start) : ((num(o.net) & num(o.mask)) >>> 0) + 1,
       ip;
     do {
       ip = [24, 16, 8, 0].map(s => n >>> s & 255).join('.');

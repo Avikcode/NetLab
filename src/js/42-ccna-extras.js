@@ -292,7 +292,7 @@ function dhcpOnPort(d, p) {
     else if (x.t == 'sv' && x.start && f) o = { net: f.ip, mask: f.mask, start: x.start };
     if (!o) continue;
     const used = S.d.filter(y => y != d).flatMap(y => y.if.concat(y.sub || []).map(g => g && g.ip));
-    let k = 0, n = o.start ? num(o.start) : ((num(o.net) & num(o.mask)) >>> 0) + 2, ip;
+    let k = 0, n = o.start ? num(o.start) : ((num(o.net) & num(o.mask)) >>> 0) + 1, ip;
     do {
       ip = [24, 16, 8, 0].map(s => n >>> s & 255).join('.');
       n++

@@ -115,7 +115,7 @@ const CM1 = [
   ['name', '*'],
   ['show', 'interfaces', 'trunk']
 ];
-CMDS.push(...CM1);
+CMDS.push(...CM1, ['no', 'switchport', 'access', 'vlan'], ['no', 'switchport', 'access', 'vlan', '*']);
 [
   ['switchport', 'trunk', '*'],
   ['name', '*']
@@ -224,6 +224,13 @@ function cmdVlan(d, c, m, say, next) {
         ps.forEach(q => {
           const k = d.sw[q] || (d.sw[q] = {});
           k.vlan = v
+        });
+        return done()
+      }
+      if (/^no\s+sw\w*\s+acc\w*\s+vlan(\s+\d+)?$/i.test(c)) {
+        snap();
+        ps.forEach(q => {
+          if (d.sw[q]) delete d.sw[q].vlan
         });
         return done()
       }
