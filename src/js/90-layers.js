@@ -74,6 +74,7 @@ var config = layers(cfgCore, [
 /* run: whole-line processing: filters, sessions, validation, ping */
 var run = layers(runCore, [
   runAsk,
+  runHints,
   runEcho,
   runHost,
   runAlias,

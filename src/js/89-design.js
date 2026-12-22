@@ -304,6 +304,8 @@ function termLine(s) {
   const e = esc(s);
   const p = s.match(/^([\w.-]+(?:\([\w -]+\))?[>#]|C:\\>|Password:)( .*)?$/);
   if (p) return `<span class="tp">${esc(p[1])}</span>${esc(p[2] || '')}`;
+  /* Hebrew hint with commands inside: right-to-left order, still at the left edge */
+  if (/^\u05e8\u05de\u05d6: /.test(s)) return `<bdi dir="rtl">${e}</bdi>`;
   if (/^%OSPF-5-ADJCHG.* to FULL|^%(LINK|LINEPROTO)-\d-\w+:.* to up$/.test(s)) return `<span class="tok">${e}</span>`;
   if (/^%OSPF-4-NORTRID/.test(s)) return `<span class="tdim">${e}</span>`;
   if (/^%|Request timed out|unreachable|^\.+$|Success rate is 0 |fail|נכשל|Dropped at/i.test(s)) return `<span class="terr">${e}</span>`;

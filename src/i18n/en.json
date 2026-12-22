@@ -2262,5 +2262,13 @@
  "לכמה זמן המחשב מקבל את הכתובת (במעבדה נשמר ומוצג בלבד, בלי השפעה)": "how long the computer keeps the address (stored and shown only in this lab, no effect)",
  "הודעות מערכת לא חותכות את השורה שמקלידים (במעבדה נשמר ומוצג בלבד, בלי השפעה)": "system messages do not break the line you type (stored and shown only in this lab, no effect)",
  "IP routing not enabled\nרמז: קודם מפעילים ניתוב בסוויץ' עם הפקודה ip routing.": "IP routing not enabled\nHint: first turn on routing on the switch with the ip routing command.",
- "\n\nרמז: כותבים nslookup ואז את השם, למשל nslookup www.lab.com": "\n\nHint: type nslookup and then the name, for example nslookup www.lab.com"
+ "\n\nרמז: כותבים nslookup ואז את השם, למשל nslookup www.lab.com": "\n\nHint: type nslookup and then the name, for example nslookup www.lab.com",
+ "שתי בעיות: יש טעות באות אחת, והפקודה לא עובדת במצב הגדרות": "Two problems: one letter is wrong, and the command does not work in configuration mode",
+ "הפקודה לא עובדת במצב הגדרות": "The command does not work in configuration mode",
+ ". צאו עם end, או כתבו: do ": ". Leave with end, or type: do ",
+ "קודם כותבים enable, ואז: ": "First type enable, and then: ",
+ "טעות באות אחת. כותבים: ": "One letter is wrong. Type: ",
+ "זו פקודה של ממשק. קודם נכנסים לממשק, למשל: interface g0/0": "This is an interface command. First enter the interface, for example: interface g0/0",
+ "זו פקודת הגדרה. קודם כותבים enable ואז conf t, ואז: ": "This is a configuration command. First type enable and conf t, and then: ",
+ "זו פקודת הגדרה. קודם כותבים conf t, ואז: ": "This is a configuration command. First type conf t, and then: "
 }

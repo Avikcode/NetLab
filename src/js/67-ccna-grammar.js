@@ -172,8 +172,10 @@ function xEnter(m, kind, path, up) {
   m.m = 'x'; m.x = { k: kind, path, ...(prev ? { up: prev } : {}) }
 }
 const CARET = "% Invalid input detected at '^' marker.";
+/* the prompt as the terminal shows it */
+const cPrompt = (d, m) => echoed(d) && ECHO.pr ? ECHO.pr : d.name + ({ '>': '>', '#': '#', c: '(config)#', i: '(config-if)#', d: '(dhcp-config)#', r: '(config-router)#', l: '(config-line)#', v: '(config-vlan)#', a: '(config-nacl)#' }[echoed(d) ? ECHO.mode : m.m] || '#');
 function cCaret(d, m, say, i) {
-  const line = echoed(d) ? ECHO.line : '', tk = [...line.matchAll(/\S+/g)], pr = echoed(d) && ECHO.pr ? ECHO.pr : d.name + ({ '>': '>', '#': '#', c: '(config)#', i: '(config-if)#', d: '(dhcp-config)#', r: '(config-router)#', l: '(config-line)#', v: '(config-vlan)#', a: '(config-nacl)#' }[echoed(d) ? ECHO.mode : m.m] || '#');
+  const line = echoed(d) ? ECHO.line : '', tk = [...line.matchAll(/\S+/g)], pr = cPrompt(d, m);
   const at = tk[i + (/^do\s/i.test(line) ? 1 : 0)]?.index ?? 0;
   say(' '.repeat(pr.length + 1 + at) + '^\n' + CARET);
   return true
