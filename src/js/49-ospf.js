@@ -882,7 +882,7 @@ function cmdOspf(d, c, m, say, next) {
     oMigrate(d);
     m.m = 'r'; m.proto = 'ospf';
     ['range', 's', 'svi', 'lo'].forEach(k => delete m[k]);
-    if (ridOf(d) == '0.0.0.0') say('%OSPF-4-NORTRID: OSPF process ' + r[2] + ' failed to allocate unique router-id and cannot start');
+    if (ridOf(d) == '0.0.0.0') say('%OSPF-4-NORTRID: OSPF process ' + r[2] + ' failed to allocate unique router-id and cannot start\nרמז: הפקודה נקלטה ואתם כבר בתוך הגדרות OSPF. לנתב עוד אין כתובת IP, ולכן OSPF יתחיל לפעול רק אחרי שתגדירו כתובת בממשק ו-no shutdown (או router-id).');
     return true
   }
   if (m.m == 'r' && (!m.proto || m.proto == 'ospf') && d.ospf) {

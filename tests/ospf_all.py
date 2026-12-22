@@ -120,6 +120,8 @@ def body(pg,errs):
     ok('short show commands','Codes:' in sh('R1','sh ip ro') and '(empty)' not in sh('R1','sh ip ro') and 'Invalid' not in sh('R1','sh ip prot'),sh('R1','sh ip prot'))
     o=cf('R1','router ospf'); ok('router ospf without a number says what is missing','% Incomplete command.' in o and 'router ospf 1' in o,o)
     o=cf('R1','router ospf ?;ro os 1'); ok('router ospf ? and ro os 1','<1-65535>  Process ID' in o and 'Ambiguous' not in o,o)
+    E("()=>lab([['rt','R1'],['rt','R2']],[['R1',0,'R2',0]])"); o=cf('R1','router ospf 1;network 10.0.0.0 0.0.0.3 area 0'); ok('no address yet: the command is accepted and explained','NORTRID' in o and 'no shutdown' in o and 'network 10.0.0.0 0.0.0.3 area 0' in sh('R1','show run'),o)
+    cf('R2','router ospf 1;network 10.0.0.0 0.0.0.3 area 0;int g0/0;ip address 10.0.0.2 255.255.255.252;no shutdown'); cf('R1','int g0/0;ip address 10.0.0.1 255.255.255.252;no shutdown'); ok('OSPF starts once there is an address','FULL' in sh('R1','show ip ospf neighbor'))
     # sub-interfaces are separate interfaces
     E("()=>lab([['rt','R1']],[])"); ok('? in router ospf mode',E("()=>{modes[T.R1.id]={m:'#',p:0};go('R1','conf t;router ospf 1');const L=helpPool(T.R1).map(p=>p.join(' '));return L.includes('area * stub')&&!L.includes('version *')&&!L.some(x=>/^eigrp/.test(x))}"))
     ok('no page errors',not errs,errs)
