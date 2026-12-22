@@ -3,7 +3,7 @@
  * and name the release tag vX.Y.Z. At start (at most every 12 hours) NetLab asks GitHub for the latest release;
  * if it is newer, a bar offers the right file: the Mac or Windows zip in the app, NetLab.html in a browser.
  * Settings shows the version and a "check for updates" button. Nothing about the user is sent. */
-const NETLAB_VERSION = '1.2.0', NETLAB_REPO = 'Avikcode/NetLab';
+const NETLAB_VERSION = '1.3.0', NETLAB_REPO = 'Avikcode/NetLab';
 const verNum = v => String(v || '').replace(/^v/i, '').split('.').map(n => parseInt(n) || 0);
 function verNewer(a, b) {
   const x = verNum(a), y = verNum(b);
