@@ -95,7 +95,7 @@ function nbrLinks(d, proto) {
     if (!me) return;
     const [p, x, xp] = me;
     if (x.t != 'rt' && x.t != 'sw') return;
-    if (proto == 'cdp' ? (x.nocdp || d.nocdpi?.[p] || x.nocdpi?.[xp]) : !x.lldp) return;
+    if (proto == 'cdp' ? (x.nocdp || d.nocdpi?.[p] || x.nocdpi?.[xp]) : !x.lldp || xcHas(x, 'interface ' + pname(x, xp), 'no lldp transmit') || xcHas(d, 'interface ' + pname(d, p), 'no lldp receive')) return;
     if (!portUp(d, p) || !portUp(x, xp)) return;
     o.push({
       p,

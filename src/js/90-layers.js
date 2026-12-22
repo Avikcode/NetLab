@@ -13,6 +13,8 @@ function layers(core, outerFirst) {
 
 /* extra: commands that change state or print output, by topic */
 var extra = layers(cmdCore, [
+  cmdTable,
+  cmdTableDrop,
   cmdOspf,
   cmdRoutedPort,
   cmdDhcpMore,
@@ -46,6 +48,8 @@ var extra = layers(cmdCore, [
 
 /* config: running-config lines */
 var config = layers(cfgCore, [
+  cfgTable,
+  cfgCcnaMore,
   cfgOspf,
   cfgRoutedPort,
   cfgIpv6Full,
@@ -68,7 +72,9 @@ var config = layers(cfgCore, [
 
 /* run: whole-line processing: filters, sessions, validation, ping */
 var run = layers(runCore, [
+  runAsk,
   runEcho,
+  runAlias,
   runRemoteSessions,
   runFiltersCdpSnooping,
   runNatTableExtPing,
@@ -81,6 +87,7 @@ var run = layers(runCore, [
 
 /* helpModes: which CLI mode a command belongs to (for ?) */
 var helpModes = layers(helpModesCore, [
+  helpModesTable,
   helpModesOspf,
   helpModesCcnaExtras,
   helpModesNameResolution,
@@ -91,6 +98,7 @@ var helpModes = layers(helpModesCore, [
 
 /* helpOK: which device type supports a command (for ?) */
 var helpOK = layers(helpOKCore, [
+  helpOKTable,
   helpOKOspf,
   helpOKCcnaExtras,
   helpOKRoutingRib,
@@ -100,6 +108,7 @@ var helpOK = layers(helpOKCore, [
 
 /* promptText: the CLI prompt */
 var promptText = layers(promptCore, [
+  promptTable,
   promptCcnaExtras,
   promptRemoteSessions,
   promptNatTableExtPing,

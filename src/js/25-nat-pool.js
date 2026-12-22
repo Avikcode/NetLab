@@ -95,6 +95,6 @@ function cfgNatPool(d, next) {
     const p = d.npools[n];
     o.push('ip nat pool ' + n + ' ' + p.s + ' ' + p.e + ' netmask ' + p.mask)
   }
-  if (d.dyn) o.push('ip nat inside source list ' + d.dyn.list + ' pool ' + d.dyn.pool + (d.dyn.ov ? ' overload' : ''));
+  if (d.dyn) o.push('ip nat inside source list ' + (aclNm(d)[d.dyn.list] || d.dyn.list) + ' pool ' + d.dyn.pool + (d.dyn.ov ? ' overload' : ''));
   return o.join('\n')
 }

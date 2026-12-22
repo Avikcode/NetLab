@@ -20,22 +20,33 @@ function ifs6(d) {
     a: d.ip6,
     len: 64,
     p: 0
-  }] : d.t == 'rt' ? Object.entries(d.v6 || {}).map(([p, f]) => ({
+  }] : isRtr(d) ? Object.entries(d.v6 || {}).map(([p, f]) => ({
     ...f,
-    p: +p
+    p: /^\d+$/.test(p) ? +p : p
   })) : [];
-  return l.filter(f => n6(f.a) != null && linked(d, f.p) && !d.down?.[f.p])
+  return l.filter(f => n6(f.a) != null && up6If(d, f.p))
 }
-const peer6 = (d, p, a) => peers(d, p).find(([x, q]) => ifs6(x).some(f => f.p == q && eq6(f.a, a)));
+/* interface keys of IPv6: 0, '0.10' (sub-interface), 'v10' (SVI) */
+function up6If(d, k) {
+  if (typeof k == 'string' && k[0] == 'v') return !d.svi?.[k.slice(1)]?.off;
+  const p = parseInt(k);
+  return linked(d, p) && !d.down?.[p] && !d.sw?.[p]?.off && !(typeof k == 'string' && (d.sub || []).some(s => s.p == p && s.v == +k.split('.')[1] && s.off))
+}
+/* peers() of an interface key: [device, interface key] */
+function peers6(d, k) {
+  const [p, v] = typeof k == 'string' && /^\d/.test(k) ? k.split('.').map(Number) : [k, 1];
+  return peers(d, p, v).map(([x, q, t]) => [x, subK(x, q, t)])
+}
+const peer6 = (d, p, a) => peers6(d, p).find(([x, q]) => ifs6(x).some(f => f.p == q && eq6(f.a, a)));
 
 function nbr6(r) {
   const o = [];
   if (!r.ospf3) return o;
   for (const f of ifs6(r))
     if (f.area != null)
-      for (const [x, q] of peers(r, f.p)) {
+      for (const [x, q] of peers6(r, f.p)) {
         const g = ifs6(x).find(g => g.p == q);
-        if (x.t == 'rt' && x.ospf3 && g && g.area === f.area && in6(g.a, f.a, f.len)) o.push({
+        if (isRtr(x) && x.ospf3 && g && g.area === f.area && in6(g.a, f.a, f.len)) o.push({
           r: x,
           a: g.a,
           p: f.p
@@ -85,9 +96,22 @@ function route6(d, dst, ttl = 16) {
   return h && h[0].t == 'rt' ? route6(h[0], dst, ttl - 1) : null
 }
 const ping6 = (d, a) => ifs6(d).some(f => {
+  SRC6 = f.a;
+  BACK = false;
   const t = route6(d, a);
-  return !!t && (t == d || !!route6(t, f.a))
+  if (!t || t == d) return !!t;
+  SRC6 = a;
+  BACK = true;
+  try { return !!route6(t, f.a) } finally { BACK = false }
 });
+/* ipv6 traffic-filter NAME in|out: d.v6f = {key+dir: name}, d.acl6 = {name: [entries]} */
+let SRC6;
+function allow6(d, k, dir, dst) {
+  const R = d.acl6?.[d.v6f?.[k + dir]]?.filter(r => r.rem == null);
+  if (!R?.length) return true;
+  const r = R.find(r => (r.proto == 'ipv6' || r.proto == 'icmp' && (!r.icmp || r.icmp == (BACK ? 'echo-reply' : 'echo-request'))) && in6(SRC6, r.s.a, r.s.len) && in6(dst, r.t.a, r.t.len));
+  return !!r && r.ok
+}
 /* layer of extra() - priority order: 90-layers.js */
 function cmdIpv6(d, c, m, say, next) {
   let r;
@@ -116,7 +140,7 @@ function cmdIpv6(d, c, m, say, next) {
     say('No router advertisement');
     return true
   }
-  if (d.t != 'rt') return next(d, c, m, say);
+  if (!isRtr(d) && !(d.t == 'sw' && d.model == '3650')) return next(d, c, m, say);
   if (/^ipv6\s+unicast-routing$/i.test(c) && cfg) {
     d.uni = true;
     return done()

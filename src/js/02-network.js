@@ -102,14 +102,18 @@ function peers(d, p, tag = 1) {
   }
   return out
 }
-const ifc = (x, p, t) => typeof p == 'string' ? x.svi?.[p.slice(1)] : x.down?.[p] || x.t == 'sw' && x.sw?.[p]?.off ? undefined : t == 1 ? x.if[p] : x.sub?.find(s => s.p == p && s.v == t);
-const ips = d => d.if.map((f, p) => f && {
+const ifc = (x, p, t) => typeof p == 'string' ? (x.svi?.[p.slice(1)]?.off ? undefined : x.svi?.[p.slice(1)]) : x.down?.[p] || x.t == 'sw' && x.sw?.[p]?.off ? undefined : t == 1 ? x.if[p] : x.sub?.find(s => s.p == p && s.v == t && !s.off);
+/* the interface owns address a (primary or secondary) */
+const ifHas = (x, p, t, a) => { const f = ifc(x, p, t); return !!f && (f.ip == a || !!f.sec?.some(s => s.ip == a)) };
+/* key of an interface: 0, '0.10' (sub-interface), 'v10' (SVI) */
+const subK = (d, p, v) => typeof p == 'number' && (d.sub || []).some(s => s.p == p && s.v == v) ? p + '.' + v : p;
+const ips = d => d.if.flatMap((f, p) => f ? [{
   ...f,
   p,
   v: 1
-}).concat((d.sub || []).map(s => ({
+}, ...(f.sec || []).map(s => ({ ip: s.ip, mask: s.mask, p, v: 1, s2: 1 }))] : []).concat((d.sub || []).filter(s => !s.off).map(s => ({
   ...s
-}))).filter(f => f && num(f.ip) != null && linked(d, f.p) && !d.down?.[f.p] && !(d.t == 'sw' && d.sw?.[f.p]?.off) && !peerDown(d, f.p)).concat(Object.entries(d.svi || {}).filter(([, s]) => num(s.ip) != null).map(([v, s]) => ({
+}))).filter(f => f && num(f.ip) != null && linked(d, f.p) && !d.down?.[f.p] && !(d.t == 'sw' && d.sw?.[f.p]?.off) && !peerDown(d, f.p)).concat(Object.entries(d.svi || {}).filter(([, s]) => num(s.ip) != null && !s.off).map(([v, s]) => ({
   ...s,
   p: 'v' + v,
   v: 1
@@ -129,11 +133,13 @@ function allow(d, p, dir) {
   return !!r && r.ok
 }
 
-function route(d, dst, ttl = 16, inP) {
+function route(d, dst, ttl = 16, inP, inV = 1) {
   if (ttl < 1) return null;
   if (inP != null && TRON) TRON.push([d, inP]);
-  if (inP != null && !allow(d, inP, 'in')) return null;
-  if (d.t == 'rt' && inP != null && d.nat?.[inP] == 'outside') {
+  if (inP != null && !allow(d, inP, 'in', inV)) return null;
+  if (d.t == 'rt' && inP != null && natOf(d, inP, inV) == 'outside') {
+    const w = pfIn(d, dst);
+    if (w) { dst = DST = w.local; PORT = w.lp }
     const e = NAT.concat(statics(d)).find(e => e.r == d.id && e.global == dst);
     if (e) dst = DST = e.local
   }
@@ -141,9 +147,9 @@ function route(d, dst, ttl = 16, inP) {
   if (mine.some(f => f.ip == dst)) return d;
   const c = mine.find(f => same(f.ip, dst, f.mask));
   if (c) {
-    if (inP != null && !hop(d, inP, c.p)) return null;
-    const h = peers(d, c.p, c.v).find(([x, p, t]) => ifc(x, p, t)?.ip == dst || vip(x, p, dst) || x.nat?.[p] == 'outside' && natg(x, dst));
-    if (h && natg(h[0], dst)) return route(h[0], dst, ttl - 1, h[1]);
+    if (inP != null && !hop(d, inP, c.p, inV, c.v)) return null;
+    const h = peers(d, c.p, c.v).find(([x, p, t]) => ifHas(x, p, t, dst) || vip(x, p, dst, t) || natOf(x, p, t) == 'outside' && natg(x, dst));
+    if (h && natg(h[0], dst)) return route(h[0], dst, ttl - 1, h[1], h[2]);
     return h ? h[0] : null
   }
   let nh = null,
@@ -154,13 +160,13 @@ function route(d, dst, ttl = 16, inP) {
   } else nh = d.gw;
   const xo = br && br.exit != null && !br.nh,
     o = xo ? mine.find(f => f.p === br.exit) : mine.find(f => same(f.ip, nh, f.mask));
-  if (!o || inP != null && !hop(d, inP, o.p)) return null;
+  if (!o || inP != null && !hop(d, inP, o.p, inV, o.v)) return null;
   if (xo) {
-    const hh = peers(d, o.p, o.v).find(([x, p, t]) => ifc(x, p, t)?.ip == dst || hasIp(x, dst));
-    return hh ? (hh[0].t == 'rt' || hh[0].l3 ? route(hh[0], dst, ttl - 1, hh[1]) : hh[0]) : null
+    const hh = peers(d, o.p, o.v).find(([x, p, t]) => ifHas(x, p, t, dst) || hasIp(x, dst));
+    return hh ? (hh[0].t == 'rt' || hh[0].l3 ? route(hh[0], dst, ttl - 1, hh[1], hh[2]) : hh[0]) : null
   }
-  const h = peers(d, o.p, o.v).find(([x, p, t]) => (x.t == 'rt' || x.l3) && (ifc(x, p, t)?.ip == nh || vip(x, p, nh)));
-  return h ? route(h[0], dst, ttl - 1, h[1]) : null
+  const h = peers(d, o.p, o.v).find(([x, p, t]) => (x.t == 'rt' || x.l3) && (ifHas(x, p, t, nh) || vip(x, p, nh, t)));
+  return h ? route(h[0], dst, ttl - 1, h[1], h[2]) : null
 }
 
 function ping(d, dst) {
@@ -178,10 +184,11 @@ function dhcp(d) {
     if (snoopBlock(d, x)) continue;
     const f = ifc(x, p, t);
     let o, srv = x;
-    if (x.t == 'rt' && f) o = x.pools?.find(q => q.net && same(q.net, f.ip, q.mask));
-    if (!o && f && x.helper?.[p]) {
-      const s = route(x, x.helper[p]);
-      if (s && route(s, f.ip)) srv = s, o = s.pools?.find(q => q.net && same(q.net, f.ip, q.mask))
+    const hp = x.helper?.[subK(x, p, t)] || x.helper?.[p];
+    if ((x.t == 'rt' || x.t == 'sw') && f) o = poolFor(x, f, d);
+    if (!o && f && hp) {
+      const s = route(x, hp);
+      if (s && route(s, f.ip)) srv = s, o = poolFor(s, f, d)
     } else if (x.t == 'sv' && x.start && f) o = {
       net: f.ip,
       mask: f.mask,
@@ -192,12 +199,12 @@ function dhcp(d) {
     if (!o) continue;
     const used = S.d.filter(y => y != d).flatMap(y => y.if.concat(y.sub || []).map(g => g && g.ip));
     let k = 0,
-      n = o.start ? num(o.start) : ((num(o.net) & num(o.mask)) >>> 0) + 1,
+      n = o.host ? num(o.host) : o.start ? num(o.start) : ((num(o.net) & num(o.mask)) >>> 0) + 1,
       ip;
     do {
       ip = [24, 16, 8, 0].map(s => n >>> s & 255).join('.');
       n++
-    } while ((used.includes(ip) || (srv.excl || []).some(r => num(ip) >= num(r.a) && num(ip) <= num(r.b))) && k++ < 512);
+    } while (!o.host && (used.includes(ip) || (srv.excl || []).some(r => num(ip) >= num(r.a) && num(ip) <= num(r.b))) && k++ < 512);
     snap();
     (srv.binds = (srv.binds || []).filter(b => b.id != d.id)).push({
       id: d.id,

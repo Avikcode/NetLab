@@ -5,6 +5,7 @@ function pingFrom(d, dst, srcIp) {
   DST = dst;
   PROTO = 'icmp';
   PORT = undefined;
+  BACK = false;
   const t = route(d, dst);
   if (!t) return false;
   if (ips(d).some(f => f.ip == dst)) return true;
@@ -13,7 +14,8 @@ function pingFrom(d, dst, srcIp) {
   SRC = to;
   DST = from;
   PORT = undefined;
-  return !!route(t, from)
+  BACK = true;
+  try { return !!route(t, from) } finally { BACK = false }
 }
 const pingNT = ping;
 ping = function(d, dst, proto, port) {
@@ -58,6 +60,7 @@ function natRows(d) {
     const i = x.id;
     L.push([x.proto, x.global + ':' + i, x.local + ':' + i, x.dst + ':' + i, x.dst + ':' + i])
   });
+  (d.pf || []).forEach(w => L.push([w.proto, pfG(d, w) + ':' + w.gp, w.local + ':' + w.lp, '---', '---']));
   statics(d).forEach(s => L.push(['---', s.global, s.local, '---', '---']));
   tab.filter(x => x.simple).forEach(x => L.push(['---', x.global, x.local, '---', '---']));
   return L

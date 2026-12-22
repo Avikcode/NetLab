@@ -41,7 +41,7 @@ function oMemo(key, fn) {
   if (!OC.has(key)) OC.set(key, fn());
   return OC.get(key)
 }
-const oIps = r => oMemo('ip' + r.id, () => ips(r).map(f => ({ ...f, k: oKey(r, f) })).filter(f => !(typeof f.p == 'string' && f.p[0] == 'v' && (f.off || f.shut))));
+const oIps = r => oMemo('ip' + r.id, () => ips(r).filter(f => !f.s2).map(f => ({ ...f, k: oKey(r, f) })).filter(f => !(typeof f.p == 'string' && f.p[0] == 'v' && (f.off || f.shut))));
 
 /* ---------- interface settings ---------- */
 const otype = (r, k) => r.onet?.[k] || 'broadcast';

@@ -1,8 +1,8 @@
 /* duplicate IP: no reliable ping */
 const ping1 = ping;
-ping = function(d, dst) {
+ping = function(d, dst, proto, port) {
   if (dup(d) || S.d.filter(x => hasIp(x, dst)).length > 1) return false;
-  return ping1(d, dst)
+  return ping1(d, dst, proto, port)
 };
 const hint1 = hint;
 hint = function(d, dst) {

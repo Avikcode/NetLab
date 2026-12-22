@@ -33,14 +33,16 @@ function cfgSecurity(d, next) {
   const o = [next(d)];
   if (d.pwenc) o[0] = 'service password-encryption\n' + o[0];
   if (d.motd != null) o.push('banner motd ^C' + d.motd + '^C');
-  if (d.secret) o.push('enable secret 5 ' + md5Look(d.secret));
+  if (d.secret) o.push('enable secret ' + (d.secalg ? d.secalg + ' $' + d.secalg + md5Look(d.secret).slice(2) + md5Look(d.secret + 'x').slice(8) : '5 ' + md5Look(d.secret)));
+  if (d.enpw) o.push('enable password ' + (d.pwenc ? '7 ' + type7(d.enpw) : d.enpw));
+  Object.entries(d.ux || {}).forEach(([n, u]) => o.push('username ' + n + (u.priv != null ? ' privilege ' + u.priv : '') + (u.pass ? ' secret 5 ' + md5Look(u.pass) : '')));
   if (d.user) o.push('username ' + d.user.name + ' secret 5 ' + md5Look(d.user.pass || d.user.name));
   if (d.domain) o.push('ip domain-name ' + d.domain);
   for (const k in d.lines || {}) {
     const l = d.lines[k];
     o.push('line ' + k, ...[l.password && ' password ' + (d.pwenc ? '7 ' + type7(l.password) : l.password), l.login && ' login' + (l.login == 'local' ? ' local' : ''), l.transport && ' transport input ' + l.transport].filter(Boolean))
   }
-  for (const p in d.helper || {}) o.push('interface ' + pname(d, +p), ' ip helper-address ' + d.helper[p]);
+  for (const p in d.helper || {}) o.push('interface ' + keyNm(d, p), ' ip helper-address ' + d.helper[p]);
   for (const p in d.sw || {}) {
     const c = d.sw[p],
       s = c.ps;
@@ -60,7 +62,7 @@ function cmdSecurity(d, c, m, say, next) {
     const a = m.ask;
     delete m.ask;
     if (a == 'en') {
-      if (c == d.secret) m.m = '#';
+      if (c == (d.secret || d.enpw)) m.m = '#';
       else say('% Bad secret')
     } else {
       const t = dev(m.to);
@@ -84,7 +86,7 @@ function cmdSecurity(d, c, m, say, next) {
     return next(d, c, m, say)
   }
   const cfg = m.m != '>' && m.m != '#';
-  if (/^en(able)?$/i.test(c) && m.m == '>' && d.secret) {
+  if (/^en(able)?$/i.test(c) && m.m == '>' && (d.secret || d.enpw)) {
     m.ask = 'en';
     say('Password:');
     return true

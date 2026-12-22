@@ -1,16 +1,29 @@
 /* HSRP (OSPF is in 49-ospf.js) */
 WORDS.push('standby', 'priority', 'preempt', 'area', 'router-id', 'passive-interface', 'neighbor');
 
-function vip(x, p, a) {
-  const h = x.hsrp?.[p];
-  return !!h && h.ip == a && !x.down?.[p] && active(a, h.g) == x
-}
 
+/* d.hsrp = {key: group}: key = interface key (0, '0.10', 'v10'), and 'key:N' for more groups on the same interface.
+   h = {g, ip, pri, pre, act, tr:[[what, decrement]], x:[other lines], k:'vrrp'|'glbp' (none = HSRP)} */
+const hBase = k => k.split(':')[0];
+function hsrpIf(r, k) {
+  k = hBase(k);
+  if (k[0] == 'v') { const s = r.svi?.[k.slice(1)]; return s && !s.off ? s : null }
+  const [p, v] = k.split('.');
+  if (r.down?.[p] || r.sw?.[p]?.off || !linked(r, +p)) return null;
+  return v ? (r.sub || []).find(s => s.p == p && s.v == v && !s.off) : r.if[p] || {}
+}
+function vip(x, p, a, t) {
+  const k = String(subK(x, p, t));
+  return Object.entries(x.hsrp || {}).some(([q, h]) => (hBase(q) == k || hBase(q) == String(p)) && h.ip == a && hsrpIf(x, q) && active(a, h.g) == x)
+}
+/* priority after "track": every tracked interface/object that is down takes its decrement off */
+const hsrpPri = (r, h) => (h.pri ?? 100) - (h.tr || []).reduce((n, [w, dec]) => n + (trackUp(r, w) ? 0 : dec), 0);
 function active(ip, g) {
-  const c = S.d.filter(r => Object.entries(r.hsrp || {}).some(([p, h]) => h.ip == ip && h.g == g && !r.down?.[p] && linked(r, +p)));
-  const h = r => Object.values(r.hsrp).find(h => h.ip == ip && h.g == g),
-    pri = r => h(r).pri ?? 100,
-    addr = r => num(r.if[+Object.keys(r.hsrp).find(p => r.hsrp[p] == h(r))]?.ip) || 0;
+  const c = S.d.filter(r => Object.entries(r.hsrp || {}).some(([k, h]) => h.ip == ip && h.g == g && hsrpIf(r, k)));
+  const e = r => Object.entries(r.hsrp).find(([, h]) => h.ip == ip && h.g == g),
+    h = r => e(r)[1],
+    pri = r => hsrpPri(r, h(r)),
+    addr = r => num(hsrpIf(r, e(r)[0])?.ip) || 0;
   const best = c.slice().sort((a, b) => pri(b) - pri(a) || addr(b) - addr(a))[0];
   let cur = c.find(r => h(r).act);
   if (!cur || best && h(best).pre && pri(best) > pri(cur)) cur = best;
@@ -59,8 +72,9 @@ function cmdHsrp(d, c, m, say, next) {
 function cfgHsrp(d, next) {
   const o = [next(d)];
   for (const p in d.hsrp || {}) {
-    const h = d.hsrp[p];
-    o.push('interface ' + pname(d, +p), ...[h.ip && ' standby ' + h.g + ' ip ' + h.ip, h.pri != null && ' standby ' + h.g + ' priority ' + h.pri, h.pre && ' standby ' + h.g + ' preempt'].filter(Boolean))
+    const h = d.hsrp[p], w = (h.k || 'standby') + ' ' + h.g;
+    o.push('interface ' + keyNm(d, hBase(p)), ...[h.ip && ' ' + w + ' ip ' + h.ip, h.pri != null && ' ' + w + ' priority ' + h.pri, h.pre && h.k != 'vrrp' && ' ' + w + ' preempt' + (h.del ? ' delay minimum ' + h.del : ''),
+      ...(h.tr || []).map(([t, n]) => ' ' + w + ' track ' + t + (h.k || /^\d/.test(t) ? ' decrement ' + n : n == 10 ? '' : ' ' + n)), ...(h.x || []).map(x => ' ' + w + ' ' + x)].filter(Boolean))
   }
   return o.join('\n')
 }

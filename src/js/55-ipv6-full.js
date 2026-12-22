@@ -36,7 +36,7 @@ function eui64(prefix, d, p) {
 }
 const isLL6 = a => /^fe[89ab]/i.test(String(a || ''));
 /* the link-local address of a port (configured, or automatic EUI-64) */
-const ll6 = (d, p) => d.t == 'rt' ? d.v6x?.[p]?.ll || eui64('FE80::', d, p) : eui64('FE80::', d, 0);
+const ll6 = (d, p) => isRtr(d) ? d.v6x?.[p]?.ll || eui64('FE80::', d, typeof p == 'string' ? parseInt(p) || 0 : p) : eui64('FE80::', d, 0);
 /* OSPFv3 router-id: configured, else the highest IPv4 loopback, else the highest IPv4 interface address */
 function rid6(d) {
   if (d.o3rid) return d.o3rid;
@@ -66,7 +66,7 @@ learned6 = function (d) {
 /* static route usable? (exit interface up, or the next hop is in a connected network / a neighbor's link-local) */
 function r6ok(d, r) {
   const mine = ifs6(d);
-  if (r.exit != null) return mine.some(f => f.p == r.exit) || (d.v6x?.[r.exit] && linked(d, r.exit) && !d.down?.[r.exit]);
+  if (r.exit != null) return mine.some(f => f.p == r.exit) || (d.v6x?.[r.exit] && up6If(d, r.exit));
   return mine.some(f => in6(r.nh, f.a, f.len))
 }
 /* the best route toward dst: longest prefix, then lowest AD */
@@ -77,17 +77,18 @@ function best6(d, dst) {
 }
 /* the neighbor on port p that owns address a (global or link-local) */
 function peerOn6(d, p, a) {
-  for (const [x, q] of peers(d, p)) {
+  for (const [x, q] of peers6(d, p)) {
     if (isLL6(a) ? eq6(ll6(x, q), a) : ifs6(x).some(f => f.p == q && eq6(f.a, a))) return x
   }
   return null
 }
-route6 = function (d, dst, ttl = 16) {
+route6 = function (d, dst, ttl = 16, inK) {
   if (ttl < 1 || n6(dst) == null) return null;
+  if (inK != null && !allow6(d, inK, 'in', dst)) return null;
   const mine = ifs6(d);
   if (mine.some(f => eq6(f.a, dst))) return d;
   const c = mine.find(f => in6(dst, f.a, f.len));
-  if (c) return peer6(d, c.p, dst)?.[0] || null;
+  if (c) return inK != null && !allow6(d, c.p, 'out', dst) ? null : peer6(d, c.p, dst)?.[0] || null;
   let hop;
   if (d.t == 'rt') {
     if (!d.uni) return null;
@@ -97,18 +98,19 @@ route6 = function (d, dst, ttl = 16) {
     if (!d.gw6) return null;
     hop = { nh: d.gw6, exit: isLL6(d.gw6) ? 0 : null }
   }
-  let x = null;
+  let x = null, op = hop.exit;
   if (hop.nh && isLL6(hop.nh)) x = hop.exit != null ? peerOn6(d, hop.exit, hop.nh) : null;
-  else if (hop.nh) { const o = mine.find(f => in6(hop.nh, f.a, f.len)); x = o ? peerOn6(d, o.p, hop.nh) : null }
-  else if (hop.exit != null) x = peers(d, hop.exit).map(([y]) => y).find(y => y.t == 'rt') || null;
-  return x && x.t == 'rt' ? route6(x, dst, ttl - 1) : null
+  else if (hop.nh) { const o = mine.find(f => in6(hop.nh, f.a, f.len)); op = o?.p; x = o ? peerOn6(d, o.p, hop.nh) : null }
+  else if (hop.exit != null) x = peers6(d, hop.exit).map(([y]) => y).find(y => isRtr(y)) || null;
+  if (!x || !isRtr(x) || inK != null && !allow6(d, op, 'out', dst)) return null;
+  return route6(x, dst, ttl - 1, peers6(d, op).find(([y]) => y == x)?.[1])
 };
 
 /* ---------- show commands ---------- */
 function v6Brief(d) {
-  const o = [], rows = [...Array(ports(d)).keys()];
+  const o = [], rows = [...Array(ports(d)).keys()].filter(p => d.t == 'rt' || d.sw?.[p]?.routed).concat(Object.keys(d.v6 || {}).filter(k => !/^\d+$/.test(k)));
   for (const p of rows) {
-    const [s, pr] = stOf(d, p), f = d.v6?.[p], x = d.v6x?.[p] || {}, on = f || x.en || x.ll || x.auto;
+    const [s, pr] = stOf(d, /^\d+\./.test(p) ? parseInt(p) : p), f = d.v6?.[p], x = d.v6x?.[p] || {}, on = f || x.en || x.ll || x.auto;
     o.push((ifLong(d, p)).padEnd(23) + '[' + s + '/' + pr + ']');
     if (on) o.push('    ' + ll6(d, p));
     if (f) o.push('    ' + up6(f.a));
@@ -131,7 +133,7 @@ function v6Routes(d, only) {
   }
   if (!only || only == 'ospf') for (const r of lrn) {
     if (better(r.net, r.len, 110)) continue;
-    const x = peerOn6(d, r.p, r.nh), q = x ? peers(d, r.p).find(([y]) => y == x)?.[1] : null;
+    const x = peerOn6(d, r.p, r.nh), q = x ? peers6(d, r.p).find(([y]) => y == x)?.[1] : null;
     add('O', net6(r.net, r.len), r.len, 110, r.cost, 'via ' + (x != null && q != null ? ll6(x, q) : up6(r.nh)) + ', ' + ifLong(d, r.p))
   }
   if (!only) add('L', 'FF00::', 8, 0, 0, 'via Null0, receive');
@@ -149,7 +151,7 @@ function v6Nbrs(d) {
   const me = rid6(d), o = ['', '            OSPFv3 Router with ID (' + me + ') (Process ID ' + (d.o3pid || 1) + ')', '',
     'Neighbor ID     Pri   State           Dead Time   Interface ID    Interface'];
   for (const n of nbr6(d)) {
-    const id = rid6(n.r), q = peers(d, n.p).find(([y]) => y == n.r)?.[1] ?? 0;
+    const id = rid6(n.r), q = peers6(d, n.p).find(([y]) => y == n.r)?.[1] ?? 0;
     o.push(id.padEnd(16) + '1'.padStart(3) + '   ' + ('FULL/' + (num(id) > num(me) ? 'DR' : 'BDR')).padEnd(16) + '00:00:3' + (5 + n.p % 5) + '    ' + String(q + 1).padEnd(16) + ifLong(d, n.p))
   }
   return o.join('\n')
@@ -171,8 +173,8 @@ function cmdIpv6Full(d, c, m, say, next) {
       return true
     }
     if (/^ipconfig \/renew6$/i.test(t)) {
-      for (const [x, q] of peers(d, 0)) {
-        const f = x.t == 'rt' && x.uni && ifs6(x).find(f => f.p == q && f.len == 64);
+      for (const [x, q] of peers6(d, 0)) {
+        const f = isRtr(x) && x.uni && ifs6(x).find(f => f.p == q && f.len == 64);
         if (f) {
           snap();
           d.ip6 = eui64(f.a, d, 0).toLowerCase();
@@ -194,7 +196,7 @@ function cmdIpv6Full(d, c, m, say, next) {
     }
     return next(d, c, m, say)
   }
-  if (d.t != 'rt') return next(d, c, m, say);
+  if (!isRtr(d) && !(d.t == 'sw' && d.model == '3650')) return next(d, c, m, say);
   /* router mode of OSPFv3 */
   if (m.m == 'r' && m.proto == 'ospf3') {
     if ((r = t.match(/^router-id (\S+)$/i))) {
@@ -272,11 +274,11 @@ function cmdIpv6Full(d, c, m, say, next) {
 /* running-config (layer of config(): 90-layers.js): IOS-style IPv6 lines */
 function cfgIpv6Full(d, next) {
   const L = next(d).split('\n');
-  if (d.t != 'rt') return L.join('\n');
+  if (!isRtr(d)) return L.join('\n');
   for (let i = 0; i < L.length; i++) {
     let r;
     if ((r = L[i].match(/^ ipv6 address (\S+)\/(\d+)$/))) {
-      const hd = L.slice(0, i).reverse().find(l => /^interface /.test(l)), p = hd ? ifIdx(d, hd.slice(10)) : null, f = p != null ? d.v6?.[p] : null;
+      const hd = L.slice(0, i).reverse().find(l => /^interface /.test(l)), p = hd ? keyOfNm(d, hd.slice(10)) : null, f = p != null ? d.v6?.[p] : null;
       L[i] = f?.eui ? ' ipv6 address ' + f.eui + '/' + r[2] + ' eui-64' : ' ipv6 address ' + up6(r[1]) + '/' + r[2]
     }
   }

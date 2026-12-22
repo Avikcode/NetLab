@@ -6,7 +6,9 @@ function logmsg(d, text) {
   if (s && ping(d, d.logHost))(s.log = s.log || []).push(line);
   d.log = d.log.slice(-30)
 }
-const synced = d => d.ntpMaster || !!d.ntp && ping(d, d.ntp) && S.d.some(x => x.ntpMaster && ips(x).some(f => f.ip == d.ntp));
+/* the NTP server this device is synchronized to ('local' for ntp master) */
+const ntpRef = d => d.ntpMaster ? 'local' : [d.ntp, ...(d.ntps || [])].find(a => a && ping(d, a) && S.d.some(x => x.ntpMaster && ips(x).some(f => f.ip == a)));
+const synced = d => !!ntpRef(d);
 /* layer of extra() - priority order: 90-layers.js */
 function cmdNtpSyslog(d, c, m, say, next) {
   let r;
@@ -20,7 +22,7 @@ function cmdNtpSyslog(d, c, m, say, next) {
     say((d.log || []).join('\n') || '(ריק)');
     return true
   }
-  if (d.t != 'rt') return next(d, c, m, say);
+  if (d.t != 'rt' && d.t != 'sw') return next(d, c, m, say);
   if (/^ntp\s+master/i.test(c) && cfg) {
     d.ntpMaster = true;
     return done()
@@ -34,7 +36,7 @@ function cmdNtpSyslog(d, c, m, say, next) {
     return done()
   }
   if (/^sh\w*\s+ntp\s+(status|ass)/i.test(c)) {
-    say(synced(d) ? 'Clock is synchronized, reference ' + (d.ntpMaster ? 'local' : d.ntp) : 'Clock is unsynchronized');
+    say(synced(d) ? 'Clock is synchronized, reference ' + ntpRef(d) : 'Clock is unsynchronized');
     return true
   }
   if (/^sh\w*\s+clock$/i.test(c)) {
@@ -55,7 +57,7 @@ function cfgNtpSyslog(d, next) {
   if (d.uni) o.push('ipv6 unicast-routing');
   for (const p in d.v6 || {}) {
     const f = d.v6[p];
-    o.push('interface ' + pname(d, +p), ' ipv6 address ' + f.a + '/' + f.len, ...(f.area != null ? [' ipv6 ospf 1 area ' + f.area] : []))
+    o.push('interface ' + keyNm(d, p), ' ipv6 address ' + f.a + '/' + f.len, ...(f.area != null ? [' ipv6 ospf 1 area ' + f.area] : []))
   }(d.r6 || []).forEach(x => o.push('ipv6 route ' + x.net + '/' + x.len + ' ' + x.nh));
   if (d.ntpMaster) o.push('ntp master');
   if (d.ntp) o.push('ntp server ' + d.ntp);

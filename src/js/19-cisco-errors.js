@@ -15,35 +15,50 @@ const pt = (p, i) => p[i] ?? (p.at(-1) == '*' ? '*' : undefined),
     route: 'router'
   };
 
-function check(c) {
-  const t = c.trim().replace(/\b(gigabitethernet|gig|gi|g|fastethernet|fas|fa|f)\s*(?=\d+\/)/gi, x => x[0]).split(/\s+/);
-  let pool = CMDS;
-  for (let i = 0; i < t.length; i++) {
+/* Which command is it? First with the commands of the mode the device is in (so abbreviations are ambiguous only when they are
+   ambiguous in that mode), then the global config commands, then everything (a command of another mode is refused later). */
+const POOLS = new Map();
+function poolOf(d, md) {
+  const m = modes[d.id] || {}, k = [d.t, d.model, !!d.l3, md, md == 'r' ? m.proto : md == 'x' ? m.x?.k : '', CMDS.length].join();
+  if (!POOLS.has(k)) POOLS.set(k, helpPool(d, md));
+  return POOLS.get(k)
+}
+/* abbreviations everybody uses although another command starts the same way */
+const PREFER = { 'show log': 'logging', 'show ver': 'version', 'show arp': 'arp', net: 'network', dis: 'disable', 'show st': 'startup-config', 'show int': 'interfaces', 'show cl': 'clock', 'show fl': 'flash' };
+/* every command, without the lines that start with a value (10 permit ... belongs only to the ACL mode) */
+function allPool() {
+  if (!POOLS.has(CMDS.length)) POOLS.set(CMDS.length, CMDS.filter(p => p[p[0] == 'no' ? 1 : 0] != '*'));
+  return POOLS.get(CMDS.length)
+}
+function check(c, d, md) {
+  if (!d && ECHO) d = dev(ECHO.id);
+  if (!d || d.t != 'rt' && d.t != 'sw') return checkIn(c, CMDS);
+  md = md || modes[d.id]?.m || '>';
+  let r = checkIn(c, poolOf(d, md)), q;
+  if (r.t) return r;
+  if (md != '>' && md != '#' && md != 'c' && (q = checkIn(c, poolOf(d, 'c'))).t) return q;
+  if ((q = checkIn(c, allPool())).t) return q;
+  return r.err == 'bad' ? q : r
+}
+function checkIn(c, CMDS) {
+  const t = c.trim().replace(/^(sh\w*)\s+(fl\w*):/i, '$1 flash').replace(/\b(gigabitethernet|gig|gi|g|fastethernet|fas|fa|f)\s*(?=\d+\/)/gi, x => x[0]).split(/\s+/);
+  /* a word that is a command word is tried first; when the rest does not fit, the same place may also be a value (*) */
+  const go = (i, pool) => {
+    if (i == t.length) return pool.some(p => p.length == t.length || p.at(-1) == '*' && t.length >= p.length) ? { t: [] } : { err: 'inc', i };
     const w = t[i].toLowerCase(),
       words = [...new Set(pool.map(p => pt(p, i)).filter(x => x && x != '*' && x.startsWith(w)))],
-      k = words.includes(w) ? w : i == 0 && words.includes(ALIAS[w]) ? ALIAS[w] : words.length == 1 ? words[0] : null;
-    if (k) {
-      t[i] = k;
-      pool = pool.filter(p => pt(p, i) == k)
-    } else if (words.length > 1) return {
-      err: 'amb',
-      i
-    };
-    else {
-      const s = pool.filter(p => pt(p, i) == '*');
-      if (!s.length) return {
-        err: 'bad',
-        i
-      };
-      pool = s
-    }
-  }
-  if (!pool.some(p => p.length == t.length || p.at(-1) == '*' && t.length >= p.length)) return {
-    err: 'inc'
+      k = words.includes(w) ? w : i == 0 && words.includes(ALIAS[w]) ? ALIAS[w] : i < 2 && words.includes(PREFER[(i ? t[0] + ' ' : '') + w]) ? PREFER[(i ? t[0] + ' ' : '') + w] : words.length == 1 ? words[0] : null,
+      star = pool.filter(p => pt(p, i) == '*');
+    let a = null;
+    if (k) { a = go(i + 1, pool.filter(p => pt(p, i) == k)); if (a.t) return { t: [k, ...a.t] } }
+    else if (words.length > 1 && !star.length) return { err: 'amb', i };
+    if (!star.length) return a || { err: 'bad', i };
+    const b = go(i + 1, star);
+    if (b.t) return { t: [t[i], ...b.t] };
+    return a && a.i >= b.i ? a : b
   };
-  return {
-    t: t.join(' ')
-  }
+  const r = go(0, CMDS);
+  return r.t ? { t: r.t.join(' ') } : r
 }
 const isNoop = t => {
   const w = t.split(' ');
@@ -57,20 +72,20 @@ function runCiscoErrors(d, line, next) {
     }),
     c = line.trim();
   if (d.t != 'rt' && d.t != 'sw' || m.ask || !c) return next(d, line);
-  const v = check(c.replace(/^do\s+/i, '')),
+  const dw = /^do\s+/i.test(c) && m.m != '>' && m.m != '#', v = check(c.replace(/^do\s+/i, ''), d, dw ? '#' : m.m),
     say = s => out(d, s + '\n'),
     pr = promptText(d);
   if (v.err) {
     say(pr + ' ' + c);
     const tk = [...c.matchAll(/\S+/g)],
-      at = tk[v.i]?.index || 0;
+      at = tk[v.i + dw]?.index || 0;
     if (v.err == 'inc') {
       say('% Incomplete command.');
       const w = c.toLowerCase().split(/\s+/);
       if (m.m != '>' && m.m != '#' && w.length == 2 && /^ro/.test(w[0]) && w[1].length > 1 && 'ospf'.startsWith(w[1])) say('רמז: חסר מספר תהליך. כותבים למשל: router ospf 1');
       else if (m.m != '>' && m.m != '#' && w.length == 2 && /^ro/.test(w[0]) && 'eigrp'.startsWith(w[1])) say('רמז: חסר מספר AS. כותבים למשל: router eigrp 100')
     }
-    else if (v.err == 'amb') say('% Ambiguous command:  "' + c.slice(0, at + (tk[v.i]?.[0].length || 0)) + '"');
+    else if (v.err == 'amb') say('% Ambiguous command:  "' + c.slice(0, at + (tk[v.i + dw]?.[0].length || 0)) + '"');
     else {
       say(' '.repeat(pr.length + 1 + at) + '^');
       say("% Invalid input detected at '^' marker. (או פקודה שלא נתמכה בסימולטור)")

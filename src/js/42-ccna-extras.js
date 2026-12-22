@@ -33,16 +33,16 @@ const v6ll = (d, p) => {
 /* telnet / ssh: who may connect (access-class) and which mode they land in (privilege 15) */
 function loginMode(t, V, user) {
   if (V?.priv == 15) return '#';
-  if (user && t.user?.name == user && t.user.priv == 15) return '#';
+  if (user && uGet(t, user)?.priv == 15) return '#';
   return '>'
 }
 function vtyAllowed(t, src) {
-  const V = t.lines?.['vty 0 4'] || t.lines?.['vty 0 15'];
+  const V = vtyOf(t);
   if (!V?.acl) return true;
-  const rules = t.acl?.[V.acl];
-  if (!rules?.length) return true;
+  const rules = (t.acl?.[t.an?.[V.acl] || V.acl] || []).filter(r => r.rem == null);
+  if (!rules.length) return true;
   const ip = ips(src).find(f => !isLo(f.p))?.ip;
-  const r = rules.find(r => r.s ? hit(r.s, ip) : hit(r, ip));
+  const r = rules.find(r => hit(r.s || r, ip));
   return !!r && r.ok
 }
 
@@ -174,16 +174,16 @@ function swportBlock(d, p) {
 function ipIfBlock(d, p, sub) {
   const [s, pr] = stOf(d, p), a = addrOf(d, p, sub), o = [ifLabel(d, p, sub) + ' is ' + s + ', line protocol is ' + pr];
   if (!a || num(a.ip) == null) return o.concat('  Internet protocol processing disabled').join('\n');
-  const acl = dir => typeof p == 'number' && sub == null ? d.acg?.[p + dir] : null;
+  const ak = sub != null ? p + '.' + sub : p, acl = dir => { const n = d.acg?.[ak + dir]; return n && (aclNm(d)[n] || n) };
   o.push('  Internet address is ' + a.ip + '/' + maskLen(a.mask), '  Broadcast address is 255.255.255.255',
     '  Address determined by ' + (typeof p == 'number' && d.if[p]?.dhcp ? 'DHCP' : 'setup command'),
     '  MTU is ' + (typeof p == 'number' ? d.ipmtu?.[p] ?? d.mtu?.[p] ?? 1500 : isLo(p) ? 1514 : 1500) + ' bytes',
-    '  Helper address is ' + (typeof p == 'number' && d.helper?.[p] ? d.helper[p] : 'not set'), '  Directed broadcast forwarding is disabled',
+    '  Helper address is ' + (d.helper?.[ak] ? d.helper[ak] : 'not set'), '  Directed broadcast forwarding is disabled',
     '  Outgoing access list is ' + (acl('out') || 'not set'), '  Inbound  access list is ' + (acl('in') || 'not set'),
     '  Proxy ARP is enabled', '  Local Proxy ARP is disabled', '  Security level is default', '  Split horizon is enabled',
     '  ICMP redirects are always sent', '  ICMP unreachables are always sent', '  ICMP mask replies are never sent',
     '  IP fast switching is disabled', '  IP CEF switching is enabled',
-    '  Network address translation is ' + (typeof p == 'number' && d.nat?.[p] ? 'enabled, interface in domain ' + d.nat[p] : 'disabled'));
+    '  Network address translation is ' + (d.nat?.[ak] ? 'enabled, interface in domain ' + d.nat[ak] : 'disabled'));
   return o.join('\n')
 }
 
@@ -241,11 +241,11 @@ function blockEdit(L, head, fn) {
 }
 
 /* DHCP client on a router interface (ip address dhcp) */
-function dhcpOnPort(d, p) {
-  for (const [x, q, t] of peers(d, p)) {
+function dhcpOnPort(d, p, v) {
+  for (const [x, q, t] of peers(d, p, v)) {
     const f = ifc(x, q, t);
     let o = null, srv = x;
-    if (x.t == 'rt' && f) o = x.pools?.find(z => z.net && same(z.net, f.ip, z.mask));
+    if ((x.t == 'rt' || x.t == 'sw') && f) o = poolFor(x, f, d);
     else if (x.t == 'sv' && x.start && f) o = { net: f.ip, mask: f.mask, start: x.start };
     if (!o) continue;
     const used = S.d.filter(y => y != d).flatMap(y => y.if.concat(y.sub || []).map(g => g && g.ip));

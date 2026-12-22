@@ -470,7 +470,7 @@ function explain(d, line) {
   let neg = false;
   const m = modes[d.id]?.m || '>';
   if (d.t == 'rt' || d.t == 'sw') {
-    const k = check(c);
+    const k = check(c, d, /^\s*do\s/i.test(line) ? '#' : m);
     if (k.t) c = k.t;
     else if (k.err == 'amb') return 'קיצור לא חד-משמעי: יש כמה פקודות שמתחילות כך. הוסיפו אותיות או הקישו ?';
   }

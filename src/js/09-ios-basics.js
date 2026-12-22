@@ -12,11 +12,13 @@ function cfgCore(d) {
       if (c) o.push('interface f0/' + (p + 1), ...[c.mode && ' switchport mode ' + c.mode, c.vlan && ' switchport access vlan ' + c.vlan, c.off && ' shutdown'].filter(Boolean))
     }
     if (d.l3) o.splice(1, 0, 'ip routing');
-    Object.entries(d.svi || {}).sort((a, b) => a[0] - b[0]).forEach(([v, x]) => o.push('interface Vlan' + v, x.ip ? ' ip address ' + x.ip + ' ' + x.mask : ' no ip address', ...(x.off || x.shut ? [' shutdown'] : [])));
+    o.push(...cfgPools(d));
+    Object.entries(d.svi || {}).sort((a, b) => a[0] - b[0]).forEach(([v, x]) => o.push('interface Vlan' + v, x.dhcp ? ' ip address dhcp' : x.ip ? ' ip address ' + x.ip + ' ' + x.mask : ' no ip address', ...(x.off || x.shut ? [' shutdown'] : [])));
     if (d.gw) o.push('ip default-gateway ' + d.gw);
+    o.push(...cfgAcls(d));
     return o.join('\n')
   }
-  (d.pools || []).forEach(q => o.push('ip dhcp pool ' + q.name, ...[q.net && ' network ' + q.net + ' ' + q.mask, q.gw && ' default-router ' + q.gw, q.dns && ' dns-server ' + q.dns].filter(Boolean)));
+  o.push(...cfgPools(d));
   for (let p = 0; p < ports(d); p++) {
     const f = d.if[p];
     o.push('interface ' + pname(d, p));
@@ -24,14 +26,10 @@ function cfgCore(d) {
     for (const k of ['in', 'out'])
       if (d.acg?.[p + k]) o.push(' ip access-group ' + (aclNm(d)[d.acg[p + k]] || d.acg[p + k]) + ' ' + k);
     o.push(d.down?.[p] ? ' shutdown' : ' no shutdown');
-    (d.sub || []).filter(s => s.p == p).forEach(s => o.push('interface ' + pname(d, p) + '.' + s.v, ' encapsulation dot1q ' + s.v, ' ip address ' + s.ip + ' ' + s.mask))
+    (d.sub || []).filter(s => s.p == p).forEach(s => o.push('interface ' + pname(d, p) + '.' + s.v, ' encapsulation dot1q ' + s.v, ' ip address ' + s.ip + ' ' + s.mask, ...(s.off ? [' shutdown'] : [])))
   }
   d.routes.forEach(r => o.push('ip route ' + r.net + ' ' + r.mask + ' ' + r.nh));
-  for (const n in d.acl || {}) {
-    const nm = aclNm(d)[n];
-    if (nm) o.push('ip access-list ' + (+n >= 100 ? 'extended ' : 'standard ') + nm, ...d.acl[n].map(r => (r.ok ? ' permit ' : ' deny ') + r.text));
-    else d.acl[n].forEach(r => o.push('access-list ' + n + (r.ok ? ' permit ' : ' deny ') + r.text))
-  }
+  o.push(...cfgAcls(d));
   return o.join('\n')
 }
 /* layer of extra() - priority order: 90-layers.js */

@@ -9,17 +9,36 @@ function statics(d) {
   }))
 }
 const hit = (e, ip) => ((num(ip) | e.w) >>> 0) == ((num(e.ip) | e.w) >>> 0);
-const test = (rules, ext) => {
-  const r = rules.find(r => r.s ? (r.proto == 'ip' || r.proto == PROTO) && hit(r.s, SRC) && hit(r.t, DST) && (r.port == null || r.port == PORT) : hit(r, SRC));
+/* the packet being checked: SRC, DST, PROTO, PORT (destination port). BACK = this is the answer (source port BPORT, echo-reply, established).
+   While CNT is on, matches are counted for "show access-lists" (HITS: ACL line -> count) */
+let BACK = false, BPORT, CNT = false;
+const HITS = new WeakMap(), EPH = 50000;
+const portOk = (o, n) => !o || n != null && (o.op == 'eq' ? o.a.includes(n) : o.op == 'neq' ? !o.a.includes(n) : o.op == 'gt' ? n > o.a[0] : o.op == 'lt' ? n < o.a[0] : n >= o.a[0] && n <= o.a[1]);
+function aceHit(r) {
+  if (r.rem != null) return false;
+  if (!r.s) return hit(r, SRC);
+  if (r.proto != 'ip' && r.proto != PROTO || r.never || !hit(r.s, SRC) || !hit(r.t, DST)) return false;
+  if (r.icmp) return r.icmp == (BACK ? 'echo-reply' : 'echo');
+  return portOk(r.sp, BACK ? BPORT : EPH) && portOk(r.dp || (r.port != null ? { op: 'eq', a: [r.port] } : null), BACK ? EPH : PORT) && (!r.est || BACK)
+}
+const test = rules => {
+  const r = rules.find(aceHit);
+  if (r && CNT) HITS.set(r, (HITS.get(r) || 0) + 1);
   return !!r && r.ok
 };
-allow = function(d, p, dir) {
-  const rules = d.acl?.[d.acg?.[p + dir]];
-  return !rules?.length || test(rules)
+const natOf = (d, p, v) => d.nat?.[subK(d, p, v)] ?? d.nat?.[p];
+/* static NAT of one port (ip nat inside source static tcp A 80 B 8080) */
+const pfG = (d, w) => w.gif != null ? d.if[w.gif]?.ip : w.global;
+const pfIn = (d, dst) => PORT != null && (d.pf || []).find(w => w.proto == PROTO && pfG(d, w) == dst && w.gp == PORT);
+allow = function(d, p, dir, v) {
+  const rules = d.acl?.[d.acg?.[subK(d, p, v) + dir] ?? d.acg?.[p + dir]];
+  return !rules?.some(r => r.rem == null) || test(rules)
 };
 
-function hop(d, inP, out) {
-  if (d.nat?.[inP] == 'inside' && d.nat?.[out] == 'outside') {
+function hop(d, inP, out, inV, outV) {
+  if (natOf(d, inP, inV) == 'inside' && natOf(d, out, outV) == 'outside') {
+    const w = BACK && (d.pf || []).find(w => w.proto == PROTO && w.local == SRC && w.lp == BPORT);
+    if (w) { SRC = pfG(d, w); BPORT = w.gp; return allow(d, out, 'out', outV) }
     const s = statics(d).find(s => s.local == SRC);
     if (s) SRC = s.global;
     else if (d.pat && d.acl?.[d.pat.list] && test(d.acl[d.pat.list])) {
@@ -38,7 +57,7 @@ function hop(d, inP, out) {
       SRC = g
     }
   }
-  return allow(d, out, 'out')
+  return allow(d, out, 'out', outV)
 }
 ping = function(d, dst, proto = 'icmp', port) {
   const src = ips(d);
@@ -48,8 +67,12 @@ ping = function(d, dst, proto = 'icmp', port) {
   DST = dst;
   PROTO = proto;
   PORT = port;
+  BACK = false;
+  CNT = true;
+  try {
   const t = route(d, dst);
   if (!t) return false;
+  BPORT = PORT;
   if (src.some(f => f.ip == dst)) return true;
   const from = SRC,
     to = DST;
@@ -57,16 +80,18 @@ ping = function(d, dst, proto = 'icmp', port) {
     SRC = to;
     DST = back;
     PORT = undefined;
+    BACK = true;
     return !!route(t, back)
   })
+  } finally { BACK = CNT = false }
 };
 WORDS.push('nat', 'inside', 'outside', 'source', 'static', 'list', 'overload', 'translations', 'icmp', 'tcp', 'udp', 'host', 'any');
 /* layer of config() - priority order: 90-layers.js */
 function cfgAclNat(d, next) {
   const o = [next(d)];
-  for (const p in d.nat || {}) o.push('interface ' + pname(d, +p), ' ip nat ' + d.nat[p]);
+  for (const p in d.nat || {}) o.push('interface ' + keyNm(d, p), ' ip nat ' + d.nat[p]);
   (d.statics || []).forEach(s => o.push('ip nat inside source static ' + s.local + ' ' + s.global));
-  if (d.pat) o.push('ip nat inside source list ' + d.pat.list + ' interface ' + pname(d, d.pat.port) + ' overload');
+  if (d.pat) o.push('ip nat inside source list ' + (aclNm(d)[d.pat.list] || d.pat.list) + ' interface ' + pname(d, d.pat.port) + ' overload');
   return o.join('\n')
 }
 const addr = a => {

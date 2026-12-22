@@ -56,17 +56,17 @@ function runRemoteSessions(d, line, next) {
   if (m.rs) {
     const st = m.rs,
       t = dev(st.t),
-      V = t.lines?.['vty 0 4'] || t.lines?.['vty 0 15'] || {};
+      V = vtyOf(t) || {};
     say((st.step == 'user' ? 'Username: ' : 'Password: ') + (st.step == 'user' ? c : '****'));
     if (st.kind == 'ssh') {
-      if (c == t.user?.pass && true) {
+      if (c == uGet(t, st.u)?.pass) {
         delete m.rs;
         m.rem = {
           t: t.id,
           kind: 'ssh',
           ip: st.ip,
           mode: {
-            m: loginMode(t, V, t.user?.name),
+            m: loginMode(t, V, st.u),
             p: 0
           }
         };
@@ -84,7 +84,7 @@ function runRemoteSessions(d, line, next) {
       return
     }
     if (st.step == 'user') {
-      if (c == t.user?.name) {
+      if (uGet(t, c)) {
         st.step = 'pass';
         st.u = c
       } else {
@@ -94,7 +94,7 @@ function runRemoteSessions(d, line, next) {
       prompt_();
       return
     }
-    const good = V.login == 'local' ? (st.u != null && c == t.user?.pass) : c == V.password;
+    const good = V.login == 'local' ? (st.u != null && c == uGet(t, st.u)?.pass) : c == V.password;
     if (good) {
       delete m.rs;
       m.rem = {
@@ -158,7 +158,7 @@ function runRemoteSessions(d, line, next) {
         return
       }
       const t = findTarget(ip),
-        v = t?.lines?.['vty 0 4'] || t?.lines?.['vty 0 15'];
+        v = vtyOf(t);
       if (!t || !reachTcp(d, ip, 22)) {
         say('% Connection timed out; remote host not responding');
         prompt_();
@@ -169,7 +169,7 @@ function runRemoteSessions(d, line, next) {
         prompt_();
         return
       }
-      if (!t.domain || !t.rsa || !t.user || t.user.name != user || v?.login != 'local' || !/ssh|all/.test(v.transport || '')) {
+      if (!t.domain || !t.rsa || !uGet(t, user) || v?.login != 'local' || !/ssh|all/.test(v.transport || '')) {
         say('% Connection refused by remote host');
         prompt_();
         return
@@ -177,6 +177,7 @@ function runRemoteSessions(d, line, next) {
       m.rs = {
         step: 'pass',
         kind: 'ssh',
+        u: user,
         t: t.id,
         ip
       };
@@ -192,7 +193,7 @@ function runRemoteSessions(d, line, next) {
         return
       }
       const t = findTarget(ip),
-        v = t?.lines?.['vty 0 4'] || t?.lines?.['vty 0 15'];
+        v = vtyOf(t);
       say('Trying ' + ip + ' ... ');
       if (!t || !reachTcp(d, ip, 23)) {
         say('% Destination unreachable; gateway or host down');

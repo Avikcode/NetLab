@@ -43,7 +43,7 @@ function runCore(d, line) {
     });
   let r;
   const say = s => out(d, s + '\n');
-  say((d.t == 'rt' || d.t == 'sw' ? d.name + ({
+  say((echoed(d) && ECHO.pr ? ECHO.pr : d.t == 'rt' || d.t == 'sw' ? d.name + ({
     '>': '>',
     '#': '#',
     'c': '(config)#',

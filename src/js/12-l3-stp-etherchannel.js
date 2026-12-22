@@ -131,10 +131,7 @@ function cmdL3StpEtherchannel(d, c, m, say, next) {
         return true
       }
       snap();
-      d.svi[m.svi] = {
-        ip: r[1],
-        mask: r[2]
-      };
+      Object.assign(d.svi[m.svi], { ip: r[1], mask: r[2] });
       return done()
     }
     if (m.svi && /^no\s+shut/i.test(c)) return true;

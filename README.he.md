@@ -39,7 +39,8 @@
 - **ניתוב:** סטטי (כולל Floating ו-Default), OSPF (Areas, Stub/NSSA, Virtual link, DR/BDR, Cost, סוגי רשת, Redistribute, אימות), RIP, EIGRP, Router-on-a-stick, סוויץ' L3 עם SVI ופורטים מנותבים
 - **ממשקים:** Speed ו-Duplex (Auto-negotiation, Duplex/Speed mismatch), מוני שגיאות (CRC, Runts, Collisions), `clear counters`
 - **שירותי IP:** DHCP (שרת ו-Relay), DNS, NAT / PAT / Static NAT, HSRP, NTP, Syslog, CDP / LLDP
-- **אבטחה:** ACL (Standard, Extended, עם שם), סיסמאות, SSH ו-Telnet בין מכשירים
+- **כל פקודות ה-CCNA:** יותר מ-1,300 פקודות עם תחביר, שגיאות ופלט `show` כמו ב-IOS
+- **אבטחה:** ACL (Standard, Extended, עם שם, IPv6, עם פורטים ומונים), סיסמאות, SSH ו-Telnet בין מכשירים
 - **IPv6:** כתובות, EUI-64, Link-local, נתיבים סטטיים (Next hop, ממשק, Floating), OSPFv3 (Router ID, שכנים, נתיבים), SLAAC במחשבים
 - **שיעורי תיאוריה (בלי מעבדה):** SNMP, TFTP/FTP, AAA עם RADIUS ו-TACACS+, אלחוט (תקנים, ערוצים, WLC, WPA2/WPA3), אוטומציה (SDN, REST, JSON, Ansible)
 
@@ -140,7 +141,7 @@ cd tests && ./run_all.sh
 
 ## 📌 מגבלות
 
-- אין אלחוט, VPN, QoS ו-BGP.
+- אין אלחוט. פקודות של VPN/GRE, QoS, BGP, שרתי AAA, 802.1X, MST ו-VTP נקלטות ומוצגות בהגדרות, אבל לא מדומות.
 - אין פתיחה של קבצי `.pkt` מוצפנים של Packet Tracer.
 - זה סימולטור ללימוד, לא אמולטור של IOS: הפקודות והפלט בנויים להיראות כמו בסיסקו, אבל לא כל פקודה קיימת.
 

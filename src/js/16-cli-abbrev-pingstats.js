@@ -4,6 +4,8 @@ document.head.insertAdjacentHTML('beforeend', '<style>svg text{paint-order:strok
 const CMDS = ['enable', 'enable secret *', 'configure terminal', 'exit', 'end', 'write memory', 'copy running-config startup-config', 'hostname *', 'interface *', 'interface range * - *', 'interface range *', 'interface vlan *', 'ip address * *', 'ip address dhcp', 'ip route * * *', 'ip routing', 'ip nat inside', 'ip nat outside', 'ip nat inside source static * *', 'ip nat inside source list * interface * overload', 'ip access-group * in', 'ip access-group * out', 'ip dhcp pool *', 'ip helper-address *', 'ip domain-name *', 'no shutdown', 'shutdown', 'no access-list *', 'access-list * permit *', 'access-list * deny *', 'show ip interface brief', 'show ip route', 'show ip ospf neighbor', 'show ip nat translations', 'show running-config', 'show startup-config', 'show vlan brief', 'show spanning-tree', 'show etherchannel summary', 'show port-security', 'show access-lists', 'show standby brief', 'show logging', 'show clock', 'show ntp status', 'show ipv6 route', 'show ipv6 interface brief', 'show ipv6 ospf neighbor', 'switchport mode access', 'switchport mode trunk', 'switchport access vlan *', 'switchport port-security', 'switchport port-security maximum *', 'switchport port-security violation *', 'encapsulation dot1q *', 'network * * area *', 'network * *', 'default-router *', 'dns-server *', 'router ospf *', 'router-id *', 'passive-interface *', 'standby * ip *', 'standby * priority *', 'standby * preempt', 'spanning-tree vlan * priority *', 'channel-group * mode *', 'line console *', 'line vty * *', 'login', 'login local', 'password *', 'transport input *', 'username * secret *', 'crypto key generate rsa', 'ipv6 unicast-routing', 'ipv6 address *', 'ipv6 route * *', 'ipv6 ospf * area *', 'ipv6 router ospf *', 'ntp server *', 'ntp master', 'logging host *', 'vlan *', 'ping *'].map(s => s.split(' '));
 
 function expand(c) {
+  const v = check(c);
+  if (v.t) return v.t;
   let t = c.trim().replace(/\b(gigabitethernet|gig|gi|g|fastethernet|fas|fa|f)\s*(?=\d+\/)/gi, x => x[0]).split(/\s+/),
     pool = CMDS;
   for (let i = 0; i < t.length; i++) {
@@ -83,6 +85,7 @@ function runEcho(d, line, next) {
     id: d.id,
     line: line.trim(),
     mode: m.m,
+    pr: m.m == 'x' ? promptText(d) : null,
     o3: m.proto == 'ospf3'
   };
   try {

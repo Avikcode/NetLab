@@ -34,7 +34,8 @@
 - **Routing:** static (including floating and default routes), OSPF (areas, stub/NSSA, virtual links, DR/BDR, cost, network types, redistribution, authentication), RIP, EIGRP, router-on-a-stick, L3 switch with SVIs and routed ports
 - **Interfaces:** speed and duplex (auto-negotiation, duplex and speed mismatch), error counters (CRC, runts, collisions), `clear counters`
 - **IP services:** DHCP (server and relay), DNS, NAT / PAT / static NAT, HSRP, NTP, Syslog, CDP / LLDP
-- **Security:** ACLs (standard, extended, named), passwords, SSH and Telnet between devices
+- **Full CCNA command set:** more than 1,300 commands accepted with real IOS syntax, errors and `show` output
+- **Security:** ACLs (standard, extended, named, IPv6, with ports and match counters), passwords, SSH and Telnet between devices
 - **IPv6:** addressing, EUI-64, link-local, static routes (next hop, exit interface, floating), OSPFv3 (router ID, neighbors, routes), SLAAC on PCs
 - **Theory lessons (no lab):** SNMP, TFTP / FTP, AAA with RADIUS and TACACS+, wireless (standards, channels, WLC, WPA2/WPA3), automation (SDN, REST, JSON, Ansible)
 
@@ -128,7 +129,7 @@ This project was built with [Claude Code](https://claude.com/claude-code). `CLAU
 
 ## 📌 Limitations
 
-- No wireless, VPN, QoS or BGP.
+- No wireless. VPN/GRE, QoS, BGP, AAA servers, 802.1X, MST and VTP commands are accepted and shown in the configuration, but not simulated.
 - Encrypted Packet Tracer `.pkt` files cannot be opened.
 - It is a learning simulator, not an IOS emulator: commands and output are built to look like Cisco, but not every command exists.
 

@@ -59,6 +59,8 @@ function cmdCore(d, c, m, say) {
     m.m = 'i';
     m.p = +r[1];
     m.s = r[2] ? +r[2].slice(1) : 0;
+    /* the VLAN of this sub-interface (not of the one that was open before) */
+    m.v = m.s ? (d.sub || []).find(s => s.p == m.p && (s.n ?? s.v) == m.s)?.v ?? m.s : undefined;
     return true
   }
   if ((r = c.match(/^enc\w*\s+dot1q\s+(\d+)$/i)) && m.m == 'i' && m.s) {
@@ -66,6 +68,7 @@ function cmdCore(d, c, m, say) {
     d.sub.push({
       p: m.p,
       v: +r[1],
+      ...(m.s != +r[1] && { n: m.s }),
       ip: '',
       mask: ''
     });

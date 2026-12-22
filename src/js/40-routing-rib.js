@@ -38,6 +38,7 @@ function ribOf(d) {
   const mine = ips(d),
     out = [];
   (d.routes || []).forEach(r => {
+    if (r.trk && !trackUp(d, r.trk)) return;
     const ok = r.exit === 'null0' || (r.exit != null ? mine.some(f => f.p === r.exit) : mine.some(f => same(f.ip, r.nh, f.mask)));
     if (ok) out.push({
       net: r.net,
@@ -83,7 +84,7 @@ const bwOf = (r, p) => r.bw?.[p] ?? (/^g/.test(pname(r, p)) ? 1000000 : 100000),
   dlOf = (r, p) => /^g/.test(pname(r, p)) ? 10 : 100;
 const igpIfs = (r, k) => {
   const c = r[k];
-  return c ? ips(r).filter(f => (typeof f.p == 'number' || isLo(f.p)) && c.nets.some(n => wild(f.ip, n))) : []
+  return c ? ips(r).filter(f => !f.s2 && (typeof f.p == 'number' || isLo(f.p)) && c.nets.some(n => wild(f.ip, n))) : []
 };
 
 function igpNbrs(r, k) {
@@ -478,7 +479,9 @@ const parseStatic = (d, txt) => {
     if (w[i] == 'name') {
       r.name = w[++i]
     } else if (w[i] == 'permanent') r.perm = true;
-    else if (w[i] == 'tag') {
+    else if (w[i] == 'track') {
+      r.trk = w[++i]
+    } else if (w[i] == 'tag') {
       r.tag = +w[++i]
     } else return {
       err: '% Invalid input detected at \'^\' marker.'
@@ -711,7 +714,7 @@ function cfgRoutingRib(d, next) {
   /* regenerate static routes */
   const i0 = L.findIndex(l => /^ip route /.test(l));
   L = L.filter(l => !/^ip route /.test(l));
-  const rl = (d.routes || []).map(r => 'ip route ' + r.net + ' ' + r.mask + ' ' + (r.exit != null ? (r.exit === 'null0' ? 'Null0' : pname(d, r.exit)) + (r.nh ? ' ' + r.nh : '') : r.nh) + (r.ad ? ' ' + r.ad : '') + (r.name ? ' name ' + r.name : '') + (r.perm ? ' permanent' : '') + (r.tag != null ? ' tag ' + r.tag : ''));
+  const rl = (d.routes || []).map(r => 'ip route ' + r.net + ' ' + r.mask + ' ' + (r.exit != null ? (r.exit === 'null0' ? 'Null0' : pname(d, r.exit)) + (r.nh ? ' ' + r.nh : '') : r.nh) + (r.trk ? ' track ' + r.trk : '') + (r.ad ? ' ' + r.ad : '') + (r.name ? ' name ' + r.name : '') + (r.perm ? ' permanent' : '') + (r.tag != null ? ' tag ' + r.tag : ''));
   const ins = (arr, at) => {
     if (at < 0 || at > L.length) at = L.length;
     L.splice(at, 0, ...arr)
