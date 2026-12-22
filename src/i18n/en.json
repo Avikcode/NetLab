@@ -393,7 +393,6 @@
  "<span class=\"domfocus\">הכי כדאי להתמקד עכשיו: <b>{}</b></span>": "<span class=\"domfocus\">Best to focus on now: <b>{}</b></span>",
  "<span>גרסה <b dir=\"ltr\">{}</b></span><button id=\"nlvchk\">בדיקת עדכונים</button><span id=\"nlvmsg\"></span>": "<span>Version <b dir=\"ltr\">{}</b></span><button id=\"nlvchk\">Check for updates</button><span id=\"nlvmsg\"></span>",
  "<span>יש גרסה חדשה של NetLab. הפעלה מחדש תפתח אותה (המעבדות נשמרות).</span><button class=\"pri\">הפעלה מחדש</button><button class=\"x\" title=\"אחר כך\">×</button>": "<span>A new version of NetLab is available. Restarting will open it (your labs are saved).</span><button class=\"pri\">Restart</button><button class=\"x\" title=\"Later\">×</button>",
- "<span>יש גרסה חדשה של NetLab: <b dir=\"ltr\">{}</b> (אצלך <span dir=\"ltr\">{}</span>). המעבדות שלך נשמרות.</span><button class=\"pri\" data-u=\"dl\">להורדה</button><button data-u=\"news\">מה חדש?</button><button class=\"x\" title=\"לא להזכיר על הגרסה הזאת\">×</button>": "<span>A new version of NetLab is available: <b dir=\"ltr\">{}</b> (you have <span dir=\"ltr\">{}</span>). Your labs are kept.</span><button class=\"pri\" data-u=\"dl\">Download</button><button data-u=\"news\">What's new?</button><button class=\"x\" title=\"Don't remind me about this version\">×</button>",
  "<span>נראה מצוין! המשיכו עם מבחנים מלאים.</span>": "<span>Looks great! Keep going with full exams.</span>",
  "<span>תרגילים ותקלות {}/{}</span>": "<span>Exercises and faults {}/{}</span>",
  "<text y=\"-28\" style=\"fill:var(--bad)\">IP כפול!</text>": "<text y=\"-28\" style=\"fill:var(--bad)\">Duplicate IP!</text>",
@@ -2179,5 +2178,10 @@
  "רמז: חסר מספר תהליך. כותבים למשל: router ospf 1": "Hint: the process number is missing. For example: router ospf 1",
  "רמז: חסר מספר AS. כותבים למשל: router eigrp 100": "Hint: the AS number is missing. For example: router eigrp 100",
  " failed to allocate unique router-id and cannot start\nרמז: הפקודה נקלטה ואתם כבר בתוך הגדרות OSPF. לנתב עוד אין כתובת IP, ולכן OSPF יתחיל לפעול רק אחרי שתגדירו כתובת בממשק ו-no shutdown (או router-id).": " failed to allocate unique router-id and cannot start\nHint: the command was accepted and you are already in the OSPF configuration. The router has no IP address yet, so OSPF starts only after you set an address on an interface and no shutdown (or a router-id).",
- "המעבדה ריקה. הוסיפו מכשירים ואז בדקו שוב.": "The lab is empty. Add devices and check again."
+ "המעבדה ריקה. הוסיפו מכשירים ואז בדקו שוב.": "The lab is empty. Add devices and check again.",
+ "הקישור תמיד מעודכן. המעבדות שלך נשארות בקובץ הזה, ואפשר להעביר אותן עם \"ייצוא\" ו\"ייבוא\".": "The link is always up to date. Your labs stay in this file; move them with \"Export\" and \"Import\".",
+ "המעבדות שלך נשמרות.": "Your labs are kept.",
+ "פתיחת הקישור": "Open the link",
+ "להורדה": "Download",
+ "<span>יש גרסה חדשה של NetLab: <b dir=\"ltr\">{}</b> (אצלך <span dir=\"ltr\">{}</span>). {}</span><button class=\"pri\" data-u=\"dl\">{}</button><button data-u=\"news\">מה חדש?</button><button class=\"x\" title=\"לא להזכיר על הגרסה הזאת\">×</button>": "<span>A new version of NetLab is available: <b dir=\"ltr\">{}</b> (you have <span dir=\"ltr\">{}</span>). {}</span><button class=\"pri\" data-u=\"dl\">{}</button><button data-u=\"news\">What's new?</button><button class=\"x\" title=\"Do not remind me about this version\">×</button>"
 }

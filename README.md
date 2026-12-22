@@ -72,7 +72,7 @@
 |---|---|---|
 | 🍎 **Mac** (Apple Silicon: M1 and later) | `NetLab-Mac.zip` | Unzip and drag `NetLab.app` to Applications. The app is not signed by Apple, so the first time: right-click it → **Open** → **Open**. |
 | 🪟 **Windows** (64-bit) | `NetLab-Windows.zip` | Unzip and run `NetLab.exe`. If Windows SmartScreen appears: **More info** → **Run anyway**. |
-| 🌍 **Browser** (any computer) | `NetLab.html` | Open it in Chrome, Edge or Safari. Nothing to install. |
+| 🌍 **Browser** (any computer) | [Open the link](https://avikcode.github.io/NetLab/) | Works in Chrome, Safari and Edge. Nothing to download, always the newest version. |
 
 > 💡 Save the HTML file to a folder first and open it from there, not directly from WhatsApp or Telegram.
 

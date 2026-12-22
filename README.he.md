@@ -85,7 +85,7 @@
 |---|---|---|
 | 🍎 **Mac** (Apple Silicon: ‏M1 ומעלה) | `NetLab-Mac.zip` | פותחים את ה-zip וגוררים את `NetLab.app` לתיקיית Applications. האפליקציה לא חתומה אצל Apple, אז בפעם הראשונה: קליק ימני ← **Open** ← **Open**. |
 | 🪟 **Windows** (64 ביט) | `NetLab-Windows.zip` | פותחים את ה-zip ומריצים את `NetLab.exe`. אם מופיע SmartScreen: **More info** ← **Run anyway**. |
-| 🌍 **דפדפן** (כל מחשב) | `NetLab.html` | פותחים ב-Chrome, ‏Edge או Safari. בלי התקנה. |
+| 🌍 **דפדפן** (כל מחשב) | [פתיחת הקישור](https://avikcode.github.io/NetLab/) | עובד ב-Chrome, ‏Safari ו-Edge. אין מה להוריד, ותמיד בגרסה האחרונה. |
 | 🌐 **שפה** | | עברית או אנגלית: ⚙ הגדרות ← שפה. בפעם הראשונה השפה נבחרת לפי הדפדפן. |
 
 לבנות את האפליקציה לבד: `desktop/build.sh` (דורש Node.js), או `desktop/update-mac.sh` כדי להכניס גרסה חדשה לאפליקציה קיימת במק.

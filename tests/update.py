@@ -3,11 +3,11 @@ import os, json, pathlib
 from playwright.sync_api import sync_playwright
 HTML = pathlib.Path(os.environ.get('NETLAB_HTML', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'NetLab.html'))).resolve().as_uri()
 REL = lambda tag: json.dumps({'tag_name': tag, 'html_url': 'https://github.com/Avikcode/NetLab/releases/tag/' + tag, 'assets': [
-    {'name': n, 'browser_download_url': 'https://example.test/' + n} for n in ('NetLab-Mac.zip', 'NetLab-Windows.zip', 'NetLab.html')]})
+    {'name': n, 'browser_download_url': 'https://example.test/' + n} for n in ('NetLab-Mac.zip', 'NetLab-Windows.zip')]})
 bad, errs = [], []
 with sync_playwright() as p:
     b = getattr(p, os.environ.get('NETLAB_BROWSER', 'chromium')).launch()
-    for tag, app, want in [('v9.9.9', '', 'NetLab.html'), ('v9.9.9', 'MacIntel', 'NetLab-Mac.zip'), ('v9.9.9', 'Win32', 'NetLab-Windows.zip'), ('v1.0.0', '', None), ('ERR', '', 'err')]:
+    for tag, app, want in [('v9.9.9', '', 'avikcode.github.io/NetLab/'), ('v9.9.9', 'MacIntel', 'NetLab-Mac.zip'), ('v9.9.9', 'Win32', 'NetLab-Windows.zip'), ('v1.0.0', '', None), ('ERR', '', 'err')]:
         pg = b.new_page(viewport={'width': 1280, 'height': 720})
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.route('https://api.github.com/**', (lambda t: lambda r: r.fulfill(status=500, body='x') if t == 'ERR' else r.fulfill(status=200, content_type='application/json', body=REL(t), headers={'Access-Control-Allow-Origin': '*'}))(tag))

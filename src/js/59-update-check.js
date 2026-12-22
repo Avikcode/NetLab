@@ -1,7 +1,7 @@
 /* ===== new version on GitHub =====
  * NETLAB_VERSION is this copy's version: raise it (and desktop/package.json) before every GitHub release,
  * and name the release tag vX.Y.Z. At start (at most every 12 hours) NetLab asks GitHub for the latest release;
- * if it is newer, a bar offers the right file: the Mac or Windows zip in the app, NetLab.html in a browser.
+ * if it is newer, a bar offers the right file: the Mac or Windows zip in the app; a downloaded NetLab.html gets the online link (always the newest).
  * Settings shows the version and a "check for updates" button. Nothing about the user is sent. */
 const NETLAB_VERSION = '1.3.1', NETLAB_REPO = 'Avikcode/NetLab';
 const verNum = v => String(v || '').replace(/^v/i, '').split('.').map(n => parseInt(n) || 0);
@@ -21,7 +21,8 @@ async function updFetch() {
 /* which file fits this copy: the app knows its system, a browser takes the html */
 const updKind = () => !window.netlabFS ? 'html' : /Mac/i.test(navigator.platform) ? 'mac' : /Win/i.test(navigator.platform) ? 'win' : 'html';
 function updAsset(rel) {
-  const want = { mac: /mac/i, win: /win/i, html: /\.html$/i }[updKind()];
+  if (updKind() == 'html') return { url: WEB_URL };
+  const want = { mac: /mac/i, win: /win/i }[updKind()];
   return (rel.assets || []).find(a => want.test(a.name))
 }
 async function updCheck(manual) {
@@ -37,9 +38,9 @@ async function updCheck(manual) {
 }
 function updBar(rel) {
   document.getElementById('nlnew')?.remove();
-  const v = String(rel.tag).replace(/^v/i, ''), a = updAsset(rel), b = document.createElement('div');
+  const v = String(rel.tag).replace(/^v/i, ''), web = updKind() == 'html', a = updAsset(rel), b = document.createElement('div');
   b.id = 'nlnew';
-  b.innerHTML = `<span>יש גרסה חדשה של NetLab: <b dir="ltr">${v}</b> (אצלך <span dir="ltr">${NETLAB_VERSION}</span>). המעבדות שלך נשמרות.</span><button class="pri" data-u="dl">להורדה</button><button data-u="news">מה חדש?</button><button class="x" title="לא להזכיר על הגרסה הזאת">×</button>`;
+  b.innerHTML = `<span>יש גרסה חדשה של NetLab: <b dir="ltr">${v}</b> (אצלך <span dir="ltr">${NETLAB_VERSION}</span>). ${web ? 'הקישור תמיד מעודכן. המעבדות שלך נשארות בקובץ הזה, ואפשר להעביר אותן עם "ייצוא" ו"ייבוא".' : 'המעבדות שלך נשמרות.'}</span><button class="pri" data-u="dl">${web ? 'פתיחת הקישור' : 'להורדה'}</button><button data-u="news">מה חדש?</button><button class="x" title="לא להזכיר על הגרסה הזאת">×</button>`;
   document.body.append(b);
   b.querySelector('[data-u=dl]').onclick = () => window.open(a ? a.url : rel.url, '_blank');
   b.querySelector('[data-u=news]').onclick = () => window.open(rel.url, '_blank');
