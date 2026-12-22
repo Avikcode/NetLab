@@ -2725,7 +2725,7 @@ function draw() {
     })
   });
   S.d.forEach(d => {
-    h += `<g data-id="${d.id}" transform="translate(${d.x},${d.y})" style="cursor:grab"><g fill="var(--panel)" stroke="var(${sel.has(d.id)||from==d.id?'--acc':'--ink'})" stroke-width="${sel.has(d.id)||from==d.id?4:2}">${ICON[d.t]}</g><text y="38">${esc(d.name)}${d.model?' ('+d.model+')':''}</text>${d.if[0]?.ip?`<text y="53">${esc(d.if[0].ip)}</text>`:''}${dup(d)?__t('<text y="-28" style="fill:var(--bad)">IP כפול!</text>', 1):''}</g>`
+    h += `<g data-id="${d.id}" transform="translate(${d.x},${d.y})" style="cursor:grab"><g fill="var(--panel)" stroke="var(${sel.has(d.id)||from==d.id?'--acc':'--ink'})" stroke-width="${sel.has(d.id)||from==d.id?4:2}">${ICON[d.t]}</g><text y="38">${esc(d.name)}${d.model?' ('+d.model+')':''}</text>${nameIp(d)?`<text y="53">${esc(nameIp(d))}</text>`:''}${dup(d)?__t('<text y="-28" style="fill:var(--bad)">IP כפול!</text>', 1):''}</g>`
   });
   (S.t || []).forEach((n, i) => h += `<text data-t="${i}" x="${n.x}" y="${n.y}" style="font-size:16px;font-weight:600;cursor:move;unicode-bidi:plaintext">${String(n.s).split('\n').map((l,k)=>`<tspan x="${n.x}" dy="${k?'1.2em':0}">${esc(l)||'\u00a0'}</tspan>`).join('')}</text>`);
   if (box) h += `<rect x="${Math.min(box.x,box.x+box.w)}" y="${Math.min(box.y,box.y+box.h)}" width="${Math.abs(box.w)}" height="${Math.abs(box.h)}" fill="var(--acc)" fill-opacity=".15" stroke="var(--acc)" stroke-dasharray="5 3"/>`;
@@ -15527,6 +15527,72 @@ EXPL.unshift(
   ['i', /^no switchport$/, __t('הופך את הפורט לפורט מנותב, כמו בנתב: אפשר לתת לו כתובת IP', 2118)],
   ['i', /^switchport$/, __t('מחזיר את הפורט להיות פורט סוויץ\' רגיל', 2119)]
 );
+/* ---------- the map: every router address next to its own port ----------
+   A port with a cable: the address is written beside the port name. Sub-interfaces: one line each (.10 192.168.10.254).
+   A port with no cable has no place on the map, so its address stays under the device name, with the port name. */
+const portIps = (d, p) => [d.if[p]?.ip, ...(d.sub || []).filter(s => s.p == p && s.ip).map(s => '.' + s.v + ' ' + s.ip)].filter(Boolean);
+function nameIp(d) {
+  if (d.t != 'rt' && d.t != 'sw') return d.if[0]?.ip || '';
+  const L = [];
+  for (let p = 0; p < ports(d); p++) if (!linked(d, p)) portIps(d, p).forEach(x => L.push(pname(d, p) + (x[0] == '.' ? x : ': ' + x)));
+  return L.length ? L[0] + (L.length > 1 ? ' +' + (L.length - 1) : '') : ''
+}
+function portIpLayout() {
+  const g = document.querySelector('#net>g');
+  if (!g) return;
+  const box = el => {
+    const b = el.getBBox(), t = (el.getAttribute('transform') || '').match(/translate\(([-\d.]+)[ ,]+([-\d.]+)/), x = b.x + (t ? +t[1] : 0), y = b.y + (t ? +t[2] : 0);
+    return { l: x, r: x + b.width, t: y, b: y + b.height }
+  };
+  const want = [];
+  S.l.forEach((l, i) => {
+    const names = [...g.querySelectorAll(`:scope>text[data-pl="${i}"]`)];
+    [[l.a, l.ap, l.b], [l.b, l.bp, l.a]].forEach(([id, p, o], k) => {
+      const d = dev(id), L = d && names[k] && (d.t == 'rt' || d.t == 'sw') ? portIps(d, p) : [];
+      if (L.length) want.push({ d, p, o: dev(o), L, name: names[k] })
+    })
+  });
+  if (!want.length) return;
+  const busy = S.d.map(d => { const [w, h] = HBX[d.t] || [30, 20]; return { l: d.x - w - 9, r: d.x + w + 9, t: d.y - h - 9, b: d.y + h + 9 } });
+  g.querySelectorAll(':scope>text').forEach(t => busy.push(box(t)));
+  g.querySelectorAll(':scope>g[data-id]').forEach(n => {
+    const d = dev(+n.dataset.id);
+    n.querySelectorAll(':scope>text').forEach(t => { const b = t.getBBox(); busy.push({ l: d.x + b.x, r: d.x + b.x + b.width, t: d.y + b.y, b: d.y + b.y + b.height }) })
+  });
+  want.forEach(w => {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', 'text'), n = box(w.name);
+    el.dataset.pip = w.d.id + ':' + w.p;
+    el.style.cssText = 'fill:var(--rt-s);font-weight:600;pointer-events:none' + (portOff(w.d, w.p) ? ';opacity:.5' : '');
+    w.L.forEach((x, i) => {
+      const s = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
+      s.setAttribute('x', 0);
+      if (i) s.setAttribute('dy', '1.15em');
+      s.textContent = x;
+      el.append(s)
+    });
+    g.append(el);
+    const b = el.getBBox(), W = b.width, H = b.height, cx = (n.l + n.r) / 2, cy = (n.t + n.b) / 2, len = Math.hypot(w.o.x - w.d.x, w.o.y - w.d.y) || 1, ux = (w.o.x - w.d.x) / len, uy = (w.o.y - w.d.y) / len;
+    /* places around the port name, nearest first; then the same a little further along the cable */
+    const nh = (n.b - n.t) / 2, nw = (n.r - n.l) / 2, spots = [];
+    [0, 14, 28, 44, 64].forEach(e => [[0, nh + H / 2], [0, -nh - H / 2], [nw + W / 2 + 4, 0], [-nw - W / 2 - 4, 0], [W / 2 - nw, nh + H / 2], [nw - W / 2, nh + H / 2], [W / 2 - nw, -nh - H / 2], [nw - W / 2, -nh - H / 2]]
+      .forEach(([dx, dy], i) => spots.push({ x: cx + dx + ux * e, y: cy + dy + uy * e, c: e * 2 + i })));
+    let best = null;
+    spots.forEach(s => {
+      const r = { l: s.x - W / 2 - 1, r: s.x + W / 2 + 1, t: s.y - H / 2, b: s.y + H / 2 };
+      let c = s.c;
+      busy.forEach(q => { if (ovl(q, r) > 0) c += 5000 + ovl(q, r) });
+      S.l.forEach(l => { const a = dev(l.a), z = dev(l.b); if (segR(a.x, a.y, z.x, z.y, r)) c += 150 });
+      if (!best || c < best.c) best = { c, r, x: s.x, y: s.y }
+    });
+    el.setAttribute('transform', `translate(${best.x.toFixed(1)} ${(best.y - (b.y + H / 2)).toFixed(1)})`);
+    busy.push(best.r)
+  })
+}
+const drawPip0 = draw;
+draw = function() {
+  drawPip0.apply(this, arguments);
+  try { portIpLayout() } catch (e) {}
+};
 document.head.insertAdjacentHTML('beforeend', "<style>/* ===== New design: colors, top bar, equipment bar, minimap, color terminal ===== */\n\n/* theme colors (dark is the default, set on <html> in index.html) */\n:root[data-theme=dark] {\n  --bg: #0f1720; --panel: #141f2b; --ink: #d7e3ec; --line: #26384a; --acc: #3cc4a0;\n  --cab: #3d5468; --bad: #f07a7a; --muted: #8aa0b2; --term: #0a1118; --side: #121c27;\n  --pc-f: #0c447c; --pc-s: #4a9be6; --sw-f: #27500a; --sw-s: #74b02e;\n  --rt-f: #633806; --rt-s: #ef9f27; --sv-f: #3c3489; --sv-s: #8f88e6;\n  --t-prompt: #5dcaa5; --t-ok: #97c459; --t-err: #f09595; --t-dim: #8aa0b2;\n}\n:root[data-theme=light], :root:not([data-theme]) {\n  --bg: #eef2f5; --panel: #fff; --ink: #16242e; --line: #cfd9e0; --acc: #0f7c68;\n  --cab: #8ea3b3; --bad: #c73a3a; --muted: #5d7180; --term: #f7f9fb; --side: #f6f8fa;\n  --pc-f: #e6f1fb; --pc-s: #185fa5; --sw-f: #eaf3de; --sw-s: #3b6d11;\n  --rt-f: #faeeda; --rt-s: #a8650d; --sv-f: #eeedfe; --sv-s: #534ab7;\n  --t-prompt: #0f6e56; --t-ok: #3b6d11; --t-err: #b32d2d; --t-dim: #5d7180;\n}\n\n/* top bar: brand, lab tabs, tool buttons */\n#top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none }\n#brand { font-weight: 600; font-size: 16px; color: var(--acc); padding-inline-end: 4px }\n#top #tabs { flex: 1 1 auto; padding: 0 !important; min-width: 120px; overflow-x: auto; scrollbar-width: thin }\n#tabs > * { flex: 0 0 auto }\n#tabs button { border: 0; background: transparent; color: var(--muted); padding: 4px 10px }\n#tabs button.on { background: var(--line); color: var(--ink) }\n#top header { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; padding: 0; background: none; border: 0; gap: 2px; align-items: center }\n#top #pv, #top #sim { flex: 0 0 100% }\nheader button[id] { font-size: 0; min-width: 46px; height: 46px; padding: 3px 4px 2px; border: 0; background: transparent; color: var(--ink); border-radius: 8px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px }\nheader button[id]:hover { background: var(--line) }\nheader button[id].on { background: var(--acc); color: var(--panel) }\n/* icon on top, a small word under it */\nheader button[id]::after { content: ''; order: -1; width: 20px; height: 20px; flex: none; background: currentColor; -webkit-mask: var(--ic) center/contain no-repeat; mask: var(--ic) center/contain no-repeat }\nheader button[id]::before { content: attr(data-lb); font-size: 11px; line-height: 1.1; white-space: nowrap; color: var(--muted) }\nheader button[id].on::before { color: inherit }\n/* show the full words while arranging buttons, or while a button asks to confirm */\nheader button[id][data-ok], #arr.on { font-size: 13px; flex-direction: row; height: 34px; padding: 4px 10px }\nheader button[id][data-ok]::after, #arr.on::after, header button[id][data-ok]::before, #arr.on::before { display: none }\n#undo, #cable, #demo, #arr { margin-inline-start: 12px }\n#settings { font-size: 0 !important; position: relative !important; inset: auto !important; bottom: auto !important; right: auto !important; width: auto !important; height: 46px !important; border-radius: 7px !important; box-shadow: none !important; z-index: auto !important }\n\n/* equipment bar on the side of the canvas */\n#stage { flex: 1; display: flex; min-width: 0; min-height: 0; position: relative }\n#palette { flex: none; width: 92px; background: var(--side); border-inline-start: 1px solid var(--line); padding: 8px 6px; display: flex; flex-direction: column; gap: 6px; overflow: auto }\n#ipmode { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; margin: 2px 0 }\n#ipmode > span { color: var(--muted); min-width: 70px }\n#ipmode label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; margin: 0 }\n#ipmode input { accent-color: var(--acc); width: 15px; height: 15px; margin: 0 }\n#ipmode button { padding: 2px 10px; font-size: 12px }\n#side input.auto { opacity: .65; cursor: default }\n#palette .pt { font-size: 11px; color: var(--muted); text-align: center; display: flex; align-items: center; justify-content: center; gap: 4px }\n#palette .pt button { all: unset; cursor: pointer; font-size: 12px; padding: 1px 5px; border-radius: 5px; color: var(--muted) }\n#palette .pt button:hover { color: var(--acc) }\n#palette.edit .pt button { background: var(--acc); color: var(--panel); font-size: 11px }\n#palette button.off { display: none }\n/* editing the equipment bar: red − hides an item, green + brings it back */\n#palette.edit button[data-add] { cursor: pointer; outline: 1px dashed var(--line); outline-offset: -1px; position: relative }\n#palette.edit button[data-add]::before { content: '−'; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; line-height: 15px; border-radius: 50%; background: #d12f2f; color: #fff; font-weight: 700; font-size: 13px }\n#palette.edit button[data-add].off { display: flex; opacity: .45 }\n#palette.edit button[data-add].off::before { content: '+'; background: #23834f }\n#palette button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 9px; font-size: 12px; line-height: 1.2; touch-action: none; cursor: grab }\n#palette button svg { width: 46px; height: 26px; flex: none; background: none; pointer-events: none }\n#palette button small { color: var(--muted); font-size: 10px }\n#palette button[data-add=pc] { border-color: var(--pc-s); background: color-mix(in srgb, var(--pc-s) 14%, transparent) }\n#palette button[data-add=sw] { border-color: var(--sw-s); background: color-mix(in srgb, var(--sw-s) 14%, transparent) }\n#palette button[data-add=rt] { border-color: var(--rt-s); background: color-mix(in srgb, var(--rt-s) 14%, transparent) }\n#palette button[data-add=sv] { border-color: var(--sv-s); background: color-mix(in srgb, var(--sv-s) 14%, transparent) }\n#ghost { position: fixed; z-index: 50; pointer-events: none; opacity: .8; transform: translate(-50%, -50%) }\n@media (max-width: 700px) { #palette { width: 70px } #palette button small { display: none } }\n\n/* canvas */\nsvg#net { background: radial-gradient(color-mix(in srgb, var(--ink) 13%, transparent) 1px, transparent 1px) 0 0/22px 22px }\n.vz text { font-size: 11px; text-anchor: start; stroke: none !important }\n\n/* minimap (top-left corner of the canvas) */\n#mini { position: absolute; bottom: 10px; left: 10px; width: 130px; height: 84px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; z-index: 4; cursor: pointer; opacity: .92; direction: ltr }\n#mini[hidden] { display: none }\n#mini svg { width: 100%; height: 100%; display: block; background: none }\n\n/* side panel and terminal */\naside { background: var(--side) }\n#term { background: var(--term) !important; border: 1px solid var(--line); line-height: 1.55 }\n#term .tp { color: var(--t-prompt) }\n#term .tok { color: var(--t-ok) }\n#term .terr { color: var(--t-err) }\n#term .tdim { color: var(--t-dim) }\n#ports { display: flex; flex-direction: column; gap: 2px; font-size: 12px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel) }\n#ports .r { display: flex; justify-content: space-between; gap: 8px; direction: ltr }\n#ports .r span:first-child { color: var(--muted) }\n#ports i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 6px }\n@media (max-width: 700px) { #top { gap: 4px; padding: 4px 6px } #top header { flex: 1 1 100%; justify-content: center } #undo, #cable, #demo, #arr { margin-inline-start: 4px } header button[id] { min-width: 34px; height: 34px } header button[id]::before { display: none } }\n@media (max-width: 700px) { #mini { width: 96px; height: 62px } }\n#tabs .tabpen { padding: 4px 6px; color: var(--muted); font-size: 13px }\n#tabs .tabpen:hover { color: var(--acc) }\n#tabs input { width: 130px; padding: 3px 8px; direction: rtl }\n/* customize toolbar: buttons keep their icon and word; a red − (hide) or green + (show) badge in the corner */\nheader button[id].off:not(#arr) { display: none }\nheader.arr button[id]:not(#arr) { outline: 1px dashed var(--line); outline-offset: -1px; cursor: move;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, radial-gradient(circle at 9px 9px, #d12f2f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id].off:not(#arr) { display: inline-flex; opacity: .5;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, linear-gradient(#fff, #fff) 8px 5px / 2px 8px no-repeat, radial-gradient(circle at 9px 9px, #23834f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id]:not(#arr)::before { content: attr(data-lb); display: block; width: auto; height: auto; line-height: 1.1; margin: 0; border-radius: 0; background: none; color: var(--muted); font-weight: 400; font-size: 11px }</style>");
 /* ===== New design: top bar with icons, equipment bar, device colors, VLAN zones, minimap, color terminal ===== */
 
