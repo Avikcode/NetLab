@@ -18,6 +18,8 @@
 
 /* top bar: brand, lab tabs, tool buttons */
 #top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none }
+/* a drawing layer of its own: Safari could leave an old dark patch over the buttons when the bar grew to two rows */
+#top { will-change: transform }
 #brand { font-weight: 600; font-size: 16px; color: var(--acc); padding-inline-end: 4px }
 #top #tabs { flex: 1 1 auto; padding: 0 !important; min-width: 120px; overflow-x: auto; scrollbar-width: thin }
 #tabs > * { flex: 0 0 auto }
@@ -40,7 +42,7 @@ header button[id][data-ok]::after, #arr.on::after, header button[id][data-ok]::b
 
 /* equipment bar on the side of the canvas */
 #stage { flex: 1; display: flex; min-width: 0; min-height: 0; position: relative }
-#palette { flex: none; width: 92px; background: var(--side); border-inline-start: 1px solid var(--line); padding: 8px 6px; display: flex; flex-direction: column; gap: 6px; overflow: auto }
+#palette { flex: none; scrollbar-width: thin; width: 92px; background: var(--side); border-inline-start: 1px solid var(--line); padding: 8px 6px; display: flex; flex-direction: column; gap: 6px; overflow: auto }
 #ipmode { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; margin: 2px 0 }
 #ipmode > span { color: var(--muted); min-width: 70px }
 #ipmode label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; margin: 0 }
@@ -99,3 +101,8 @@ header.arr button[id]:not(#arr) { outline: 1px dashed var(--line); outline-offse
 header.arr button[id].off:not(#arr) { display: inline-flex; opacity: .5;
   background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, linear-gradient(#fff, #fff) 8px 5px / 2px 8px no-repeat, radial-gradient(circle at 9px 9px, #23834f 7px, transparent 7.5px) no-repeat }
 header.arr button[id]:not(#arr)::before { content: attr(data-lb); display: block; width: auto; height: auto; line-height: 1.1; margin: 0; border-radius: 0; background: none; color: var(--muted); font-weight: 400; font-size: 11px }
+
+/* drop-down lists: the same look in Safari as in Chrome (Safari draws small grey ones by default) */
+select { -webkit-appearance: none; appearance: none; background: var(--bg) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' fill='none' stroke='%237f93a3' stroke-width='1.6'/></svg>") no-repeat right 9px center !important; color: var(--ink); border: 1px solid var(--line); border-radius: 7px; font: inherit; padding: 5px 9px; padding-right: 26px !important; min-height: 28px }
+[dir=rtl] select:not([dir=ltr]) { background-position: left 9px center !important; padding-right: 9px !important; padding-left: 26px !important }
+html[lang=en] select { background-position: right 9px center !important; padding-left: 9px !important; padding-right: 26px !important }

@@ -51,6 +51,7 @@ function audit() {
 }
 $('#reset').insertAdjacentHTML('beforebegin', '<button id="audit">בדיקת מעבדה</button>');
 $('#audit').onclick = () => {
-  pick([]);
-  $('#side').innerHTML = '<b>בדיקת מעבדה</b>' + audit().map(x => '<div>• ' + esc(x) + '</div>').join('')
+  /* a window of its own: the device panel is hidden when no device is selected, so a result there was never seen */
+  const m = sharedBox('בדיקת מעבדה', '<div class="shsec" id="auditres">' + (S.d.length ? audit() : ['המעבדה ריקה. הוסיפו מכשירים ואז בדקו שוב.']).map(x => '<div>• ' + esc(x) + '</div>').join('') + '</div>');
+  m.querySelector('.shx').focus()
 };

@@ -2178,5 +2178,6 @@
  "מחזיר את הפורט להיות פורט סוויץ' רגיל": "Turns the port back into a normal switch port",
  "רמז: חסר מספר תהליך. כותבים למשל: router ospf 1": "Hint: the process number is missing. For example: router ospf 1",
  "רמז: חסר מספר AS. כותבים למשל: router eigrp 100": "Hint: the AS number is missing. For example: router eigrp 100",
- " failed to allocate unique router-id and cannot start\nרמז: הפקודה נקלטה ואתם כבר בתוך הגדרות OSPF. לנתב עוד אין כתובת IP, ולכן OSPF יתחיל לפעול רק אחרי שתגדירו כתובת בממשק ו-no shutdown (או router-id).": " failed to allocate unique router-id and cannot start\nHint: the command was accepted and you are already in the OSPF configuration. The router has no IP address yet, so OSPF starts only after you set an address on an interface and no shutdown (or a router-id)."
+ " failed to allocate unique router-id and cannot start\nרמז: הפקודה נקלטה ואתם כבר בתוך הגדרות OSPF. לנתב עוד אין כתובת IP, ולכן OSPF יתחיל לפעול רק אחרי שתגדירו כתובת בממשק ו-no shutdown (או router-id).": " failed to allocate unique router-id and cannot start\nHint: the command was accepted and you are already in the OSPF configuration. The router has no IP address yet, so OSPF starts only after you set an address on an interface and no shutdown (or a router-id).",
+ "המעבדה ריקה. הוסיפו מכשירים ואז בדקו שוב.": "The lab is empty. Add devices and check again."
 }
