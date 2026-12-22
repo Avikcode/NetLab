@@ -2,6 +2,7 @@
 
 /* --- top bar: brand + lab tabs + tool buttons in one row --- */
 const ICONS = {
+  feedback: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',
   undo: 'M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',
   del: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
   cable: 'M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4',
@@ -20,8 +21,8 @@ const ICONS = {
   theme: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',
   settings: 'M10.3 4.3c.4-1.8 2.9-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.6c1.8.4 1.8 2.9 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.8 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-2.9 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.8-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-2.9 0-3.4a1.7 1.7 0 0 0 1-2.6c-.9-1.5.8-3.3 2.4-2.4c1 .6 2.3.1 2.6-1.1M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0'
 };
-const TIPS = { share: 'שיתוף מעבדה בקישור / פתיחה מקישור', learn: 'למידה: תרגילים, מצא את התקלה, Subnetting', undo: 'ביטול (Ctrl+Z)', del: 'מחיקה', cable: 'כבלים', pdub: 'פינג מהיר', simb: 'סימולציה', audit: 'בדיקת מעבדה', write: 'כתיבה (N)', demo: 'רשת לדוגמה', open: 'פתיחת קובץ pkt', imp: 'ייבוא', exp: 'ייצוא', reset: 'איפוס מעבדה', arr: 'התאמת סרגל: סידור והסתרה של כפתורים', theme: 'מצב כהה / בהיר', settings: 'הגדרות' };
-const LABELS = { share: 'שיתוף', learn: 'למידה', undo: LANG == 'en' ? 'Undo' : 'ביטול', del: 'מחיקה', cable: 'כבלים', pdub: 'פינג', simb: 'סימולציה', audit: 'בדיקה', write: 'כתיבה', demo: 'רשת לדוגמה', open: 'פתיחה', imp: 'ייבוא', exp: 'ייצוא', reset: 'איפוס', arr: 'התאמת סרגל', theme: 'כהה / בהיר', settings: 'הגדרות' };
+const TIPS = { feedback: 'דיווח על באג או הצעת רעיון', share: 'שיתוף מעבדה בקישור / פתיחה מקישור', learn: 'למידה: תרגילים, מצא את התקלה, Subnetting', undo: 'ביטול (Ctrl+Z)', del: 'מחיקה', cable: 'כבלים', pdub: 'פינג מהיר', simb: 'סימולציה', audit: 'בדיקת מעבדה', write: 'כתיבה (N)', demo: 'רשת לדוגמה', open: 'פתיחת קובץ pkt', imp: 'ייבוא', exp: 'ייצוא', reset: 'איפוס מעבדה', arr: 'התאמת סרגל: סידור והסתרה של כפתורים', theme: 'מצב כהה / בהיר', settings: 'הגדרות' };
+const LABELS = { feedback: 'משוב', share: 'שיתוף', learn: 'למידה', undo: LANG == 'en' ? 'Undo' : 'ביטול', del: 'מחיקה', cable: 'כבלים', pdub: 'פינג', simb: 'סימולציה', audit: 'בדיקה', write: 'כתיבה', demo: 'רשת לדוגמה', open: 'פתיחה', imp: 'ייבוא', exp: 'ייצוא', reset: 'איפוס', arr: 'התאמת סרגל', theme: 'כהה / בהיר', settings: 'הגדרות' };
 const iconUrl = d => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='${d}'/></svg>`)}")`;
 
 function designTopBar() {
@@ -36,7 +37,7 @@ function designTopBar() {
   try {
     saved = localStorage.getItem('netlab-order')
   } catch (e) {}
-  if (!saved) ['undo', 'del', 'cable', 'pdub', 'simb', 'learn', 'audit', 'write', 'demo', 'open', 'imp', 'exp', 'share', 'reset', 'arr', 'theme', 'settings'].forEach(id => {
+  if (!saved) ['undo', 'del', 'cable', 'pdub', 'simb', 'learn', 'audit', 'write', 'demo', 'open', 'imp', 'exp', 'share', 'feedback', 'reset', 'arr', 'theme', 'settings'].forEach(id => {
     const b = document.getElementById(id);
     if (b) head.append(b)
   });

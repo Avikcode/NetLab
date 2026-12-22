@@ -1,0 +1,17 @@
+/* teacher mode */
+#learnbox .tcl{display:flex;flex-direction:column;align-items:stretch;gap:4px;font-size:13px;margin:8px 0;width:auto}
+#learnbox .tcl input,#learnbox .tcl textarea,#learnbox #tcm textarea{width:100%;box-sizing:border-box;padding:7px 9px;border-radius:8px;font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);resize:vertical}
+#learnbox .tcr{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+#learnbox .tcr>div{flex:1;display:flex;flex-direction:column;gap:4px}
+#learnbox .tcr input{width:100%;box-sizing:border-box;font-size:12px;padding:4px 8px}
+#learnbox .tca{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+#learnbox #tcf{display:flex;flex-wrap:wrap;gap:6px}
+#learnbox .tca select,#learnbox .tca input{width:auto;padding:6px 8px}
+#learnbox .tca .tf-line{width:260px}
+#learnbox .tca .tf-num,#learnbox .tca .tf-vlan,#learnbox .tca .tf-port{width:70px}
+#learnbox .tco label{display:flex;align-items:center;justify-content:flex-start;gap:8px;font-size:13px;padding:3px 0;width:auto}
+#learnbox .tco input{width:auto!important;flex:none!important;margin:0}
+#task .tpre{white-space:pre-line}
+#learnbox .tcl span{width:auto;max-width:none}
+#learnbox .tca select,#learnbox .tca input,#learnbox .tcr input,#sharebox .cprow select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px}
+#learnbox .lbox{width:min(840px,95vw)}

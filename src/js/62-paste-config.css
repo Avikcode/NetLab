@@ -1,0 +1,10 @@
+/* paste show running-config */
+#sharebox [hidden]{display:none}
+#sharebox code{font:12px monospace;background:var(--bg);padding:0 4px;border-radius:4px}
+#sharebox #cptx{word-break:normal;white-space:pre;overflow:auto}
+#sharebox .cprow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;font-size:13px;width:auto}
+#sharebox .cprow select{width:auto;max-width:55%}
+#sharebox .cprow small{color:var(--muted)}
+#sharebox .cprep{font-size:13px;line-height:1.6;padding:6px 0;border-bottom:1px solid var(--line)}
+#sharebox .cprep .good{color:#2fbf71}
+#sharebox .cprep pre{margin:4px 0;padding:8px;background:var(--bg);border-radius:8px;font-size:12px;max-height:180px;overflow:auto}

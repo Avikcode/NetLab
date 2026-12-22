@@ -1,0 +1,15 @@
+/* readiness map */
+#learnbox .ltabs{flex-wrap:wrap}
+#learnbox .ltabs button{padding:5px 10px}
+#learnbox .domc{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
+#learnbox .domh{display:flex;align-items:center;gap:8px;font-size:14px}
+#learnbox .domh>span{flex:1}
+#learnbox .domh small{color:var(--muted);font-weight:400;margin-inline-start:4px}
+#learnbox .domh i{font-style:normal;font-size:11px;color:var(--muted)}
+#learnbox .domc .lprog{margin:7px 0}
+#learnbox .lprog .p-mid{background:#e5a50a}
+#learnbox .lprog .p-bad{background:#e5534b}
+#learnbox .doms{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted)}
+#learnbox .domb{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#learnbox .domb button{border-radius:8px;padding:5px 10px;font-size:13px}
+#learnbox .domfocus b{font-size:inherit!important;color:var(--acc)}

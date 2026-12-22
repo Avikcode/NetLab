@@ -184,6 +184,7 @@ function markDone(id) { const o = DONE(); o[id] = 1; try { localStorage.setItem(
 function taskSteps() {
   const t = S.task;
   if (!t) return [];
+  if (t.kind == 't') return t.steps.map(s => [teachText(s), () => teachOk(s), s.hint || '']);
   if (t.kind == 'ex') return EXS.find(x => x.id == t.id).steps;
   return [['PC1 מצליח לעשות ping ל-PC2', () => pingOk('PC1', 'PC2'), '']]
 }

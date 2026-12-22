@@ -21,7 +21,9 @@
 | 🖥️ **Lab** | PCs, servers, 2960 switches, a 3650 L3 switch, 1941 / 2911 / 4321 routers. Drag them in, connect cables, and start configuring. |
 | ⌨️ **Cisco-like CLI** | `>` `#` `(config)` modes, abbreviations (`sh ip int br`), Tab completion, `?` help, real IOS error messages, `show run`, `copy run start`. |
 | 📦 **Simulation** | Watch a packet cross the network: ARP, a new MAC at every router, TTL, and the VLAN tag on a trunk. |
-| 🎓 **Learning** | 29 lessons by topic, 35 exercises with automatic checking and a score, a big summary lab, 16 "Find the fault" scenarios (plus a two-fault hard mode), a timed practice exam with 135 questions, and a Subnetting calculator and quiz. |
+| 🎓 **Learning** | 29 lessons by topic, 35 exercises with automatic checking and a score, a big summary lab, 16 "Find the fault" scenarios (plus a two-fault hard mode), a timed practice exam with 135 questions, a readiness map for the 6 CCNA domains, spaced-repetition flashcards, and a Subnetting calculator and quiz. |
+| 🧑‍🏫 **For teachers** | Turn any lab into an exercise: add tasks with automatic checks and send students one link that opens in the browser. |
+| 📋 **Paste a config** | Paste `show running-config` from a real device or Packet Tracer and the router or switch is configured for you. |
 | 🔗 **Sharing** | Send a lab as a `netlab://` link, or save a `.netlab` file that opens with a double-click. |
 | 💾 **Saving** | Auto-save in the browser, and in the app also to a folder you choose. |
 | 🌐 **English / Hebrew** | ⚙ Settings → Language. The first time, the language follows your browser. |
@@ -62,7 +64,9 @@
 
 ## 🚀 Getting started
 
-**Download from the [Releases page](https://github.com/Avikcode/NetLab/releases/latest):**
+**Try it online, nothing to install: [avikcode.github.io/NetLab](https://avikcode.github.io/NetLab/)**
+
+**Or download from the [Releases page](https://github.com/Avikcode/NetLab/releases/latest):**
 
 | Where | File | How |
 |---|---|---|

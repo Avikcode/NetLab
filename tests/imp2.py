@@ -48,9 +48,9 @@ def body(pg,errs):
     pg.click('#demo');pg.evaluate('pick([4])')
     if pg.locator('#dkmore').count(): pg.click('#dkmore')  # במצב dock הכפתור נמצא בתפריט "עוד"
     pg.click('#side button:text-matches("^(ייבוא הגדרות|Import config)")')
-    pg.fill('textarea',CFG);pg.click('#mo');pg.wait_for_timeout(300)
-    print('result box:',pg.evaluate("document.querySelector('textarea').value"))
+    pg.fill('#cptx',CFG);pg.click('#cpgo');pg.wait_for_timeout(300)
+    print('result box:',pg.inner_text('#cplist'))
     print('state',pg.evaluate("(()=>{const r=S.d[3];return [r.name,r.if[0],r.if[1],!!r.down?.[0],!!r.down?.[2],JSON.stringify(r.onets),JSON.stringify(r.routes),JSON.stringify(r.pools),JSON.stringify(r.excl),r.secret]})()"))
-    pg.click('#mc')
+    pg.click('#cpgo')
     print('ping lan->server (router shut?)',pg.evaluate("[ping(S.d[0],'10.0.0.2')]"),errs)
 session(body)

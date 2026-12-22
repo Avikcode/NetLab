@@ -14,13 +14,16 @@ async function zip_(str, back) {
 function labPack() {
   const d = JSON.parse(JSON.stringify(S.d));
   d.forEach(x => { delete x.log });
-  return { d, l: S.l, n: S.n, v2: 1, t: S.t || [], ...(S.task ? { task: { kind: S.task.kind, id: S.task.id, res: [], hint: 0 } } : {}) }
+  return { d, l: S.l, n: S.n, v2: 1, t: S.t || [], ...(S.task ? { task: S.task.kind == 't' ? teachClean(S.task) : { kind: S.task.kind, id: S.task.id, res: [], hint: 0 } } : {}) }
 }
-async function shareLink() {
-  const json = JSON.stringify(labPack()), name = (T.names?.[T.i] || '').trim();
+/* web = a link that opens NetLab in the browser (a click works anywhere, also in WhatsApp);
+   the lab is after the #, so it never reaches the web server */
+const WEB_URL = 'https://avikcode.github.io/NetLab/';
+async function shareLink(web, pack, title) {
+  const json = JSON.stringify(pack || labPack()), name = (title || T.names?.[T.i] || '').trim();
   let data;
   try { data = 'z' + B64U.enc(await zip_(json)) } catch (e) { data = 'j' + B64U.enc(new TextEncoder().encode(json)) }
-  return 'netlab://lab?' + (name ? 'n=' + encodeURIComponent(name) + '&' : '') + 'd=' + data
+  return (web ? WEB_URL + '#' : 'netlab://lab?') + (name ? 'n=' + encodeURIComponent(name) + '&' : '') + 'd=' + data
 }
 /* link, NETLAB1: text, or a bare data part -> {o, name} or throws */
 async function linkRead(txt) {
@@ -39,7 +42,8 @@ function labValid(o) {
 /* put a lab into tab j (j == null: a new tab) */
 function labLoad(o, name, j) {
   save();
-  const lab = JSON.stringify({ d: o.d, l: o.l, n: +o.n || o.d.length + 1, v2: 1, t: Array.isArray(o.t) ? o.t : [], ...(o.task && (o.task.kind == 'ex' ? EXS.some(e => e.id == o.task.id) : FAULTS.some(f => f.k == o.task.id)) ? { task: o.task } : {}) });
+  const tt = o.task?.kind == 't' ? teachClean(o.task) : null; // tasks written by a teacher (63-teacher.js)
+  const lab = JSON.stringify({ d: o.d, l: o.l, n: +o.n || o.d.length + 1, v2: 1, t: Array.isArray(o.t) ? o.t : [], ...(tt ? { task: tt } : o.task && (o.task.kind == 'ex' ? EXS.some(e => e.id == o.task.id) : FAULTS.some(f => f.k == o.task.id)) ? { task: o.task } : {}) });
   T.names = T.names || [];
   if (j == null) { T.l.push(lab); j = T.l.length - 1; T.names[j] = name || '' }
   else { T.l[j] = lab; if (name) T.names[j] = name }
@@ -68,14 +72,17 @@ async function shareOpen() {
   const m = sharedBox('שיתוף מעבדה', `
 <div class="shsec"><div class="shl">שיתוף "${esc(name)}" (${S.d.length} מכשירים)</div>
 <textarea id="shlink" dir="ltr" rows="4" readonly>יוצר קישור...</textarea>
-<div class="shrow"><button id="shcopy" class="pri">העתק קישור</button><span id="shmsg"></span></div>
-<div class="shtip">שלחו את הקישור למי שיש לו NetLab. במחשב עם האפליקציה לחיצה על הקישור פותחת אותה. בוואטסאפ ובמייל הקישור לא תמיד לחיץ: אז מעתיקים אותו ומדביקים ב-NetLab ב"פתיחה מקישור".</div></div>
+<div class="shrow"><button id="shcopy" class="pri">העתק קישור</button><button id="shcopyapp">קישור לאפליקציה</button><span id="shmsg"></span></div>
+<div class="shtip">הקישור נפתח בדפדפן בלחיצה, גם בוואטסאפ ובמייל, ולא צריך להתקין כלום. מי שיש לו את האפליקציה יכול להדביק אותו ב"פתיחה מקישור", או לקבל "קישור לאפליקציה" שפותח אותה ישר.</div></div>
 <div class="shsec"><div class="shl">פתיחה מקישור</div><div class="shtip">קיבלתם קישור למעבדה? הדביקו אותו כאן.</div>
 <button id="shpaste">פתיחה מקישור...</button></div>`);
-  const link = await shareLink();
+  const webL = await shareLink(true), appL = await shareLink();
   const ta = m.querySelector('#shlink');
-  ta.value = link;
-  m.querySelector('#shcopy').onclick = async () => {
+  ta.value = webL;
+  m.querySelector('#shcopy').onclick = () => copy(webL);
+  m.querySelector('#shcopyapp').onclick = () => copy(appL);
+  const copy = async link => {
+    ta.value = link;
     ta.select();
     let ok = false;
     try { await navigator.clipboard.writeText(link); ok = true } catch (e) { try { ok = document.execCommand('copy') } catch (e2) {} }
@@ -106,7 +113,7 @@ async function openLinkBox(pre, fromClip) {
       got = r;
       const kinds = { pc: 'מחשבים', sv: 'שרתים', sw: 'סוויצ\'ים', rt: 'נתבים' }, cnt = {};
       r.o.d.forEach(x => { const k = x.t == 'sw' && x.l3 ? 'sw' : x.t; cnt[k] = (cnt[k] || 0) + 1 });
-      info.textContent = (r.name ? '"' + r.name + '": ' : 'מעבדה עם ') + Object.entries(cnt).map(([k, n]) => n + ' ' + (kinds[k] || k)).join(', ') + ', ' + r.o.l.length + ' כבלים';
+      info.textContent = (r.name ? '"' + r.name + '": ' : 'מעבדה עם ') + Object.entries(cnt).map(([k, n]) => n + ' ' + (kinds[k] || k)).join(', ') + ', ' + r.o.l.length + ' כבלים' + (r.o.task?.kind == 't' ? ' · ' + (teachClean(r.o.task)?.steps.length || 0) + ' משימות' : '');
       info.className = 'shtip good';
       where.hidden = false; go_.disabled = false
     } catch (e) { info.textContent = 'זה לא קישור תקין של NetLab. ודאו שהעתקתם את כל הקישור.'; info.className = 'shtip bad' }
@@ -127,7 +134,9 @@ async function openLinkBox(pre, fromClip) {
 /* called by the desktop app when a netlab:// link was clicked */
 window.netlabOpenLink = url => { document.getElementById('learnbox')?.remove(); openLinkBox(String(url || '')) };
 /* the page itself opened with a lab in its address (#d=... or ?d=...) */
-addEventListener('load', () => { const h = location.hash + location.search; if (/[#?&]d=[zj]/.test(h)) { openLinkBox(h); history.replaceState(null, '', location.pathname) } });
+const hashLab = () => { const h = location.hash + location.search; if (/[#?&]d=[zj]/.test(h)) { openLinkBox(h); history.replaceState(null, '', location.pathname) } };
+addEventListener('load', hashLab);
+addEventListener('hashchange', hashLab);
 
 $('#exp').insertAdjacentHTML('beforebegin', '<button id="share">שיתוף</button>');
 $('#share').onclick = shareOpen;
@@ -145,7 +154,7 @@ function toast(t) {
 }
 async function copyLabLink() {
   save();
-  const link = await shareLink();
+  const link = await shareLink(true);
   let ok = false;
   try { await navigator.clipboard.writeText(link); ok = true } catch (e) {
     const ta = document.createElement('textarea'); ta.value = link; document.body.append(ta); ta.select();

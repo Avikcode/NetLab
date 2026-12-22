@@ -75,11 +75,16 @@ function examStart(pane) {
 <label class="excat"><span>נושא:</span><select id="excat"><option value="">כל הנושאים</option>${cats.map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
 ${h.length ? `<h4>מבחנים קודמים</h4><p class="exnote">הציון הטוב ביותר: <b>${best}%</b></p><div class="exhist">${h.slice(-5).reverse().map(x => `<div><span>${new Date(x.t).toLocaleDateString(LANG == 'en' ? 'en-GB' : 'he-IL')}</span><span>${x.n} שאלות</span><b class="${x.pct >= 85 ? 'good' : x.pct >= 70 ? 'mid' : 'bad'}">${x.pct}%</b></div>`).join('')}</div>` : ''}`;
   pane.querySelectorAll('[data-n]').forEach(b => b.onclick = () => {
-    const cat = pane.querySelector('#excat').value, pool = shuffle(bank.filter(q => !cat || q[4] == cat));
-    const n = Math.min(+b.dataset.n, pool.length);
-    EXAM = { q: pool.slice(0, n).map(q => ({ q, order: shuffle(q[1].map((o, j) => j)), ans: [], mark: false })), i: 0, end: Date.now() + Math.round(+b.dataset.min * n / +b.dataset.n) * 60000, pane };
-    examShow()
+    const cat = pane.querySelector('#excat').value;
+    examRun(pane, bank.filter(q => !cat || q[4] == cat), +b.dataset.n, +b.dataset.min)
   })
+}
+/* start an exam with up to n random questions from pool; min = minutes for n questions */
+function examRun(pane, pool, n0, min) {
+  const n = Math.min(n0, pool.length);
+  clearInterval(EXAM?.tm);
+  EXAM = { q: shuffle(pool).slice(0, n).map(q => ({ q, order: shuffle(q[1].map((o, j) => j)), ans: [], mark: false })), i: 0, end: Date.now() + Math.max(1, Math.round(min * n / n0)) * 60000, pane };
+  examShow()
 }
 function examShow() {
   const E = EXAM, pane = E?.pane;
@@ -123,6 +128,7 @@ function examEnd(timeout) {
   clearInterval(E.tm);
   const good = E.q.filter(examRight).length, pct = Math.round(good * 100 / E.q.length), pane = E.pane;
   const h = EXAM_HIST(); h.push({ t: Date.now(), n: E.q.length, pct });
+  domSave(E.q); // per CCNA domain, for the readiness map (60-readiness.js)
   try { localStorage.setItem('netlab-exam', JSON.stringify(h.slice(-10))) } catch (e) {}
   const by = {};
   E.q.forEach(it => { const c = it.q[4]; by[c] = by[c] || [0, 0]; by[c][1]++; if (examRight(it)) by[c][0]++ });
