@@ -51,6 +51,11 @@ function peers(d, p, tag = 1) {
       const c = x.sw?.[op] || {};
       if (c.ps && !c.off && !secure(c, d.id)) continue;
       if (c.off) continue;
+      if (c.routed) {
+        /* routed port (no switchport): the frame ends here, at layer 3 */
+        if (!tag) out.push([x, op, 1]);
+        continue
+      }
       let v;
       if (c.mode == 'trunk') {
         v = tag || (c.native || 1);
@@ -69,7 +74,7 @@ function peers(d, p, tag = 1) {
       ].forEach(([i, q]) => {
         if (i != o || q == op) return;
         const e = x.sw?.[q] || {};
-        if (e.off) return;
+        if (e.off || e.routed) return;
         if (e.mode == 'trunk') {
           if (!alw(e, v) || !vOK(x, v)) return;
           go(o, q, v == (e.native || 1) ? 0 : v)
@@ -86,7 +91,7 @@ function peers(d, p, tag = 1) {
     ].forEach(([i, q]) => {
       if (i != d.id) return;
       const e = d.sw?.[q] || {};
-      if (e.off) return;
+      if (e.off || e.routed) return;
       if (e.mode == 'trunk') {
         if (alw(e, v)) go(d.id, q, v == (e.native || 1) ? 0 : v)
       } else if ((e.vlan || 1) == v) go(d.id, q, 0)
@@ -97,14 +102,14 @@ function peers(d, p, tag = 1) {
   }
   return out
 }
-const ifc = (x, p, t) => typeof p == 'string' ? x.svi?.[p.slice(1)] : x.down?.[p] ? undefined : t == 1 ? x.if[p] : x.sub?.find(s => s.p == p && s.v == t);
+const ifc = (x, p, t) => typeof p == 'string' ? x.svi?.[p.slice(1)] : x.down?.[p] || x.t == 'sw' && x.sw?.[p]?.off ? undefined : t == 1 ? x.if[p] : x.sub?.find(s => s.p == p && s.v == t);
 const ips = d => d.if.map((f, p) => f && {
   ...f,
   p,
   v: 1
 }).concat((d.sub || []).map(s => ({
   ...s
-}))).filter(f => f && num(f.ip) != null && linked(d, f.p) && !d.down?.[f.p] && !peerDown(d, f.p)).concat(Object.entries(d.svi || {}).filter(([, s]) => num(s.ip) != null).map(([v, s]) => ({
+}))).filter(f => f && num(f.ip) != null && linked(d, f.p) && !d.down?.[f.p] && !(d.t == 'sw' && d.sw?.[f.p]?.off) && !peerDown(d, f.p)).concat(Object.entries(d.svi || {}).filter(([, s]) => num(s.ip) != null).map(([v, s]) => ({
   ...s,
   p: 'v' + v,
   v: 1
@@ -115,24 +120,6 @@ const ips = d => d.if.map((f, p) => f && {
   v: 1
 })));
 
-function ospf(d, dst) {
-  const q = [
-      [d, null]
-    ],
-    seen = new Set([d.id]);
-  while (q.length) {
-    const [r, first] = q.shift();
-    if (first && ips(r).some(f => same(f.ip, dst, f.mask))) return first;
-    for (const f of ips(r))
-      for (const [x, p, t] of peers(r, f.p, f.v)) {
-        const g = ifc(x, p, t);
-        if (x.t == 'rt' && x.ospf && !seen.has(x.id) && g && same(g.ip, f.ip, f.mask)) {
-          seen.add(x.id);
-          q.push([x, first || g.ip])
-        }
-      }
-  }
-}
 let SRC;
 
 function allow(d, p, dir) {

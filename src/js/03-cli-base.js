@@ -50,7 +50,7 @@ function cmdCore(d, c, m, say) {
       return true
     }
     if (/^(ip|sh|ping|int|router)\b/i.test(c)) {
-      say('% Not supported on 2960');
+      say('% Invalid input detected at \'^\' marker.');
       return true
     }
     return
@@ -105,11 +105,6 @@ function cmdCore(d, c, m, say) {
       q.dns = r[1];
       return done()
     }
-  }
-  if (/^router\s+ospf\s+\d+$/i.test(c) && cfg) {
-    d.ospf = true;
-    m.m = 'r';
-    return done()
   }
   if (m.m == 'r' && /^net/i.test(c)) return true
 }

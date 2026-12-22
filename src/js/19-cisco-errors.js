@@ -84,5 +84,7 @@ function runCiscoErrors(d, line, next) {
     prompt_();
     return
   }
+  /* show commands go on with the full words, so any short form (sh ip ro, sh ip prot) works; the screen keeps what was typed (ECHO) */
+  if (/^show /.test(v.t)) return next(d, (/^do\s/i.test(c) ? 'do ' : '') + v.t);
   return next(d, v.t == 'write memory' ? 'write' : line)
 }

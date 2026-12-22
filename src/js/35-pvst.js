@@ -4,7 +4,7 @@ const stpPrio = (d, v) => d.pv?.[v] ?? d.prio ?? 32768;
 function stpCarries(l, v) {
   return ends(l).every(([d, p]) => {
     const c = d.sw?.[p] || {};
-    if (c.off) return false;
+    if (c.off || c.routed) return false;
     return c.mode == 'trunk' ? (alw(c, v) && vOK(d, v)) : ((c.vlan || 1) == v && vOK(d, v))
   })
 }
@@ -13,7 +13,7 @@ function stpVlans(d) {
   const t = new Set();
   for (let q = 0; q < ports(d); q++) {
     const c = d.sw?.[q] || {};
-    if (!linked(d, q) || c.off) continue;
+    if (!linked(d, q) || c.off || c.routed) continue;
     if (c.mode == 'trunk') vlanIds(d).filter(v => alw(c, v)).forEach(v => t.add(v));
     else t.add(c.vlan || 1)
   }
@@ -115,7 +115,7 @@ function stpRows(d, v, T) {
   const rows = [];
   for (let q = 0; q < ports(d); q++) {
     const c = d.sw?.[q] || {};
-    if (!linked(d, q) || c.off) continue;
+    if (!linked(d, q) || c.off || c.routed) continue;
     if (c.mode == 'trunk' ? !(alw(c, v) && vOK(d, v)) : (c.vlan || 1) != v) continue;
     const r = T.res[d.id + ':' + q] || {
         role: 'Desg',

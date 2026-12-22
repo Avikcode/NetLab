@@ -36,7 +36,7 @@
 ### נושאי CCNA שנתמכים
 
 - **סוויצ'ים:** VLAN, Trunk ו-Native VLAN, DTP, STP / Rapid PVST+ (PortFast, BPDU Guard), EtherChannel (LACP/PAgP), Port Security, DHCP Snooping, DAI
-- **ניתוב:** סטטי (כולל Floating ו-Default), OSPF (שכנים, DR/BDR, Cost, Areas, אימות), RIP, EIGRP, Router-on-a-stick, סוויץ' L3 עם SVI
+- **ניתוב:** סטטי (כולל Floating ו-Default), OSPF (Areas, Stub/NSSA, Virtual link, DR/BDR, Cost, סוגי רשת, Redistribute, אימות), RIP, EIGRP, Router-on-a-stick, סוויץ' L3 עם SVI ופורטים מנותבים
 - **ממשקים:** Speed ו-Duplex (Auto-negotiation, Duplex/Speed mismatch), מוני שגיאות (CRC, Runts, Collisions), `clear counters`
 - **שירותי IP:** DHCP (שרת ו-Relay), DNS, NAT / PAT / Static NAT, HSRP, NTP, Syslog, CDP / LLDP
 - **אבטחה:** ACL (Standard, Extended, עם שם), סיסמאות, SSH ו-Telnet בין מכשירים

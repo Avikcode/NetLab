@@ -96,7 +96,7 @@ function statusRows(d) {
       gi = /^g/.test(pname(d, p)),
       sp = d.spd?.[p] ?? 'auto',
       du = d.dup?.[p] ?? 'auto',
-      vl = d.t == 'sw' ? (d.sw?.[p]?.mode == 'trunk' ? 'trunk' : String(d.sw?.[p]?.vlan || 1)) : 'routed';
+      vl = d.t == 'sw' && !d.sw?.[p]?.routed ? (d.sw?.[p]?.mode == 'trunk' ? 'trunk' : String(d.sw?.[p]?.vlan || 1)) : 'routed';
     const duT = du != 'auto' ? du : up ? 'a-full' : 'auto',
       spT = sp != 'auto' ? String(sp) : up ? 'a-' + (gi ? 1000 : 100) : 'auto';
     o.push(shP(d, p).padEnd(10) + (d.desc?.[p] || '').slice(0, 18).padEnd(19) + (st == 'administratively down' ? 'disabled' : st).padEnd(13) + vl.padEnd(11) + duT.padEnd(8) + spT.padEnd(6) + (gi ? '10/100/1000BaseTX' : '10/100BaseTX'))

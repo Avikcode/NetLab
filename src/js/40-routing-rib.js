@@ -54,8 +54,8 @@ function ribOf(d) {
     net: x.net,
     mask: x.mask,
     nh: x.nh,
-    proto: x.ext ? 'O E2' : x.area != null && !ospfAreaSet(d).has(String(x.area)) ? 'O IA' : 'O',
-    ad: d.odist ?? 110,
+    proto: x.proto,
+    ad: ospfAd(d, x.proto),
     metric: x.cost,
     def: x.def
   }));
@@ -78,25 +78,6 @@ function ribOf(d) {
   return out
 }
 
-function ospfExt(r, first, out, have, d) {
-  const R = r.oredist;
-  if (!R || !first) return;
-  const add = (net, mask) => {
-    if (have.some(x => same(x.ip, net, mask) && x.mask == mask)) return;
-    if (out.some(o => o.net == net && o.mask == mask)) return;
-    out.push({
-      net,
-      mask,
-      nh: first,
-      cost: 20,
-      ext: 1
-    })
-  };
-  if (R.static)(r.routes || []).forEach(x => {
-    if (!(x.net == '0.0.0.0' && x.mask == '0.0.0.0')) add(x.net, x.mask)
-  });
-  if (R.connected) ips(r).filter(f => (typeof f.p == 'number' || isLo(f.p)) && area(r, f) == null).forEach(f => add(netOf(f.ip, f.mask), f.mask))
-}
 /* RIP / EIGRP engine */
 const bwOf = (r, p) => r.bw?.[p] ?? (/^g/.test(pname(r, p)) ? 1000000 : 100000),
   dlOf = (r, p) => /^g/.test(pname(r, p)) ? 10 : 100;
@@ -113,7 +94,7 @@ function igpNbrs(r, k) {
     peers(r, f.p, f.v).forEach(([x, p, t]) => {
       const g = ifc(x, p, t),
         cx = x[k];
-      if (x.t == 'rt' && cx && g && same(g.ip, f.ip, f.mask) && cx.nets.some(n => wild(g.ip, n)) && !cx.passive?.includes(p) && (k != 'eigrp' || cx.as == c.as)) o.push({
+      if (isRtr(x) && cx && g && same(g.ip, f.ip, f.mask) && cx.nets.some(n => wild(g.ip, n)) && !cx.passive?.includes(p) && (k != 'eigrp' || cx.as == c.as)) o.push({
         r: x,
         ip: g.ip,
         p: f.p,
@@ -302,7 +283,7 @@ function ribSel(d) {
   pick.forEach(e => {
     const def = e.net == '0.0.0.0' && e.mask == '0.0.0.0',
       code = (e.proto == 'S' ? 'S' : e.proto) + (def ? '*' : '');
-    const c2 = e.proto == 'O E2' ? (def ? 'O*E2' : 'O E2') : code;
+    const c2 = def && /^O /.test(e.proto) ? e.proto.replace(' ', '*') : code;
     let txt;
     const via = e.nh ? mine.find(f => same(f.ip, e.nh, f.mask)) : mine.find(f => f.p === e.exit);
     if (e.proto == 'S') {
@@ -326,7 +307,7 @@ function ribSel(d) {
 function showRoute(d, flt) {
   let L = ribSel(d);
   const map = {
-    ospf: ['O', 'O IA', 'O E2'],
+    ospf: ['O', 'O IA', 'O E1', 'O E2', 'O N1', 'O N2'],
     static: ['S'],
     connected: ['C'],
     rip: ['R'],
@@ -373,14 +354,17 @@ function showRouteEntry(d, ip, mask) {
     }
   }
   if (!e) return '% Network not in table';
-  const kn = {
+  const op = 'ospf ' + (d.opid || 1), kn = {
     C: 'connected',
     L: 'local',
     S: 'static',
     R: 'rip',
-    O: 'ospf 1',
-    'O E2': 'ospf 1',
-    'O IA': 'ospf 1',
+    O: op,
+    'O E1': op,
+    'O E2': op,
+    'O N1': op,
+    'O N2': op,
+    'O IA': op,
     'D': 'eigrp ' + (d.eigrp?.as || 1),
     'D EX': 'eigrp ' + (d.eigrp?.as || 1)
   } [e.proto == 'connected' ? 'C' : e.proto == 'local' ? 'L' : e.proto];
@@ -404,11 +388,7 @@ function showProtocols(d) {
       rid = c.rid || ridOf(d);
     o.push('Routing Protocol is "eigrp ' + c.as + '"', '  Outgoing update filter list for all interfaces is not set', '  Incoming update filter list for all interfaces is not set', '  Default networks flagged in outgoing updates', '  Default networks accepted from incoming updates', '  EIGRP-IPv4 Protocol for AS(' + c.as + ')', '    Metric weight K1=1, K2=0, K3=1, K4=0, K5=0', '    NSF-aware route hold timer is 240', '    Router-ID: ' + rid, '    Topology : 0 (base)', '      Active Timer: 3 min', '      Distance: internal ' + (c.dist ?? 90) + ' external 170', '      Maximum path: 4', '      Maximum hopcount 100', '      Maximum metric variance ' + (c.var || 1), '', '  Automatic Summarization: ' + (c.auto === false ? 'disabled' : 'enabled'), '  Maximum path: 4', '  Routing for Networks:', ...c.nets.map(n => '    ' + n.ip + (n.explicit ? ' ' + [24, 16, 8, 0].map(sh => n.w >>> sh & 255).join('.') : '')), '  Passive Interface(s):', ...(c.passive || []).map(p => '    ' + ifLong(d, p)), '  Routing Information Sources:', '    Gateway         Distance      Last Update', ...sources.map(n => '    ' + n.ip.padEnd(16) + String(c.dist ?? 90).padStart(8) + '      00:00:0' + (1 + d.id % 9)), '  Distance: internal ' + (c.dist ?? 90) + ' external 170', '')
   }
-  if (d.ospf) {
-    const nb = nbrs(d),
-      areas = new Set((d.onets || []).map(n => n.area));
-    o.push('Routing Protocol is "ospf 1"', '  Outgoing update filter list for all interfaces is not set', '  Incoming update filter list for all interfaces is not set', '  Router ID ' + ridOf(d), '  Number of areas in this router is ' + (areas.size || 1) + '. ' + (areas.size || 1) + ' normal 0 stub 0 nssa', '  Maximum path: 4', '  Routing for Networks:', ...(d.onets || []).map(n => '    ' + n.ip + ' ' + [24, 16, 8, 0].map(sh => n.w >>> sh & 255).join('.') + ' area ' + n.area), ...(d.passive?.length ? ['  Passive Interface(s):', ...d.passive.map(p => '    ' + ifLong(d, p))] : []), '  Routing Information Sources:', '    Gateway         Distance      Last Update', ...nb.map(n => '    ' + ridOf(n.r).padEnd(16) + String(d.odist ?? 110).padStart(8) + '      00:00:0' + (1 + n.r.id % 9)), '  Distance: (default is ' + (d.odist ?? 110) + ')', '')
-  }
+  if (d.ospf) o.push(...ospfProtoLines(d));
   return o.length ? o.join('\n').replace(/\n+$/, '') : '*** IP Routing is NSF aware ***'
 }
 
@@ -449,11 +429,6 @@ function showEigrpTopo(d) {
   return o.join('\n')
 }
 
-function showOspfGen(d) {
-  if (!d.ospf) return '';
-  const a = new Set((d.onets || []).map(n => n.area));
-  return ' Routing Process "ospf 1" with ID ' + ridOf(d) + '\n Start time: 00:00:10.000, Time elapsed: 00:10:00.000\n Supports only single TOS(TOS0) routes\n Supports opaque LSA\n Supports Link-local Signaling (LLS)\n Supports area transit capability\n Router is not originating router-LSAs with maximum metric\n Initial SPF schedule delay 5000 msecs\n Minimum hold time between two consecutive SPFs 10000 msecs\n Maximum wait time between two consecutive SPFs 10000 msecs\n Incremental-SPF disabled\n Minimum LSA interval 5 secs\n Minimum LSA arrival 1000 msecs\n LSA group pacing timer 240 secs\n Interface flood pacing timer 33 msecs\n Retransmission pacing timer 66 msecs\n Number of external LSA 0. Checksum Sum 0x000000\n Number of areas in this router is ' + (a.size || 1) + '. ' + (a.size || 1) + ' normal 0 stub 0 nssa\n Reference bandwidth unit is ' + (d.refbw ?? 100) + ' mbps'
-}
 const parseStatic = (d, txt) => {
   const w = txt.trim().split(/\s+/);
   if (w.length < 3) return {
@@ -575,7 +550,7 @@ function cmdRoutingRib(d, c, m, say, next) {
         const L = ribSel(d),
           by = {};
         L.forEach(e => by[e.proto] = (by[e.proto] || 0) + 1);
-        say('IP routing table name is default (0x0)\nRoute Source    Networks    Subnets     Replicates  Overhead    Memory (bytes)\n' + ['connected', 'static', 'ospf', 'rip', 'eigrp'].map(k => k.padEnd(16) + String(by[k == 'ospf' ? 'O' : k == 'rip' ? 'R' : k == 'eigrp' ? 'D' : k == 'static' ? 'S' : k] || by[k] || 0).padEnd(12) + '0'.padEnd(12) + '0'.padEnd(12) + '0'.padEnd(12) + '0').join('\n') + '\nTotal           ' + L.length);
+        say('IP routing table name is default (0x0)\nRoute Source    Networks    Subnets     Replicates  Overhead    Memory (bytes)\n' + ['connected', 'static', 'ospf', 'rip', 'eigrp'].map(k => k.padEnd(16) + String((k == 'ospf' ? L.filter(e => /^O/.test(e.proto)).length : 0) || by[k == 'ospf' ? 'O' : k == 'rip' ? 'R' : k == 'eigrp' ? 'D' : k == 'static' ? 'S' : k] || by[k] || 0).padEnd(12) + '0'.padEnd(12) + '0'.padEnd(12) + '0'.padEnd(12) + '0').join('\n') + '\nTotal           ' + L.length);
         return true
       }
       const w = a.split(/\s+/);
@@ -600,10 +575,6 @@ function cmdRoutingRib(d, c, m, say, next) {
     }
     if (/^sh\w*\s+ip\s+eigrp\s+top\w*$/i.test(c)) {
       say(d.eigrp ? showEigrpTopo(d) : '% EIGRP not running');
-      return true
-    }
-    if (/^sh\w*\s+ip\s+ospf$/i.test(c)) {
-      say(d.ospf ? showOspfGen(d) : '');
       return true
     }
   }
@@ -631,11 +602,6 @@ function cmdRoutingRib(d, c, m, say, next) {
     snap();
     delete d[r[1].toLowerCase()];
     return ok()
-  }
-  if (cfg && /^router\s+ospf\s+\d+$/i.test(c)) {
-    const x = next(d, c, m, say);
-    m.proto = 'ospf';
-    return x
   }
   if (m.m == 'r' && (m.proto == 'rip' || m.proto == 'eigrp')) {
     const k = m.proto,
@@ -735,56 +701,6 @@ function cmdRoutingRib(d, c, m, say, next) {
     say('% Invalid input detected at \'^\' marker.');
     return true
   }
-  /* OSPF extras */
-  if (m.m == 'r' && (!m.proto || m.proto == 'ospf')) {
-    if ((r = c.match(/^(no\s+)?redistribute\s+(static|connected)(?:\s+.*)?$/i))) {
-      snap();
-      d.oredist = d.oredist || {};
-      if (r[1]) delete d.oredist[r[2].toLowerCase()];
-      else d.oredist[r[2].toLowerCase()] = true;
-      return ok()
-    }
-    if (/^default-information\s+originate\s+always$/i.test(c)) {
-      snap();
-      d.defOrig = true;
-      d.defAlways = true;
-      return ok()
-    }
-    if (/^default-information\s+originate$/i.test(c)) {
-      snap();
-      d.defAlways = false;
-      return next(d, c, m, say)
-    }
-    if ((r = c.match(/^distance\s+(\d+)$/i))) {
-      snap();
-      d.odist = +r[1];
-      return ok()
-    }
-    if (r = c.match(/^(maximum-paths\s+\d+|log-adjacency-changes(?:\s+detail)?|summary-address\s+\S+\s+\S+|area\s+\d+\s+(?:range\s+\S+\s+\S+|stub(?:\s+no-summary)?))$/i)) {
-      snap();
-      d.oxl = d.oxl || [];
-      if (!d.oxl.includes(r[1])) d.oxl.push(r[1]);
-      return ok()
-    }
-    if ((r = c.match(/^no\s+(maximum-paths|log-adjacency-changes|summary-address|area\s+\d+\s+(?:range|stub))(.*)$/i)) && d.oxl) {
-      snap();
-      d.oxl = d.oxl.filter(x => !x.startsWith(r[1]));
-      return ok()
-    }
-  }
-  if (m.m == 'i' && !m.s && (r = c.match(/^ip\s+ospf\s+(\d+)\s+area\s+(\d+)$/i))) {
-    snap();
-    d.ospf = true;
-    d.onets = d.onets || [];
-    d.oifa = d.oifa || {};
-    (m.range || [m.p]).forEach(p => d.oifa[p] = r[2]);
-    return ok()
-  }
-  if (m.m == 'i' && /^no\s+ip\s+ospf\s+\d+\s+area/i.test(c)) {
-    snap();
-    if (d.oifa)(m.range || [m.p]).forEach(p => delete d.oifa[p]);
-    return ok()
-  }
   return next(d, c, m, say)
 }
 /* layer of config() - priority order: 90-layers.js */
@@ -801,21 +717,6 @@ function cfgRoutingRib(d, next) {
     L.splice(at, 0, ...arr)
   };
   if (rl.length) ins(rl, i0 >= 0 ? i0 : L.length);
-  /* ospf extras */
-  const oi = L.findIndex(l => /^router ospf/.test(l));
-  if (oi >= 0) {
-    let e = oi + 1;
-    while (e < L.length && /^ /.test(L[e])) e++;
-    const x = [];
-    if (d.oredist?.static) x.push(' redistribute static subnets');
-    if (d.oredist?.connected) x.push(' redistribute connected subnets');
-    if (d.defAlways) {
-      const k = L.findIndex((l, ii) => ii > oi && ii < e && /default-information originate/.test(l));
-      if (k >= 0) L[k] = ' default-information originate always'
-    }(d.oxl || []).forEach(l => x.push(' ' + l));
-    if (d.odist) x.push(' distance ' + d.odist);
-    L.splice(e, 0, ...x)
-  }
   const g = [];
   if (d.rip) {
     const c = d.rip;
@@ -840,20 +741,8 @@ function cfgRoutingRib(d, next) {
     if (c.auto === false) g.push(' no auto-summary')
   }
   if (g.length) {
-    let at = L.findIndex(l => /^router ospf/.test(l));
-    if (at < 0) at = L.findIndex(l => /^(ip route|access-list|ip nat|line )/.test(l));
+    const at = L.findIndex(l => /^(ip route|access-list|ip nat|line )/.test(l));
     ins(g, at)
-  }
-  /* interface ospf area */
-  if (d.oifa) {
-    const per = [];
-    Object.keys(d.oifa).forEach(q => {
-      const h = 'interface ' + pname(d, +q),
-        i = L.indexOf(h);
-      if (i >= 0) L.splice(i + 1, 0, ' ip ospf 1 area ' + d.oifa[q]);
-      else per.push(h, ' ip ospf 1 area ' + d.oifa[q])
-    });
-    if (per.length) ins(per, L.findIndex(l => /^(router|ip route)/.test(l)))
   }
   return L.join('\n')
 }
@@ -861,12 +750,11 @@ function cfgRoutingRib(d, next) {
 function helpModesRoutingRib(j, next) {
   const t = j.replace(/^no /, '');
   if (/^(version|auto-summary|redistribute|maximum-paths|distance|variance|eigrp router-id|summary-address|area|log-adjacency-changes|timers basic|neighbor)/.test(t)) return ['r'];
-  if (/^ip ospf \* area/.test(t)) return ['i'];
   if (/^router (rip|eigrp)/.test(t)) return ['c'];
   return next(j)
 }
 /* layer of helpOK() - priority order: 90-layers.js */
 function helpOKRoutingRib(j, d, next) {
-  if (/^(no )?(router (rip|eigrp)|version|auto-summary|redistribute|variance|eigrp|distance|summary-address|area|maximum-paths|log-adjacency|timers basic|neighbor)/.test(j) || /^show ip (rip|eigrp)/.test(j)) return d.t == 'rt';
+  if (/^(no )?(router (rip|eigrp)|version|auto-summary|redistribute|variance|eigrp|distance|summary-address|area|maximum-paths|log-adjacency|timers basic|neighbor)/.test(j) || /^show ip (rip|eigrp)/.test(j)) return isRtr(d);
   return next(j, d)
 }

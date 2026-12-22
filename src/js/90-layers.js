@@ -13,13 +13,14 @@ function layers(core, outerFirst) {
 
 /* extra: commands that change state or print output, by topic */
 var extra = layers(cmdCore, [
+  cmdOspf,
+  cmdRoutedPort,
   cmdDhcpMore,
   cmdNoFixes,
   cmdLinkErrors,
   cmdIpv6Full,
   cmdPortSecShow,
   cmdBasicsMore,
-  cmdOspfMore,
   cmdEtherchannelView,
   cmdCcnaExtras,
   cmdNameResolution,
@@ -27,16 +28,16 @@ var extra = layers(cmdCore, [
   cmdRemoteSessions,
   cmdFiltersCdpSnooping,
   cmdNatTableExtPing,
-  cmdOspfDr,
+  cmdBandwidth,
   cmdPvst,
   cmdArp,
   cmdVlan,
-  cmdNatPoolOspfCost,
+  cmdNatPool,
   cmdTracerouteNamedAcl,
   cmdShowCommands,
   cmdNtpSyslog,
   cmdIpv6,
-  cmdOspfHsrp,
+  cmdHsrp,
   cmdL3StpEtherchannel,
   cmdAclNat,
   cmdSecurity,
@@ -45,21 +46,22 @@ var extra = layers(cmdCore, [
 
 /* config: running-config lines */
 var config = layers(cfgCore, [
+  cfgOspf,
+  cfgRoutedPort,
   cfgIpv6Full,
-  cfgOspfMore,
   cfgCcnaExtras,
   cfgNameResolution,
   cfgRoutingRib,
   cfgRemoteSessions,
   cfgFiltersCdpSnooping,
   cfgNatTableExtPing,
-  cfgOspfDr,
+  cfgMergeIfaces,
   cfgPvst,
   cfgVlan,
-  cfgNatPoolOspfCost,
+  cfgNatPool,
   cfgShowCommands,
   cfgNtpSyslog,
-  cfgOspfHsrp,
+  cfgHsrp,
   cfgAclNat,
   cfgSecurity,
 ]);
@@ -79,6 +81,7 @@ var run = layers(runCore, [
 
 /* helpModes: which CLI mode a command belongs to (for ?) */
 var helpModes = layers(helpModesCore, [
+  helpModesOspf,
   helpModesCcnaExtras,
   helpModesNameResolution,
   helpModesRoutingRib,
@@ -88,6 +91,7 @@ var helpModes = layers(helpModesCore, [
 
 /* helpOK: which device type supports a command (for ?) */
 var helpOK = layers(helpOKCore, [
+  helpOKOspf,
   helpOKCcnaExtras,
   helpOKRoutingRib,
   helpOKRemoteSessions,

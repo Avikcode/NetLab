@@ -44,7 +44,7 @@ function dynGlobal(d, l) {
 }
 CMDS.push(['ip', 'nat', 'pool', '*', '*', '*', 'netmask', '*'], ['ip', 'nat', 'inside', 'source', 'list', '*', 'pool', '*'], ['ip', 'nat', 'inside', 'source', 'list', '*', 'pool', '*', 'overload'], ['clear', 'ip', 'nat', 'translation', '*'], ['ip', 'ospf', 'cost', '*'], ['ip', 'ospf', 'priority', '*'], ['default-information', 'originate'], ['show', 'ip', 'nat', 'statistics']);
 /* layer of extra() - priority order: 90-layers.js */
-function cmdNatPoolOspfCost(d, c, m, say, next) {
+function cmdNatPool(d, c, m, say, next) {
   if (d.t != 'rt' || m.ask) return next(d, c, m, say);
   let r;
   const cfg = m.m != '>' && m.m != '#',
@@ -86,35 +86,15 @@ function cmdNatPoolOspfCost(d, c, m, say, next) {
     say('[OK]');
     return true
   }
-  if ((r = c.match(/^ip\s+ospf\s+cost\s+(\d+)$/i)) && m.m == 'i') {
-    if (+r[1] < 1 || +r[1] > 65535) {
-      say('% Invalid cost');
-      return true
-    }
-    snap();
-    (d.ocost = d.ocost || {})[m.p] = +r[1];
-    return done()
-  }
-  if ((r = c.match(/^ip\s+ospf\s+priority\s+(\d+)$/i)) && m.m == 'i') {
-    (d.oprio = d.oprio || {})[m.p] = +r[1];
-    return done()
-  }
-  if (m.m == 'r' && /^default-information\s+originate$/i.test(c)) {
-    d.defOrig = true;
-    return done()
-  }
   return next(d, c, m, say)
 }
 /* layer of config() - priority order: 90-layers.js */
-function cfgNatPoolOspfCost(d, next) {
+function cfgNatPool(d, next) {
   const o = [next(d)];
   for (const n in d.npools || {}) {
     const p = d.npools[n];
     o.push('ip nat pool ' + n + ' ' + p.s + ' ' + p.e + ' netmask ' + p.mask)
   }
   if (d.dyn) o.push('ip nat inside source list ' + d.dyn.list + ' pool ' + d.dyn.pool + (d.dyn.ov ? ' overload' : ''));
-  for (const p in d.ocost || {}) o.push('interface ' + pname(d, +p), ' ip ospf cost ' + d.ocost[p]);
-  let s = o.join('\n');
-  if (d.defOrig) s = s.replace(/(router ospf 1(?:\n network [^\n]*)*)/, '$1\n default-information originate');
-  return s
+  return o.join('\n')
 }

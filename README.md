@@ -31,7 +31,7 @@
 ### CCNA topics covered
 
 - **Switching:** VLANs, trunks and native VLAN, DTP, STP / Rapid PVST+ (PortFast, BPDU Guard), EtherChannel (LACP / PAgP), Port Security, DHCP Snooping, DAI
-- **Routing:** static (including floating and default routes), OSPF (neighbors, DR/BDR, cost, areas, authentication), RIP, EIGRP, router-on-a-stick, L3 switch with SVIs
+- **Routing:** static (including floating and default routes), OSPF (areas, stub/NSSA, virtual links, DR/BDR, cost, network types, redistribution, authentication), RIP, EIGRP, router-on-a-stick, L3 switch with SVIs and routed ports
 - **Interfaces:** speed and duplex (auto-negotiation, duplex and speed mismatch), error counters (CRC, runts, collisions), `clear counters`
 - **IP services:** DHCP (server and relay), DNS, NAT / PAT / static NAT, HSRP, NTP, Syslog, CDP / LLDP
 - **Security:** ACLs (standard, extended, named), passwords, SSH and Telnet between devices

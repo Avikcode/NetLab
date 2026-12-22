@@ -32,7 +32,6 @@ function cfgCore(d) {
     if (nm) o.push('ip access-list ' + (+n >= 100 ? 'extended ' : 'standard ') + nm, ...d.acl[n].map(r => (r.ok ? ' permit ' : ' deny ') + r.text));
     else d.acl[n].forEach(r => o.push('access-list ' + n + (r.ok ? ' permit ' : ' deny ') + r.text))
   }
-  if (d.ospf) o.push('router ospf 1');
   return o.join('\n')
 }
 /* layer of extra() - priority order: 90-layers.js */

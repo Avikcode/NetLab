@@ -115,14 +115,5 @@ function cmdNoFixes(d, c, m, say, next) {
     save(); draw();
     return true
   }
-  if (m.m == 'r' && (m.proto || 'ospf') == 'ospf' && (r = t.match(/^no network (\S+) (\S+) area (\S+)$/i))) {
-    if (num(r[1]) == null || num(r[2]) == null) return say("% Invalid input detected at '^' marker."), true;
-    const i = (d.onets || []).findIndex(n => n.ip == r[1] && n.w == num(r[2]) && String(n.area) == r[3]);
-    if (i < 0) return say('% Network not configured'), true;
-    snap();
-    d.onets.splice(i, 1);
-    save(); draw();
-    return true
-  }
   return next(d, c, m, say)
 }

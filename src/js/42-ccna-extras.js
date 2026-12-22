@@ -93,7 +93,7 @@ function addrOf(d, p, sub) {
   if (isLo(p)) return d.lo?.[p.slice(2)];
   if (typeof p == 'string') return d.svi?.[p.slice(1)];
   if (sub != null) return (d.sub || []).find(x => x.p == p && x.v == sub);
-  return d.t == 'rt' ? d.if[p] : null
+  return d.t == 'rt' || d.sw?.[p]?.routed ? d.if[p] : null
 }
 const ifLabel = (d, p, sub) => ifLong(d, p) + (sub != null ? '.' + sub : '');
 function allIfs(d) {
@@ -218,49 +218,6 @@ function versionText(d) {
     '*0        ' + (xe ? 'ISR4321/K9' : 'CISCO' + mdl + '/K9').padEnd(22) + sn, '', 'Configuration register is 0x2102'].join('\n')
 }
 
-/* show ip ospf database */
-function ospfDomain(d) {
-  const seen = new Map([[d.id, d]]), q = [d];
-  while (q.length) nbrs(q.shift()).forEach(n => { if (!seen.has(n.r.id)) { seen.set(n.r.id, n.r); q.push(n.r) } });
-  return [...seen.values()]
-}
-function ospfAreas(r) { return [...new Set(ips(r).map(f => area(r, f)).filter(a => a != null).map(String))].sort((a, b) => a - b) }
-function ospfDb(d) {
-  const o = ['            OSPF Router with ID (' + ridOf(d) + ') (Process ID 1)'];
-  ospfAreas(d).forEach(a => {
-    o.push('', '                Router Link States (Area ' + a + ')', '', 'Link ID         ADV Router      Age         Seq#       Checksum Link count');
-    ospfDomain(d).filter(r => ospfAreas(r).includes(a)).sort((x, y) => num(ridOf(x)) - num(ridOf(y))).forEach(r => {
-      const id = ridOf(r), ck = '0x00' + ((num(id) * 7 + 0x3a1) & 0xffff).toString(16).padStart(4, '0');
-      o.push(id.padEnd(16) + id.padEnd(16) + '120         0x80000003 ' + ck.padEnd(9) + ips(r).filter(f => String(area(r, f)) == a).length)
-    });
-    /* type 2: one per broadcast segment, from its DR */
-    if (typeof ospfSync == 'function') ospfSync();
-    const ck = x => '0x00' + ((num(x) * 13 + 0x1f7) & 0xffff).toString(16).padStart(4, '0'), dom = ospfDomain(d);
-    const net2 = [];
-    dom.forEach(r => ips(r).forEach(f => {
-      if (typeof f.p != 'number' || String(area(r, f)) != a || r.onet?.[f.p] == 'point-to-point' || r.passive?.includes(f.p)) return;
-      if (S.odr?.[r.id + ':' + f.p]?.dr == r.id && nbrs(r).some(n => n.p == f.p)) net2.push([f.ip, ridOf(r)])
-    }));
-    if (net2.length) {
-      o.push('', '                Net Link States (Area ' + a + ')', '', 'Link ID         ADV Router      Age         Seq#       Checksum');
-      net2.sort((x, y) => num(x[0]) - num(y[0])).forEach(([ip, id]) => o.push(ip.padEnd(16) + id.padEnd(16) + '120         0x80000002 ' + ck(ip)))
-    }
-    /* type 3: networks of the other areas, sent into this area by its ABRs */
-    const sum = [], seenS = new Set();
-    dom.filter(r => ospfAreas(r).includes(a) && ospfAreas(r).length > 1).forEach(abr => dom.forEach(r => ips(r).forEach(f => {
-      const fa = area(r, f);
-      if (fa == null || String(fa) == a) return;
-      const m = isLo(f.p) ? '255.255.255.255' : f.mask, nw = [24, 16, 8, 0].map(s => (num(f.ip) & num(m)) >>> s & 255).join('.'), k = nw + '|' + ridOf(abr);
-      if (!seenS.has(k)) { seenS.add(k); sum.push([nw, ridOf(abr)]) }
-    })));
-    if (sum.length) {
-      o.push('', '                Summary Net Link States (Area ' + a + ')', '', 'Link ID         ADV Router      Age         Seq#       Checksum');
-      sum.sort((x, y) => num(x[0]) - num(y[0])).forEach(([nw, id]) => o.push(nw.padEnd(16) + id.padEnd(16) + '120         0x80000001 ' + ck(nw)))
-    }
-  });
-  return o.join('\n')
-}
-
 /* running-config helpers */
 function blockAdd(L, head, lines, before) {
   if (!lines.length) return;
@@ -347,7 +304,6 @@ function cmdCcnaExtras(d, c, m, say, next) {
       const txt = ['interface ' + ifLabel(d, a.p, a.sub), ...body];
       return say('Building configuration...\n\nCurrent configuration : ' + (txt.join('\n').length + 1) + ' bytes\n!\n' + txt.join('\n') + '\nend'), true
     }
-    if (t == 'show ip ospf database' && d.t == 'rt') return say(d.ospf ? ospfDb(d) : ''), true;
     if (t == 'show flash') return say(d.t == 'sw' ? 'Directory of flash:/\n\n    1  -rw-     4414921          <no date>  c2960-lanbase-mz.122-25.FX.bin\n    2  -rw-        1048          <no date>  config.text\n\n64016384 bytes total (59601463 bytes free)'
       : '\nSystem flash directory:\nFile  Length   Name/status\n  3   33591768 ' + (d.model == '1941' ? 'c1900' : 'c2900') + '-universalk9-mz.SPA.151-4.M4.bin\n  2   28282    sigdef-category.xml\n  1   227537   sigdef-default.xml\n[33847587 bytes used, 221896413 available, 255744000 total]\n249856K bytes of processor board System flash (Read/Write)'), true;
     if (t == 'show line') {
@@ -426,9 +382,7 @@ function cmdCcnaExtras(d, c, m, say, next) {
     if (t == 'no shutdown') { if (L.off) { snap(); delete L.off; say('%LINK-3-UPDOWN: Interface ' + loName(m.lo) + ', changed state to up\n%LINEPROTO-5-UPDOWN: Line protocol on Interface ' + loName(m.lo) + ', changed state to up') } return done() }
     if ((r = c.match(/^desc\w*\s+(.+)$/i))) { snap(); L.desc = r[1].slice(0, 200); return done() }
     if (t == 'no description') { snap(); delete L.desc; return done() }
-    if ((r = t.match(/^ip ospf \d+ area (\S+)$/))) { snap(); L.area = r[1]; d.ospf = d.ospf || true; return done() }
     if ((r = t.match(/^ipv6 address (\S+)\/(\d+)$/))) { snap(); L.v6 = r[1] + '/' + r[2]; return done() }
-    if (t == 'ip ospf network point-to-point') { snap(); L.p2p = true; return done() }
     if (/^(ip address|ipv6|ip ospf|description|no )/.test(t)) return bad();
     if (/^(switchport|spanning-tree|duplex|speed|channel-group|encapsulation|clock rate|standby|mtu|ip access-group|ip nat|ip helper-address)/.test(t)) return bad();
     return next(d, c, m, say)
@@ -457,22 +411,13 @@ function cmdCcnaExtras(d, c, m, say, next) {
     if ((r = t.match(/^privilege level (\d+)$/))) { if (+r[1] > 15) return bad(); snap(); ln.priv = +r[1]; return done() }
   }
 
-  /* ----- OSPF / RIP / EIGRP: passive-interface default ----- */
+  /* ----- RIP / EIGRP (OSPF: 49-ospf.js): passive-interface default ----- */
   if (m.m == 'r') {
-    const tgt = m.proto == 'rip' || m.proto == 'eigrp' ? d[m.proto] : d.ospf ? d : null;
+    const tgt = m.proto == 'rip' || m.proto == 'eigrp' ? d[m.proto] : null;
     if (tgt) {
       const phys = [...Array(ports(d)).keys()];
       if (t == 'passive-interface default') { snap(); tgt.pasDef = true; tgt.passive = phys.concat(Object.keys(d.lo || {}).map(n => 'lo' + n)); return done() }
       if (t == 'no passive-interface default') { snap(); delete tgt.pasDef; tgt.passive = []; return done() }
-      if (tgt == d && (r = t.match(/^(no )?passive-interface (\S+)$/))) {
-        const a = ifArg(d, r[2]);
-        if (!a || a.sub != null) return say('% Invalid interface'), true;
-        snap();
-        const s = new Set(d.passive || []);
-        r[1] ? s.delete(a.p) : s.add(a.p);
-        d.passive = [...s];
-        return done()
-      }
     }
   }
 
@@ -549,7 +494,7 @@ function cfgCcnaExtras(d, next) {
   Object.keys(d.lo || {}).sort((a, b) => b - a).forEach(n => {
     const o = d.lo[n];
     blockAdd(L, 'interface ' + loName(n), [o.desc && ' description ' + o.desc, ' ' + (o.ip ? 'ip address ' + o.ip + ' ' + o.mask : 'no ip address'),
-      o.p2p && ' ip ospf network point-to-point', o.area != null && ' ip ospf 1 area ' + o.area, o.v6 && ' ipv6 address ' + o.v6, o.off && ' shutdown'].filter(Boolean), /^interface /)
+      o.v6 && ' ipv6 address ' + o.v6, o.off && ' shutdown'].filter(Boolean), /^interface /)
   });
   if (d.t == 'rt') for (let p = 0; p < ports(d); p++) {
     const h = 'interface ' + pname(d, p), x = d.v6x?.[p] || {};
@@ -572,7 +517,7 @@ function cfgCcnaExtras(d, next) {
       c.storm?.action && ' storm-control action ' + c.storm.action, c.udld && ' udld port'].filter(Boolean), null)
   }
   /* passive-interface default */
-  [['router ospf', d.ospf ? d : null], ['router rip', d.rip], ['router eigrp', d.eigrp]].forEach(([k, o]) => {
+  [['router rip', d.rip], ['router eigrp', d.eigrp]].forEach(([k, o]) => {
     if (!o?.pasDef) return;
     const h = L.find(l => l.startsWith(k));
     if (!h) return;
@@ -581,10 +526,6 @@ function cfgCcnaExtras(d, next) {
     blockEdit(L, h, b => b.filter(l => !/^ (no )?passive-interface /.test(l)).concat(' passive-interface default',
       ...all.filter(p => !on.has(p)).map(p => ' no passive-interface ' + (isLo(p) ? loName(p.slice(2)) : pname(d, p)))))
   });
-  if (d.ospf && !d.pasDef) {
-    const h = L.find(l => l.startsWith('router ospf'));
-    if (h) (d.passive || []).filter(isLo).forEach(p => blockAdd(L, h, [' passive-interface ' + loName(p.slice(2))], null))
-  }
   return L.join('\n')
 }
 
@@ -601,7 +542,7 @@ function helpModesCcnaExtras(j, next) {
 function helpOKCcnaExtras(j, d, next) {
   const t = j.replace(/^no /, '');
   if (/^(storm-control|udld|switchport voice)/.test(t)) return d.t == 'sw';
-  if (/^(ip address dhcp|mtu|ip mtu|ipv6 enable|ipv6 address autoconfig|show (license|controllers|ip ospf database))/.test(t)) return d.t == 'rt';
+  if (/^(ip address dhcp|mtu|ip mtu|ipv6 enable|ipv6 address autoconfig|show (license|controllers))/.test(t)) return d.t == 'rt';
   return next(j, d)
 }
 /* layer of promptText() - priority order: 90-layers.js */

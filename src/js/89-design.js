@@ -304,6 +304,7 @@ function termLine(s) {
   const e = esc(s);
   const p = s.match(/^([\w.-]+(?:\([\w -]+\))?[>#]|C:\\>|Password:)( .*)?$/);
   if (p) return `<span class="tp">${esc(p[1])}</span>${esc(p[2] || '')}`;
+  if (/^%OSPF-5-ADJCHG.* to FULL|^%(LINK|LINEPROTO)-\d-\w+:.* to up$/.test(s)) return `<span class="tok">${e}</span>`;
   if (/^%|Request timed out|unreachable|^\.+$|Success rate is 0 |fail|נכשל|Dropped at/i.test(s)) return `<span class="terr">${e}</span>`;
   if (/^[.!]*!+[.!]*$|^Reply from|Success rate is [1-9]|\[OK\]|^\s*Packets: Sent = \d+, Received = [1-9]/.test(s)) return `<span class="tok">${e}</span>`;
   if (/^(Sending|Type escape|Tracing|Building|Translating)/.test(s)) return `<span class="tdim">${e}</span>`;
