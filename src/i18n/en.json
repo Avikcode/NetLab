@@ -2175,5 +2175,7 @@
  "רמז: פורט מנותב (no switchport) קיים רק בסוויץ' L3, למשל 3650.": "Hint: a routed port (no switchport) exists only on an L3 switch, such as the 3650.",
  "רמז: לפורט רגיל בסוויץ' אין כתובת IP. בסוויץ' 3650 כותבים קודם no switchport, או שמים את הכתובת ב-interface vlan.": "Hint: a normal switch port has no IP address. On a 3650, type no switchport first, or put the address on interface vlan.",
  "הופך את הפורט לפורט מנותב, כמו בנתב: אפשר לתת לו כתובת IP": "Turns the port into a routed port, like on a router: it can have an IP address",
- "מחזיר את הפורט להיות פורט סוויץ' רגיל": "Turns the port back into a normal switch port"
+ "מחזיר את הפורט להיות פורט סוויץ' רגיל": "Turns the port back into a normal switch port",
+ "רמז: חסר מספר תהליך. כותבים למשל: router ospf 1": "Hint: the process number is missing. For example: router ospf 1",
+ "רמז: חסר מספר AS. כותבים למשל: router eigrp 100": "Hint: the AS number is missing. For example: router eigrp 100"
 }

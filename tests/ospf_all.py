@@ -118,6 +118,8 @@ def body(pg,errs):
     E("()=>lab([['sw','S2','2960']],[])"); ok('2960 refuses',"Invalid input" in cf('S2','router ospf 1'))
     E("()=>lab([['rt','R1']],[])"); cf('R1','int g0/0;ip address 10.0.0.1 255.255.255.0;no ip address'); ok('no ip address',not E("()=>T.R1.if[0].ip") and 'ip address 10.0.0.1' not in sh('R1','show run'))
     ok('short show commands','Codes:' in sh('R1','sh ip ro') and '(empty)' not in sh('R1','sh ip ro') and 'Invalid' not in sh('R1','sh ip prot'),sh('R1','sh ip prot'))
+    o=cf('R1','router ospf'); ok('router ospf without a number says what is missing','% Incomplete command.' in o and 'router ospf 1' in o,o)
+    o=cf('R1','router ospf ?;ro os 1'); ok('router ospf ? and ro os 1','<1-65535>  Process ID' in o and 'Ambiguous' not in o,o)
     # sub-interfaces are separate interfaces
     E("()=>lab([['rt','R1']],[])"); ok('? in router ospf mode',E("()=>{modes[T.R1.id]={m:'#',p:0};go('R1','conf t;router ospf 1');const L=helpPool(T.R1).map(p=>p.join(' '));return L.includes('area * stub')&&!L.includes('version *')&&!L.some(x=>/^eigrp/.test(x))}"))
     ok('no page errors',not errs,errs)

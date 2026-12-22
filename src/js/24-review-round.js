@@ -64,7 +64,7 @@ function qhelp(d, c) {
     const w = pt(p, n);
     if (!w) return;
     if (w == '*') {
-      if (!part) o.add('WORD')
+      if (!part) (ARGHELP[p.slice(0, n).join(' ') + (modes[d.id]?.m == 'd' ? ' (dhcp)' : '')] || ['WORD']).forEach(x => o.add(x))
     } else if (w.startsWith(part)) o.add(w)
   });
   if (cr && ends) o.add('<cr>');

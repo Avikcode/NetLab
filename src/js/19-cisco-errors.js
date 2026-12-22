@@ -8,7 +8,11 @@ const pt = (p, i) => p[i] ?? (p.at(-1) == '*' ? '*' : undefined),
     sh: 'show',
     conf: 'configure',
     wr: 'write',
-    int: 'interface'
+    int: 'interface',
+    ro: 'router',
+    rou: 'router',
+    rout: 'router',
+    route: 'router'
   };
 
 function check(c) {
@@ -60,7 +64,12 @@ function runCiscoErrors(d, line, next) {
     say(pr + ' ' + c);
     const tk = [...c.matchAll(/\S+/g)],
       at = tk[v.i]?.index || 0;
-    if (v.err == 'inc') say('% Incomplete command.');
+    if (v.err == 'inc') {
+      say('% Incomplete command.');
+      const w = c.toLowerCase().split(/\s+/);
+      if (m.m != '>' && m.m != '#' && w.length == 2 && /^ro/.test(w[0]) && w[1].length > 1 && 'ospf'.startsWith(w[1])) say('רמז: חסר מספר תהליך. כותבים למשל: router ospf 1');
+      else if (m.m != '>' && m.m != '#' && w.length == 2 && /^ro/.test(w[0]) && 'eigrp'.startsWith(w[1])) say('רמז: חסר מספר AS. כותבים למשל: router eigrp 100')
+    }
     else if (v.err == 'amb') say('% Ambiguous command:  "' + c.slice(0, at + (tk[v.i]?.[0].length || 0)) + '"');
     else {
       say(' '.repeat(pr.length + 1 + at) + '^');

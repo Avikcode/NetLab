@@ -63,3 +63,19 @@ function helpDo(d, c) {
     m
   }
 }
+
+/* ? where a value is expected: what IOS writes instead of WORD */
+const ARGHELP = {
+  'router ospf': ['<1-65535>  Process ID'],
+  'no router ospf': ['<1-65535>  Process ID'],
+  'router eigrp': ['<1-65535>  Autonomous System'],
+  'network': ['A.B.C.D  Network number'],
+  'network *': ['A.B.C.D  OSPF wild card bits'],
+  'network * * area': ['<0-4294967295>  OSPF area ID as a decimal value', 'A.B.C.D  OSPF area ID in IP address format'],
+  'area': ['<0-4294967295>  OSPF area ID as a decimal value', 'A.B.C.D  OSPF area ID in IP address format'],
+  'router-id': ['A.B.C.D  OSPF router-id in IP address format'],
+  'ip ospf cost': ['<1-65535>  Cost'],
+  'ip ospf priority': ['<0-255>  Priority'],
+  'ip ospf hello-interval': ['<1-65535>  Seconds'],
+  'ip ospf dead-interval': ['<1-65535>  Seconds']
+};
