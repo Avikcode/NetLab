@@ -25,11 +25,11 @@ function cmdShowCommands(d, c, m, say, next) {
     return true
   }
   if (!/^sh/i.test(c)) return next(d, c, m, say);
-  if (d.t == 'rt' && /^sh\w*\s+ip\s+dhcp\s+bind/i.test(c)) {
+  if ((d.t == 'rt' || d.l3) && /^sh\w*\s+ip\s+dhcp\s+bind/i.test(c)) {
     say('IP address      Client        \n' + (d.binds || []).map(b => b.ip.padEnd(16) + b.name).join('\n'));
     return true
   }
-  if (d.t == 'rt' && /^sh\w*\s+ip\s+dhcp\s+pool/i.test(c)) {
+  if ((d.t == 'rt' || d.l3) && /^sh\w*\s+ip\s+dhcp\s+pool/i.test(c)) {
     say((d.pools || []).map(q => 'Pool ' + q.name + ': network ' + (q.net || '-') + ' ' + (q.mask || '') + ', default-router ' + (q.gw || '-') + ', dns ' + (q.dns || '-')).join('\n') + (d.excl?.length ? '\nExcluded: ' + d.excl.map(x => x.a + (x.a == x.b ? '' : ' - ' + x.b)).join(', ') : '') || '(ריק)');
     return true
   }

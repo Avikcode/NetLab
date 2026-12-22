@@ -292,7 +292,7 @@ function cmdPvst(d, c, m, say, next) {
         delete d.bgDef;
         return done()
       }
-      if ((r = c.match(/^no\s+spanning-tree\s+vlan\s+(\S+)(?:\s+priority)?$/i))) {
+      if ((r = c.match(/^no\s+spanning-tree\s+vlan\s+(\S+)(?:\s+(?:priority|root)(?:\s+\S+)*)?$/i))) {
         const l = parseVl(r[1]);
         if (l) {
           snap();

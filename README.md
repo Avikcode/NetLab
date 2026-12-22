@@ -35,6 +35,7 @@
 - **Interfaces:** speed and duplex (auto-negotiation, duplex and speed mismatch), error counters (CRC, runts, collisions), `clear counters`
 - **IP services:** DHCP (server and relay), DNS, NAT / PAT / static NAT, HSRP, NTP, Syslog, CDP / LLDP
 - **Full CCNA command set:** more than 1,300 commands accepted with real IOS syntax, errors and `show` output
+- **PC command prompt:** Windows-style `ipconfig /all`, `ping -n`, `tracert`, `nslookup`, `netstat`, `route print` and more
 - **Security:** ACLs (standard, extended, named, IPv6, with ports and match counters), passwords, SSH and Telnet between devices
 - **IPv6:** addressing, EUI-64, link-local, static routes (next hop, exit interface, floating), OSPFv3 (router ID, neighbors, routes), SLAAC on PCs
 - **Theory lessons (no lab):** SNMP, TFTP / FTP, AAA with RADIUS and TACACS+, wireless (standards, channels, WLC, WPA2/WPA3), automation (SDN, REST, JSON, Ansible)

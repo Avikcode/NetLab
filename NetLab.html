@@ -2254,6 +2254,7 @@ I18N_EN = [
 "turns on CDP: Cisco neighbor discovery",
 "managing the device from a browser (stored and shown only in this lab, no effect)",
 "a blocked port comes back by itself after a set time",
+"\n\nHint: type nslookup and then the name, for example nslookup www.lab.com",
 "Report a bug or suggest an idea",
 "Share a lab by link / open from a link",
 "Learning: exercises, find the fault, Subnetting",
@@ -2881,7 +2882,7 @@ function runCore(d, line) {
     a: '(config-nacl)#'
   })[echoed(d) ? ECHO.mode : m.m] : 'C:\\>') + ' ' + (m.ask ? '****' : echoed(d) ? ECHO.line : c));
   if (!c) return;
-  if (extra(d, c, m, say)) return;
+  if (extraTry(d, c, m, say)) return;
   if (r = c.match(/^ping\s+(-t\s+)?(\S+?)(\s+-t)?$/i)) {
     stop();
     const ip = resolve(d, r[2]),
@@ -2895,7 +2896,7 @@ function runCore(d, line) {
       timer = setInterval(one, 900);
       say(__t('(Ctrl+C לעצירה)', 14))
     } else
-      for (let i = 0; i < 4; i++) one();
+      for (let i = 0; i < (m.pn || 4); i++) one();
     return
   }
   if (c == 'cls') {
@@ -2945,7 +2946,7 @@ function runCore(d, line) {
     '#': '>',
     '>': '>'
   } [m.m];
-  else if (!(/^no\s+sh/i.test(c) && m.m == 'i')) say(__t("% Invalid input detected at '^' marker. (הפקודה לא קיימת במצב הנוכחי, או לא נתמכה)", 16))
+  else if (!retryCmd(d, c, m, say) && !(/^no\s+sh/i.test(c) && m.m == 'i')) say(__t("% Invalid input detected at '^' marker. (הפקודה לא קיימת במצב הנוכחי, או לא נתמכה)", 16))
 }
 /* actions */
 const refresh = () => {
@@ -5136,7 +5137,7 @@ function poolOf(d, md) {
   return POOLS.get(k)
 }
 /* abbreviations everybody uses although another command starts the same way */
-const PREFER = { 'show log': 'logging', 'show ver': 'version', 'show arp': 'arp', net: 'network', dis: 'disable', 'show st': 'startup-config', 'show int': 'interfaces', 'show cl': 'clock', 'show fl': 'flash' };
+const PREFER = { 'router os': 'ospf', 'router osp': 'ospf', 'router o': 'ospf', 'show log': 'logging', 'show ver': 'version', 'show arp': 'arp', net: 'network', dis: 'disable', 'show st': 'startup-config', 'show int': 'interfaces', 'show cl': 'clock', 'show fl': 'flash' };
 /* every command, without the lines that start with a value (10 permit ... belongs only to the ACL mode) */
 function allPool() {
   if (!POOLS.has(CMDS.length)) POOLS.set(CMDS.length, CMDS.filter(p => p[p[0] == 'no' ? 1 : 0] != '*'));
@@ -5150,7 +5151,51 @@ function check(c, d, md) {
   if (r.t) return r;
   if (md != '>' && md != '#' && md != 'c' && (q = checkIn(c, poolOf(d, 'c'))).t) return q;
   if ((q = checkIn(c, allPool())).t) return q;
+  /* "no" + any command that exists, with its value: no hostname R1, no duplex full */
+  if (/^no\s+\S/i.test(c) && md != '>' && md != '#') {
+    const p = check(c.trim().slice(3).trim(), d, md);
+    if (p.t && !/^(no|do|show|exit|end|interface range) ?/.test(p.t)) return { t: 'no ' + p.t }
+  }
   return r.err == 'bad' ? q : r
+}
+/* The full spelling of a command: only the command words change, values stay as typed */
+function fullCmd(d, c, md) {
+  const t = check(c, d, md).t, a = c.trim().split(/\s+/), b = t?.split(' ');
+  return !t ? c : a.length != b.length ? t : b.map((x, i) => x.startsWith(a[i].toLowerCase()) ? x : a[i]).join(' ')
+}
+/* A command that no layer accepted is tried again: in full words, from global config, and "no X value" as "no X" */
+const NO_CUT = /^no (switchport|ip|ipv6|spanning-tree( vlan \S+)?|router .*|area \S+|neighbor \S+|interface .*|vlan|username|crypto .*|address-family.*)$/, BADOUT = /Invalid input|Incomplete command|No such|not exist/;
+function retryCmd(d, c, m, say, keep) {
+  if (d.t != 'rt' && d.t != 'sw' || m.ask || m.xp || m.m == '>' || /^(ping|trace)/i.test(c)) return false;
+  const f = fullCmd(d, c, m.m), L = [], add = (l, md) => { if ((l != c || md != m.m) && !L.some(x => x[0] == l && x[1] == md)) L.push([l, md]) }, sub = m.m != '#' && m.m != 'c';
+  add(f, m.m);
+  if (/^no /i.test(f)) for (let w = f.split(' '); w.length > 2;) { w = w.slice(0, -1); if (NO_CUT.test(w.join(' '))) break; add(w.join(' '), m.m) }
+  if (sub && checkIn(f, poolOf(d, 'c')).t) for (const [l] of [[f], ...L.slice()]) add(l, 'c');
+  const was = JSON.stringify(m);
+  for (const [l, md] of L) {
+    const o = [], back = () => { Object.keys(m).forEach(k => delete m[k]); Object.assign(m, JSON.parse(was)) };
+    let live = false;
+    if (md != m.m) { ['range', 's', 'svi', 'lo', 'proto', 'po', 'svir', 'x', 'line2'].forEach(k => delete m[k]); m.m = md }
+    const r = extra(d, l, m, s => live ? say(s) : o.push(s));
+    if (r && !o.some(s => BADOUT.test(s))) { live = true; o.forEach(s => say(s)); return true }
+    back()
+  }
+  return false
+}
+function extraTry(d, c, m, say) {
+  if (d.t != 'rt' && d.t != 'sw') return extra(d, c, m, say);
+  const o = [], was = JSON.stringify(m);
+  let live = false;
+  const r = extra(d, c, m, s => live ? say(s) : o.push(s));
+  live = true;
+  if (r && m.m != '>' && o.some(s => /Invalid input|Incomplete command/.test(s))) {
+    const now = JSON.stringify(m), set = j => { Object.keys(m).forEach(k => delete m[k]); Object.assign(m, JSON.parse(j)) };
+    set(was);
+    if (retryCmd(d, c, m, say)) return true;
+    set(now)
+  }
+  o.forEach(s => say(s));
+  return r
 }
 function checkIn(c, CMDS) {
   const t = c.trim().replace(/^(sh\w*)\s+(fl\w*):/i, '$1 flash').replace(/\b(gigabitethernet|gig|gi|g|fastethernet|fas|fa|f)\s*(?=\d+\/)/gi, x => x[0]).split(/\s+/);
@@ -5188,7 +5233,7 @@ function runCiscoErrors(d, line, next) {
     say = s => out(d, s + '\n'),
     pr = promptText(d);
   if (v.err) {
-    say(pr + ' ' + c);
+    say(pr + ' ' + (echoed(d) ? ECHO.line : c));
     const tk = [...c.matchAll(/\S+/g)],
       at = tk[v.i + dw]?.index || 0;
     if (v.err == 'inc') {
@@ -5206,7 +5251,7 @@ function runCiscoErrors(d, line, next) {
     return
   }
   if (d.t == 'sw' && (m.m == 'c' || m.m == 'v') && /^vlan \d+$/.test(v.t)) {
-    say(pr + ' ' + c);
+    say(pr + ' ' + (echoed(d) ? ECHO.line : c));
     m.m = 'v';
     m.vl = +v.t.split(' ')[1];
     vlanMake(d, m.vl);
@@ -5215,13 +5260,14 @@ function runCiscoErrors(d, line, next) {
     return
   }
   if (isNoop(v.t) || v.t == 'enable' && m.m == '#') {
-    say(pr + ' ' + c);
+    say(pr + ' ' + (echoed(d) ? ECHO.line : c));
     if (v.t == 'disable' && m.m == '#') m.m = '>';
     prompt_();
     return
   }
   /* show commands go on with the full words, so any short form (sh ip ro, sh ip prot) works; the screen keeps what was typed (ECHO) */
   if (/^show /.test(v.t)) return next(d, (/^do\s/i.test(c) ? 'do ' : '') + v.t);
+  if ((m.m == '>' || m.m == '#') && v.t != 'write memory') return next(d, fullCmd(d, c, m.m));
   return next(d, v.t == 'write memory' ? 'write' : line)
 }
 /* DHCP exclusions and more show commands */
@@ -5251,11 +5297,11 @@ function cmdShowCommands(d, c, m, say, next) {
     return true
   }
   if (!/^sh/i.test(c)) return next(d, c, m, say);
-  if (d.t == 'rt' && /^sh\w*\s+ip\s+dhcp\s+bind/i.test(c)) {
+  if ((d.t == 'rt' || d.l3) && /^sh\w*\s+ip\s+dhcp\s+bind/i.test(c)) {
     say('IP address      Client        \n' + (d.binds || []).map(b => b.ip.padEnd(16) + b.name).join('\n'));
     return true
   }
-  if (d.t == 'rt' && /^sh\w*\s+ip\s+dhcp\s+pool/i.test(c)) {
+  if ((d.t == 'rt' || d.l3) && /^sh\w*\s+ip\s+dhcp\s+pool/i.test(c)) {
     say((d.pools || []).map(q => 'Pool ' + q.name + ': network ' + (q.net || '-') + ' ' + (q.mask || '') + ', default-router ' + (q.gw || '-') + ', dns ' + (q.dns || '-')).join('\n') + (d.excl?.length ? '\nExcluded: ' + d.excl.map(x => x.a + (x.a == x.b ? '' : ' - ' + x.b)).join(', ') : '') || __t('(ריק)', 15));
     return true
   }
@@ -7665,7 +7711,7 @@ function cmdPvst(d, c, m, say, next) {
         delete d.bgDef;
         return done()
       }
-      if ((r = c.match(/^no\s+spanning-tree\s+vlan\s+(\S+)(?:\s+priority)?$/i))) {
+      if ((r = c.match(/^no\s+spanning-tree\s+vlan\s+(\S+)(?:\s+(?:priority|root)(?:\s+\S+)*)?$/i))) {
         const l = parseVl(r[1]);
         if (l) {
           snap();
@@ -8297,6 +8343,7 @@ function pipeFilter(lines, kind, pat) {
     re = new RegExp(pat.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
   }
   if (kind == 'include') return lines.filter(l => re.test(l));
+  if (kind == 'count') return ['Number of lines which match regexp = ' + lines.filter(l => re.test(l)).length];
   if (kind == 'exclude') return lines.filter(l => !re.test(l));
   if (kind == 'begin') {
     const i = lines.findIndex(l => re.test(l));
@@ -8318,7 +8365,7 @@ function runFiltersCdpSnooping(d, line, next) {
     let pm;
     if ((pm = c.match(/^(.*?\S)\s*\|\s*(\w+)\s+(.+)$/))) {
       const w = pm[2].toLowerCase(),
-        kind = ['include', 'exclude', 'begin', 'section'].find(k => k.startsWith(w));
+        kind = ['include', 'exclude', 'begin', 'section', 'count'].find(k => k.startsWith(w));
       if (kind) {
         const r = runCap(d, pm[1]),
           echo = r.echo.endsWith(pm[1]) ? r.echo.slice(0, r.echo.length - pm[1].length) + c : r.echo + ' | ' + pm[2] + ' ' + pm[3],
@@ -9024,7 +9071,7 @@ function runRemoteSessions(d, line, next) {
     }
     const rm = m.rem.mode;
     if (/^(exit|logout|quit)$/i.test(c) && (rm.m == '>' || rm.m == '#') && !rm.ask) {
-      say(promptText(d) + ' ' + c);
+      say(promptText(d) + ' ' + (echoed(d) ? ECHO.line : c));
       const ip = m.rem.ip;
       delete m.rem;
       say('[Connection to ' + ip + ' closed by foreign host]');
@@ -9047,7 +9094,7 @@ function runRemoteSessions(d, line, next) {
   if (!m.ask && !m.xp && (m.m == '>' || m.m == '#' || d.t == 'pc' || d.t == 'sv')) {
     let r;
     if ((r = c.match(/^(?:ssh\s+-l\s+(\S+)\s+(\S+)|ssh\s+(\S+)@(\S+))$/i))) {
-      say(promptText(d) + ' ' + c);
+      say(promptText(d) + ' ' + (echoed(d) ? ECHO.line : c));
       const user = r[1] || r[3],
         ip = r[2] || r[4];
       if (num(ip) == null) {
@@ -9083,7 +9130,7 @@ function runRemoteSessions(d, line, next) {
       return
     }
     if ((r = c.match(/^(?:telnet\s+(\S+))$/i)) && d.t != 'sv' || (r = c.match(/^telnet\s+(\S+)$/i))) {
-      say(promptText(d) + ' ' + c);
+      say(promptText(d) + ' ' + (echoed(d) ? ECHO.line : c));
       const ip = r[1];
       if (num(ip) == null) {
         say('% Unknown command or computer name, or unable to find computer address');
@@ -16992,7 +17039,16 @@ function aclId(d, name, ext) {
   return d.an[name]
 }
 /* the words after permit/deny. Returns {rule} | {bad: index of the wrong word} | {inc: true} */
+/* short words of an ACL line: perm tcp any any eq teln, esta, rang */
+const ACEW = ['established', 'log', 'log-input', 'range', 'eq', 'neq', 'gt', 'lt', 'fragments', 'dscp', 'precedence', 'time-range', 'echo', 'echo-reply', 'unreachable', 'host', 'any'];
+function aceFull(a, ext, v6) {
+  return a.map((x, i) => {
+    const w = x.toLowerCase(), L = ext && !i ? (v6 ? ['ipv6', ...APROTO.slice(1)] : APROTO) : /^(eq|neq|gt|lt|range)$/i.test(a[i - 1] || '') ? Object.keys(PNUM) : ACEW, h = L.filter(k => k.startsWith(w));
+    return w.length < 2 || !/^[a-z]/.test(w) || L.includes(w) || h.length != 1 || /^time-range$/i.test(a[i - 1] || '') ? x : h[0]
+  })
+}
 function aceParse(a, ext, v6) {
+  a = aceFull(a, ext, v6);
   let i = 0, r = {};
   const adr = () => {
     const x = (a[i] || '').toLowerCase();
@@ -17068,6 +17124,7 @@ function aceAdd(X, id, w, at) {
   let e;
   if (act == 'remark') e = { rem: w.slice(1).join(' ') };
   else {
+    w = [w[0], ...aceFull(w.slice(1), isExt(id))];
     const p = aceParse(w.slice(1), isExt(id));
     if (p.inc) return say('% Incomplete command.'), true;
     if (p.bad != null) return bad(at + 1 + p.bad);
@@ -17176,6 +17233,7 @@ CX.ace6 = X => {
   const { d, m, no, say, bad } = X, A = d.acl6[m.x.path.split(' ')[2]] = d.acl6[m.x.path.split(' ')[2]] || [];
   let w = X.w, seq = null, at = 0;
   if (w[0] == 'sequence') { seq = +w[1]; w = w.slice(2); at = 2 }
+  if (w[0] != 'remark' && w.length > 1) w = [w[0], ...aceFull(w.slice(1), true, true)];
   const text = w.slice(1).join(' ');
   if (no) { snap(); const i = A.findIndex(r => seq != null ? r.seq == seq : r.text == text && r.act == w[0]); if (i >= 0) A.splice(i, 1); return X.ok() }
   if (!w.length || w.length < 2) return say('% Incomplete command.'), true;
@@ -17199,6 +17257,7 @@ CX.v6filt = ({ d, m, w, no, ok }) => { snap(); d.v6f = d.v6f || {}; cKeys(d, m).
 /* ---------- interfaces ---------- */
 /* interface range f0/1 - 5 , f0/7 | vlan 1 - 3 | g0/1 - 2 */
 CX.range = X => {
+  if (X.no) return X.bad(1);
   const { d, m, w, say, bad } = X, txt = w.slice(2).join(' ').toLowerCase().replace(/\s*-\s*/g, '-').replace(/\s*,\s*/g, ','), P = [], V = [];
   for (const part of txt.split(',')) {
     let r = part.match(/^vlan\s*(\d+)(?:-(?:vlan\s*)?(\d+))?$/);
@@ -17570,6 +17629,9 @@ function runAlias(d, line, next) {
   }
   /* on the 3650 the ports of a real switch are g1/0/N: the same port here is f0/N */
   if (d.model == '3650') line = line.replace(/\b(?:gigabitethernet|gig|gi|g)\s*1\/0\/(\d+)/gi, 'f0/$1');
+  line = line.replace(/^(\s*)(?:teln|telne)(?=\s)/i, '$1telnet');
+  if (/^\s*(enable|disable)\s+\d+\s*$/i.test(line) && m && !m.ask) line = line.trim().split(/\s/)[0];
+  if (/^\s*do\s+reload\s*$/i.test(line) && m && m.m != '>' && m.m != '#') { modes[d.id] = { m: '#', p: 0 }; line = 'reload' }
   /* ssh options in any order: ssh -v 2 -l admin 10.0.0.1 */
   if (/^\s*ssh\s/i.test(line)) line = line.replace(/\s-(v\s+[12]|c\s+\S+|m\s+\S+|p\s+\d+)(?=\s)/gi, '');
   return next(d, line)
@@ -17705,6 +17767,34 @@ switchport priority {default <0-7>|extend {cos <0-7>|trust}}
 CX.enSec0 = X => X.no ? 'enable secret' : 'enable secret ' + X.w[3];
 CX.mstAbort = X => { delete X.m.x; X.m.m = 'c'; return true };
 CX.chSil = X => X.no ? undefined : 'channel-group ' + X.w[1] + ' mode ' + X.w[3];
+
+/* back to the default, and the words that may be shortened (vtp mode serv, span mode rapi) */
+cTable(`
+@c A
+login block-for! [LINE] => noLB
+@c S
+.vtp mode {server|client|transparent|off}
+vtp {mode|domain|password|version}! [WORD] => noVtp
+spanning-tree mode! {pvst|rapid-pvst|mst} => noStpM
+.spanning-tree vlan VLANS root {primary|secondary}
+errdisable recovery interval! [<30-86400>] => noErrI
+udld enable => noUdld
+.errdisable recovery cause {all|arp-inspection|bpduguard|channel-misconfig|dhcp-rate-limit|dtp-flap|gbic-invalid|link-flap|loopback|mac-limit|pagp-flap|port-mode-failure|psecure-violation|security-violation|sfp-config-mismatch|storm-control|udld|vmps}
+@r:rip L
+distance! [<1-255>] => noDist
+@r:eigrp L
+distance eigrp! [<1-255>] [<1-255>] => noDist
+distance! [<1-255>] => noDist
+variance! [<1-128>] => noVar
+`);
+const xOrGo = f => X => { if (!X.no) return X.go(X.c) || true; snap(); f(X.d); return X.ok() };
+CX.noLB = xOrGo(d => delete d.lblock);
+CX.noVtp = X => { if (!X.no) return X.go(X.c) || true; snap(); const v = X.d.vtp || {}; delete v[{ mode: 'mode', domain: 'dom', password: 'pass', version: 'ver' }[X.w[1]]]; return X.ok() };
+CX.noStpM = xOrGo(d => delete d.stpMode);
+CX.noErrI = xOrGo(d => { if (d.errrec) delete d.errrec.int });
+CX.noUdld = xOrGo(d => delete d.udld);
+CX.noDist = X => { if (!X.no) return X.go(X.c) || true; snap(); delete (X.m.proto == 'rip' ? X.d.rip : X.d.eigrp).dist; return X.ok() };
+CX.noVar = xOrGo(d => delete d.eigrp.var);
 /* ===== CCNA show / clear / copy / test commands (format of the lines: 67-ccna-grammar.js) =====
    cShows(devices, {line: function(d, w, X)}) - the function returns the text to print (null/'' = nothing, like IOS when there is nothing). */
 const SECBOOT = Date.now();
@@ -17926,7 +18016,7 @@ cShows('A', {
   'show {hardware|diag}': d => cOut(d, 'show version'),
   'show queueing [interface IF]': (d, w) => 'Current fair queue configuration:\n\nCurrent DLCI priority queue configuration:\nCurrent priority queue configuration:\nCurrent custom queue configuration:\nCurrent random-detect configuration:',
   'show interfaces counters [errors]': (d, w) => { const L = cPorts(d); if (w[3]) return '\nPort        Align-Err     FCS-Err    Xmit-Err     Rcv-Err  UnderSize  OutDiscards\n' + L.map(p => P(shP(d, p), 10) + '          0           0           0           0          0            0').join('\n'); return '\nPort            InOctets    InUcastPkts    InMcastPkts    InBcastPkts\n' + L.map(p => P(shP(d, p), 10) + '             0              0              0              0').join('\n') },
-  'show ip interface IF': (d, w, X) => { const n = cIfName(d, w[3]); if (/^(Port|Tunnel|Null)/.test(n)) return n + ' is down, line protocol is down\n  Internet protocol processing disabled'; return X.next(d, 'show ip interface ' + w[3], X.m, X.say) && null },
+  'show ip interface IF': (d, w, X) => { if (d.t == 'sw' && w[3] == 'vlan') return vlanIp(d, +w[4]); const n = cIfName(d, w[3]); if (/^(Port|Tunnel|Null)/.test(n)) return n + ' is down, line protocol is down\n  Internet protocol processing disabled'; return X.next(d, 'show ip interface ' + w[3], X.m, X.say) && null },
   'show interfaces IF': (d, w, X) => /^(Port|Tun|Null|Dial)/.test(w[2]) ? cPoIf(d, w[2]) : X.next(d, 'show interfaces ' + w[2], X.m, X.say) && null,
   'show interfaces {port-channel|tunnel|null|dialer|vlan|loopback} <0-2147483647>': (d, w) => { const n = cIfName(d, w[2] + w[3]); return /^[VL]/.test(n) ? cOut(d, 'show interfaces ' + n) : cPoIf(d, n) },
   'show controllers IF': (d, w) => { const p = keyOfNm(d, w[2]); return typeof p != 'number' ? null : 'Interface ' + ifLong(d, p) + '\nHardware is ' + (/^g/.test(pname(d, p)) ? 'CN Gigabit Ethernet' : 'Lance') + '\nMAC address: ' + mac(d, p) + '\nLink status: ' + (stOf(d, p)[0] == 'up' ? 'up' : 'down') },
@@ -18254,6 +18344,354 @@ EXPL.unshift(
   ['', /^ip http/, __t('ניהול המכשיר דרך דפדפן (במעבדה נשמר ומוצג בלבד, בלי השפעה)', 2201)],
   ['', /^errdisable recovery/, __t('פורט שנחסם יחזור לעבוד לבד אחרי זמן קבוע', 2202)]
 );
+/* Command prompt of the PC and the server (Windows style): ipconfig, netstat, route, getmac, nslookup, ping/tracert options... */
+const HMAC = d => mac(d, 0).replace(/\./g, '').replace(/(..)(?=.)/g, '$1-').toUpperCase();
+/* ping -n 2 -l 1000 X / tracert -d X: the options are accepted, the target is what counts */
+function hostLine(d, line) {
+  if (d.t != 'pc' && d.t != 'sv') return line;
+  let c = line.trim();
+  if (/^ping\s/i.test(c)) c = c.replace(/\s-(n|l|i|w|S)\s+\S+(?=\s)/g, (x, o) => (o == 'n' && (modes[d.id] = modes[d.id] || { m: '>', p: 0 }, modes[d.id].pn = Math.min(20, +x.match(/\d+$/)?.[0] || 4)), '')).replace(/\s-(4|6|a|f)(?=\s)/g, '').replace(/\slocalhost$/i, ' 127.0.0.1');
+  if (/^(tracert|pathping)\s/i.test(c)) c = c.replace(/^pathping/i, 'tracert').replace(/\s-[hw]\s+\d+(?=\s)/g, '').replace(/\s-(d|4|6|n)(?=\s)/g, '');
+  return c
+}
+const cableOf = d => S.l.find(l => l.a == d.id || l.b == d.id);
+/* layer of run() - priority order: 90-layers.js */
+function runHost(d, line, next) {
+  if (modes[d.id]) delete modes[d.id].pn;
+  /* the computer itself (loopback): works even without a cable or an address */
+  const lb = (d.t == 'pc' || d.t == 'sv') && !modes[d.id]?.rem && !modes[d.id]?.rs && line.trim().match(/^ping\s+(127\.\d+\.\d+\.\d+|localhost|::1)$/i);
+  if (lb) {
+    const a = /^loc/i.test(lb[1]) ? '127.0.0.1' : lb[1];
+    out(d, promptText(d) + ' ' + line.trim() + '\n\nPinging ' + a + ' with 32 bytes of data:\n' + ('Reply from ' + a + ': ' + (a == '::1' ? 'time<1ms' : 'bytes=32 time<1ms TTL=128') + '\n').repeat(4) + '\nPing statistics:\n    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss)\n');
+    return prompt_()
+  }
+  return next(d, modes[d.id]?.rem || modes[d.id]?.rs || modes[d.id]?.ask ? line : hostLine(d, line))
+}
+const HOSTHELP = `ipconfig [/all | /renew | /release | /flushdns | /displaydns | /renew6]
+ping [-t] [-n count] IP|name
+tracert IP|name
+arp -a | arp -d
+nslookup name
+netstat [-a | -n | -r]
+route print
+getmac
+hostname
+telnet IP
+ssh -l user IP
+ver, cls, help`;
+/* layer of extra() - priority order: 90-layers.js */
+function cmdHost(d, c, m, say, next) {
+  if (d.t != 'pc' && d.t != 'sv' || m.ask || m.rem || m.rs) return next(d, c, m, say);
+  const f = iface(d, 0), t = c.replace(/\s+/g, ' ').toLowerCase(), up = f.ip && portUp(d, 0), net = f.ip && f.mask && num(f.mask) != null ? [24, 16, 8, 0].map(s => ((num(f.ip) & num(f.mask)) >>> 0) >>> s & 255).join('.') : '';
+  const ok = s => { if (s) say(s); return true };
+  if (t == 'help' || t == '?') return ok(HOSTHELP);
+  if (t == 'hostname') return ok(d.name);
+  if (t == 'ver') return ok('Microsoft Windows [Version 10.0.19045.3803]');
+  if (t == 'whoami') return ok(d.name.toLowerCase() + '\\user');
+  if (t == 'exit') return ok();
+  if (/^getmac( \/v)?$/.test(t)) return ok('Physical Address    Transport Name\n=================== ==========================================================\n' + HMAC(d) + '   \\Device\\Tcpip_{NETLAB-0}');
+  if (t == 'ipconfig /flushdns') return ok('Windows IP Configuration\n\nSuccessfully flushed the DNS Resolver Cache.');
+  if (t == 'ipconfig /displaydns') return ok('Windows IP Configuration\n');
+  if (t == 'ipconfig /release6') { snap(); d.ip6 = ''; d.gw6 = ''; save(); draw(); return ok('Windows IP Configuration\n') }
+  if (/^ipconfig \/(\?|help)$/.test(t)) return ok('USAGE: ipconfig [/all | /renew | /release | /renew6 | /release6 | /flushdns | /displaydns]');
+  if (t == 'ipconfig' || t == 'ipconfig /all') {
+    const all = t.length > 8, r = (k, v) => '   ' + (k + ' ').padEnd(36, '. ').slice(0, 36) + ': ' + v, no = !cableOf(d), v6 = d.ip6 || d.gw6;
+    return ok('Windows IP Configuration\n' + (all ? '\n' + r('Host Name', d.name) + '\n' : '') + '\nEthernet adapter Ethernet0:\n\n' + [...(no && !f.ip ? [r('Media State', 'Media disconnected')] : []),
+      ...(all ? [r('Physical Address', HMAC(d)), r('DHCP Enabled', d.dhcpOn ? 'Yes' : 'No')] : []), ...(d.ip6 ? [r('IPv6 Address', d.ip6)] : []), ...(v6 ? [r('Link-local IPv6 Address', ll6(d, 0).toLowerCase())] : []),
+      r('IPv4 Address', f.ip || ''), r('Subnet Mask', f.ip ? f.mask : ''), r('Default Gateway', [d.gw6, d.gw].filter(Boolean).join('\n' + ' '.repeat(41))), ...(all ? [r('DNS Servers', d.dns || '')] : [])].join('\n'))
+  }
+  let r;
+  if (r = t.match(/^ipconfig (\d\S*) (\S+)(?: (\S+))?$/)) {
+    if ([r[1], r[2], ...(r[3] ? [r[3]] : [])].some(x => num(x) == null)) return ok('Invalid IP address, mask or gateway');
+    snap(); f.ip = r[1]; f.mask = r[2]; if (r[3]) d.gw = r[3]; d.dhcpOn = false; save(); draw(); return ok()
+  }
+  if (/^netstat( -[anobr]+| -r)?$/.test(t) && !/-\w*r/.test(t)) return ok('Active Connections\n\n  Proto  Local Address          Foreign Address        State' + (/-\w*[an]/.test(t) && d.t == 'sv' && f.ip ? ['80', '443', '53'].map(p => '\n  TCP    ' + (f.ip + ':' + p).padEnd(23) + '0.0.0.0:0              LISTENING').join('') : ''));
+  if (t == 'netstat -r' || /^route print( -4)?$/.test(t)) {
+    const row = (a, b, g, i, k) => a.padStart(17) + b.padStart(17) + g.padStart(17) + i.padStart(17) + String(k).padStart(7), L = [];
+    if (up && d.gw) L.push(row('0.0.0.0', '0.0.0.0', d.gw, f.ip, 25));
+    L.push(row('127.0.0.0', '255.0.0.0', 'On-link', '127.0.0.1', 331), row('127.0.0.1', '255.255.255.255', 'On-link', '127.0.0.1', 331));
+    if (up && net) L.push(row(net, f.mask, 'On-link', f.ip, 281), row(f.ip, '255.255.255.255', 'On-link', f.ip, 281));
+    const b = '===========================================================================';
+    return ok(b + '\nInterface List\n  1...' + HMAC(d).replace(/-/g, ' ') + ' ......FastEthernet0\n' + b + '\n\nIPv4 Route Table\n' + b + '\nActive Routes:\nNetwork Destination        Netmask          Gateway       Interface  Metric\n' + L.join('\n') + '\n' + b)
+  }
+  if (t == 'nslookup') return ok('Default Server:  ' + (d.dns ? 'UnKnown\nAddress:  ' + d.dns : 'UnKnown\nAddress:  0.0.0.0') + __t('\n\nרמז: כותבים nslookup ואז את השם, למשל nslookup www.lab.com', 2203));
+  return next(d, c, m, say)
+}
+/* ===== CCNA commands, part 3 (tests/ccna_labs.py): what the course labs use besides 68/69. Same table format (67-ccna-grammar.js) ===== */
+Object.assign(CMODE, { ognet: 'config-network-group', ogsvc: 'config-service-group', ptp: 'ca-trustpoint', kronp: 'config-kron-policy', krono: 'config-kron-occurrence', isag: 'config-isakmp-group', isapr: 'conf-isa-prof', cdyn: 'config-crypto-map', ckr: 'conf-keyring', pmt: 'config-profile', sip: 'config-sip-ua', gw: 'config-gateway', ctl: 'config-controller', srvi: 'config-if-srv', ccfg: 'cfg-call-home', red: 'config-red', bfdt: 'config-bfd' });
+cTable(`
+@c A
+ip domain-lookup source-interface! IF
+ip domain lookup {nsap|source-interface IF}
+ip name-server X:X::X [X:X::X]
+ip host WORD! A.B.C.D A.B.C.D [A.B.C.D] => hostMany
+no snmp-server
+snmp-server! => snmpOff
+ip ssh dh min size! {1024|2048|4096}
+ip ssh server algorithm {encryption|mac|kex|hostkey|authentication}! LINE
+ip ssh client algorithm {encryption|mac|kex}! LINE
+ip ssh {pubkey-chain|logging events}
+ip ssh maxstartups! <2-128>
+^crypto key generate {ec|dsa} [LINE]
+crypto pki trustpoint WORD > ptp
+secure {boot-image|boot-config}
+boot config! WORD
+ip rcmd {rcp-enable|rsh-enable}
+ip icmp rate-limit unreachable! [<1-4294967295>]
+ip icmp redirect! {host|subnet}
+access-list <700-799> {permit|deny} MAC [MAC]
+object-group network WORD > ognet
+object-group service WORD [{tcp|udp|tcp-udp}] > ogsvc
+kron policy-list WORD > kronp
+kron occurrence WORD {at|in} LINE > krono
+file prompt! {alert|noisy|quiet}
+^hw-module LINE
+{warm-reboot|subscriber templating}
+call-home > ccfg
+license udi pid LINE
+platform LINE
+diagnostic LINE
+@x:ognet A
+{host A.B.C.D|A.B.C.D A.B.C.D|range A.B.C.D A.B.C.D|group-object WORD|any}
+description! LINE
+@x:ogsvc A
+{ip|icmp|tcp|udp|tcp-udp} [LINE]
+group-object WORD
+description! LINE
+@x:ptp A
+enrollment! {selfsigned|terminal|url WORD}
+subject-name! LINE
+revocation-check! {none|crl|ocsp}
+rsakeypair! WORD
+@x:kronp A
+cli LINE
+@x:krono A
+policy-list WORD
+@x:ccfg A
+{contact-email-addr|profile|active|destination} [LINE]
+@l A
+flowcontrol! {none|hardware|software}
+@c R
+spanning-tree extend system-id
+ip dhcp bootp ignore
+ip route A.B.C.D A.B.C.D dhcp
+ip route vrf WORD LINE
+ip route A.B.C.D A.B.C.D {loopback|tunnel|dialer|port-channel} <0-2147483647> [LINE]
+ip static route bfd IF A.B.C.D
+ipv6 neighbor X:X::X IF MAC
+ip nat inside source static A.B.C.D interface IF
+ip nat inside destination list WORD pool WORD
+ip nat translation {timeout|tcp-timeout|udp-timeout|icmp-timeout|dns-timeout|syn-timeout|finrst-timeout}! {never|<0-536870>}
+ip nat log translations syslog
+router ospfv3 <1-65535> > isis
+ip pim {bsr-candidate|rp-candidate}! LINE
+ip community-list LINE
+crypto isakmp key {0|6} WORD address A.B.C.D [A.B.C.D]
+crypto isakmp keepalive! <10-3600> [LINE]
+crypto isakmp nat keepalive! <5-3600>
+crypto isakmp identity! {address|hostname|dn}
+crypto isakmp profile WORD > isapr
+crypto isakmp client configuration group WORD > isag
+crypto dynamic-map WORD <1-65535> > cdyn
+crypto map WORD <1-65535> ipsec-isakmp dynamic WORD
+crypto map WORD local-address! IF
+crypto keyring WORD > ckr
+ip sla reaction-configuration <1-2147483647>! LINE
+ip sla enable reaction-alerts
+track <1-1000> rtr <1-2147483647> [{reachability|state}] > track
+parameter-map type inspect WORD > pmt
+ip inspect {log drop-pkt|tcp LINE|udp LINE|audit-trail}
+ip ips LINE
+ip nbar custom LINE
+voice service voip > sip
+gateway > gw
+sip-ua > sip
+chat-script WORD LINE
+controller LINE > ctl
+mpls ip
+mpls label LINE
+bfd-template {single-hop|multi-hop} WORD > bfdt
+ip domain round-robin
+~ip dns server
+ip tcp window-size! <0-1073741823>
+ip tcp {path-mtu-discovery|selective-ack|timestamp|ecn}
+ip tcp mss! <68-10000>
+ip options! {drop|ignore}
+ip cef load-sharing algorithm! LINE
+@x:isag R
+{key|dns|wins|domain|pool|acl|netmask|max-users|max-logins}! LINE
+{save-password|include-local-lan|pfs}
+@x:isapr R
+{keyring|match|isakmp|client|virtual-template|description|set} LINE
+@x:cdyn R
+match address! WORD
+set {transform-set|pfs|security-association|peer|isakmp-profile}! LINE
+reverse-route
+@x:ckr R
+pre-shared-key address A.B.C.D [A.B.C.D] key WORD
+@x:pmt R
+{max-incomplete|one-minute|tcp|udp|audit-trail|alert|sessions|dns-timeout|icmp}! LINE
+@x:sip R
+{allow-connections|sip-server|registrar|authentication|sip|h323|fax} [LINE]
+@x:gw R
+timer LINE
+@x:ctl R
+{channel-group|framing|linecode|clock|pri-group|description}! LINE
+@x:bfdt R
+{interval|authentication}! LINE
+@x:track L
+delay down <0-180> up <0-180>
+object <1-1000> weight <0-255>
+threshold {weight|percentage|metric} LINE
+@x:pmapc A
+drop log
+@i R
+.ip address dhcp
+ip address dhcp {hostname WORD|client-id IF} => ipDhcpH
+ip unnumbered! IF
+ip ospf ttl-security hops! <1-254>
+ip ospf <1-65535> area WORD secondaries none
+ip rip triggered
+ip eigrp <1-65535>
+~ip next-hop-self eigrp <1-65535>
+ip nat enable
+ip tcp intercept
+ip route-cache {flow|cef|same-interface|policy}
+ip verify unicast reverse-path [WORD]
+ip dhcp client {client-id IF|hostname WORD|lease LINE|request LINE}
+ip dhcp relay information trusted
+ipv6 nd {suppress-ra|dad attempts! <0-600>|prefix default LINE|autoconfig LINE|ns-interval! <1000-3600000>|reachable-time! <0-3600000>}
+ipv6 address WORD X:X::X/P
+ipv6 dhcp client pd WORD
+ipv6 verify unicast LINE
+ipv6 inspect WORD {in|out}
+standby use-bia
+standby [<0-4095>] follow WORD
+vrrp <1-255> address-family {ipv4|ipv6}
+~cdp log mismatch duplex
+cdp tlv LINE
+rate-limit {input|output} LINE
+{priority-group|custom-queue-list|bridge-group} <1-255>
+{random-detect|fair-queue} [LINE]
+crypto ipsec LINE
+service-policy type LINE
+service instance <1-4000> ethernet > srvi
+plim LINE
+{full-duplex|half-duplex} => duplexOld
+dot1x {pae {authenticator|supplicant|both}|credentials WORD}
+mpls {ip|mtu <64-65535>}
+@x:srvi R
+{encapsulation|rewrite|bridge-domain} LINE
+@r:ospf L
+area WORD sham-link A.B.C.D A.B.C.D [LINE]
+area WORD virtual-link A.B.C.D authentication [message-digest]
+area WORD virtual-link A.B.C.D {message-digest-key|authentication-key} LINE
+default-information originate route-map WORD
+distance <1-255> A.B.C.D A.B.C.D [WORD]
+distribute-list prefix WORD {in|out} [IF]
+{nsr|discard-route {internal|external}|mpls ldp sync|mpls traffic-eng LINE}
+{domain-id|domain-tag|priority}! WORD
+limit retransmissions LINE
+queue-depth {hello|update} LINE
+redistribute {bgp|ospf|isis} WORD [LINE]
+redistribute maximum-prefix! <1-4294967295>
+redistribute {static|connected|rip|eigrp <1-65535>} subnets route-map WORD
+redistribute {static|connected|rip|eigrp <1-65535>} route-map WORD [LINE]
+@c S
+ip dhcp snooping glean
+macro global LINE
+@i S
+.switchport port-security aging time <0-1440>
+switchport port-security aging time <0-1440> type {absolute|inactivity} => agingT
+switchport trunk pruning vlan! {none|VLANS|add VLANS|remove VLANS|except VLANS}
+switchport voice detect cisco-phone [full-duplex]
+switchport vlan mapping LINE
+channel-group <1-48> mode {active|passive|on|desirable|auto} force => chSil
+lacp {max-bundle! <1-8>|fast-switchover}
+pagp learn-method! {aggregation-port|physical-port}
+dot1x {max-reauth-req|max-req}! <1-10>
+authentication {control-direction {in|both}|fallback WORD|timer {reauthenticate|inactivity|restart} WORD}
+ip admission WORD
+queue-set! <1-2>
+srr-queue bandwidth limit! <10-90>
+mls qos {vlan-based|dscp-mutation WORD}
+ip igmp {max-groups! <0-4294967294>|filter <1-4294967295>}
+ip device tracking maximum! <0-65535>
+~vtp
+snmp trap mac-notification {added|removed}
+{small-frame violation-rate|errdisable timeout interval}! <1-10000>
+udld disable
+l2protocol-tunnel [LINE]
+media-type! {sfp|rj45|auto-select}
+`);
+CX.hostMany = X => X.no ? undefined : (X.go(['ip', 'host', X.w[2], X.w[3]].join(' ')), true);
+CX.snmpOff = X => { if (!X.no) return X.say('% Incomplete command.'), true; snap(); xcDel(X.d, '', 'snmp-server'); if (X.d.xc?.['']) X.d.xc[''] = X.d.xc[''].filter(l => !/^snmp-server/.test(l)); if (X.d.snmp) delete X.d.snmp; return X.ok() };
+CX.ipDhcpH = X => 'ip address dhcp';
+CX.duplexOld = X => X.no ? 'no duplex' : 'duplex ' + X.w[0].split('-')[0];
+CX.agingT = X => { if (X.no) return; X.go('switchport port-security aging time ' + X.w[4]); X.go('switchport port-security aging type ' + X.w[6]); return true };
+
+/* show ip dhcp binding / pool as IOS prints them (routers and the 3650) */
+const dhcpHead = 'Bindings from all pools not associated with VRF:\nIP address          Client-ID/              Lease expiration        Type\n                    Hardware address/\n                    User name';
+function dhcpRow(b) {
+  const x = S.d.find(y => y.id == b.id), id = x ? '01' + mac(x, typeof b.p == 'number' ? b.p : 0).replace(/\./g, '') : '', t = new Date(Date.now() + 864e5), p2 = n => String(n).padStart(2, '0');
+  return b.ip.padEnd(20) + (id.match(/.{1,4}/g) || []).join('.').padEnd(24) + (MON[t.getMonth()] + ' ' + p2(t.getDate()) + ' ' + t.getFullYear() + ' ' + p2(t.getHours() % 12 || 12) + ':' + p2(t.getMinutes()) + ' ' + (t.getHours() < 12 ? 'AM' : 'PM')).padEnd(24) + 'Automatic'
+}
+function dhcpPoolTxt(d, q) {
+  const a = num(q.net) & num(q.mask), n = q.net && q.mask ? (~num(q.mask) >>> 0) - 1 : 0, ip = v => [24, 16, 8, 0].map(s => v >>> s & 255).join('.'), L = (d.binds || []).filter(b => n && (num(b.ip) & num(q.mask)) === a).length, k = (s, v) => ' ' + s.padEnd(31) + ': ' + v;
+  return 'Pool ' + q.name + ' :\n' + [k('Utilization mark (high/low)', '100 / 0'), k('Subnet size (first/next)', '0 / 0'), k('Total addresses', n), k('Leased addresses', L), k('Pending event', 'none')].join('\n') + (n > 0 ? '\n 1 subnet is currently in the pool :\n Current index        IP address range                    Leased addresses\n ' + ip((a >>> 0) + 1 + L).padEnd(21) + (ip((a >>> 0) + 1).padEnd(17) + '- ' + ip((a >>> 0) + n)).padEnd(36) + L : '\n 0 subnet is currently in the pool :')
+}
+const dhcpShow = {
+  'show ip dhcp binding [A.B.C.D]': (d, w) => dhcpHead + '\n' + (d.binds || []).filter(b => !w[4] || b.ip == w[4]).map(dhcpRow).join('\n'),
+  'show ip dhcp pool [WORD]': (d, w) => (d.pools || []).filter(q => !w[4] || q.name == w[4]).map(q => dhcpPoolTxt(d, q)).join('\n\n') || null
+};
+/* interface Vlan1 always exists on a switch */
+function vlanIp(d, v) {
+  if (v == 1 && !d.svi?.[1]) return 'Vlan1 is administratively down, line protocol is down\n  Internet protocol processing disabled';
+  return d.svi?.[v] ? ipIfBlock(d, 'v' + v) : "% Invalid input detected at '^' marker."
+}
+const cNone = () => null, cAgain = f => (d, w, X) => { const s = f(w); return s == null ? null : X.next(d, s, X.m, X.say) && null };
+cShows('A', {
+  'show cdp neighbors IF [detail]': (d, w) => {
+    const p = keyOfNm(d, w[3]), n = pname(d, p), o = cOut(d, 'show cdp neighbors' + (w[4] ? ' detail' : ''));
+    if (w[4]) return o.split(/(?=^-{5,})/m).filter(b => b.includes('Interface: ' + ifLong(d, p)) || new RegExp('Interface: ' + n + '\\b').test(b)).join('');
+    const L = o.split('\n'), h = L.findIndex(l => /^Device ID/.test(l)), sh = [n, n.replace(/^g/, 'Gi').replace(/^f/, 'Fa'), n.replace(/^g/, 'Gig ').replace(/^f/, 'Fas ')];
+    return h < 0 ? o : L.slice(0, h + 1).concat(L.slice(h + 1).filter(l => sh.some(s => new RegExp(s.replace('/', '\\/') + '\\s').test(l)))).join('\n')
+  },
+  'show interfaces IF description': (d, w) => { const L = cOut(d, 'show interfaces description').split('\n'), p = keyOfNm(d, w[2]), n = pname(d, p); return [L[0], ...L.slice(1).filter(l => [n, n.replace(/^g/, 'Gi'), n.replace(/^f/, 'Fa')].includes(l.split(/\s+/)[0]))].join('\n') },
+  'clear interface IF': cNone, 'show protocols IF': (d, w) => { const p = keyOfNm(d, w[2]), f = d.if[p], u = cUp(d, p); return ifLong(d, p) + ' is ' + (u ? 'up' : 'down') + ', line protocol is ' + (u ? 'up' : 'down') + (f?.ip ? '\n  Internet address is ' + f.ip + '/' + maskBits(f.mask) : '') },
+  'show ntp information': () => 'Ntp Software Name     :      Cisco-ntpv4\nNtp Software Version  :      Cisco-ntpv4-1.0\nNtp Software Vendor   :      CISCO\nNtp System Type       :      Cisco IOS',
+  'show crypto key mypubkey all': cAgain(() => 'show crypto key mypubkey rsa'), 'show secure bootset': d => xcHas(d, '', 'secure boot-image') || xcHas(d, '', 'secure boot-config') ? 'IOS resilience router id NETLAB\n\nIOS image resilience version 15.1 activated' : '%IOS image and configuration resilience is not active',
+  'show redundancy': () => 'Redundancy is not enabled on this platform', 'show {usbflash0:|usb0:}': () => '%Error opening usbflash0:/ (No such device)',
+  '{mkdir|rmdir|cd} [WORD]': cNone, 'rename WORD WORD': (d, w) => { const a = w[1].replace(/^flash:\/?/, ''), b = w[2].replace(/^flash:\/?/, ''); if (d.files?.[a] == null) return '%Error renaming ' + w[1] + ' (No such file)'; snap(); d.files[b] = d.files[a]; delete d.files[a]; save(); return null },
+  'show running-config view full': (d) => cOut(d, 'show running-config'), 'show errdisable flap-values': () => 'ErrDisable Reason    Flaps    Time (sec)\n-----------------    ------   ----------\npagp-flap              3       30\ndtp-flap               3       30\nlink-flap              5       10',
+  'configure {memory|network}': cNone, 'show {tcp|udp}': d => 'Proto               Remote      Port      Local       Port  In Out  Stat TTY OutputIF',
+  'show calendar': d => cOut(d, 'show clock').replace(/^\*?/, ''), 'calendar set LINE': cNone, 'clock {update-calendar|read-calendar}': cNone
+}, '#');
+cShows('R', {
+  'show ip route bgp': () => null, 'show ipv6 route eigrp': () => null, 'show ipv6 route {local|summary}': (d, w) => { const o = cOut(d, 'show ipv6 route'), L = o.split('\n'); if (w[3] == 'local') return L.filter((l, i) => !/^[A-KM-Z]+ +\S+:/.test(l) && !(/^ +via/.test(l) && !/^L /.test(L[i - 1] || ''))).join('\n'); const n = k => L.filter(l => new RegExp('^' + k + ' ').test(l)).length; return 'IPv6 routing table name is default(0) global scope - ' + ['C', 'L', 'S', 'O'].reduce((s, k) => s + n(k), 0) + ' entries\nRoute Source    Networks\nconnected       ' + n('C') + '\nlocal           ' + n('L') + '\nstatic          ' + n('S') + '\nospf 1          ' + n('O') },
+  'show ipv6 general-prefix': d => xcL(d, '').filter(l => /^ipv6 general-prefix /.test(l)).map(l => { const w = l.split(' '); return 'IPv6 Prefix ' + w[2] + ', acquired via Manual configuration\n  ' + w[3] }).join('\n') || null, 'clear ipv6 route {*|WORD}': cNone,
+  'show ip eigrp topology WORD': d => cOut(d, 'show ip eigrp topology'), 'show ip eigrp <1-65535> {topology|neighbors|interfaces}': (d, w) => cOut(d, 'show ip eigrp ' + w[4]), 'show ip eigrp accounting': d => 'EIGRP-IPv4 Accounting for AS(' + (d.eigrp?.as || 0) + ')', 'show ip rip neighbors': cNone,
+  'show vrrp all': d => cOut(d, 'show vrrp'),
+  'show ip helper-address': d => 'Interface            Helper-Address  VPN VRG Name     VRG State', 'show ip nat nvi {translations|statistics}': cNone, 'show ip bgp neighbors A.B.C.D {advertised-routes|routes|received-routes}': cNone,
+  'show crypto engine connections active': () => 'Crypto Engine Connections\n\n   ID  Type    Algorithm           Encrypt  Decrypt LastSeqN IP-Address', 'show crypto pki {certificates|trustpoints}': cNone,
+  'show ip interface {tunnel|dialer} <0-2147483647>': (d, w) => { const n = cIfName(d, w[3] + w[4]); return xcL(d, '').includes('interface ' + n) ? n + ' is down, line protocol is down' + (xcHas(d, 'interface ' + n, 'ip address') ? '\n  Internet address is ' + xcHas(d, 'interface ' + n, 'ip address').split(' ').slice(2).join(' ') : '\n  Internet protocol processing disabled') : "% Invalid input detected at '^' marker." },
+  'show {dialer|c2900|c1900}': cNone, 'show policy-map type inspect [zone-pair] [sessions]': cNone, 'show ip inspect {sessions|config|all}': cNone, 'show ip flow interface': d => cPorts(d).filter(p => xcL(d, 'interface ' + pname(d, p)).some(l => /^ip flow /.test(l))).map(p => ifLong(d, p) + '\n  ' + xcL(d, 'interface ' + pname(d, p)).filter(l => /^ip flow /.test(l)).join('\n  ')).join('\n') || null,
+  'show ip multicast': d => '  Multicast Routing: ' + (xcHas(d, '', 'ip multicast-routing') ? 'enabled' : 'disabled') + '\n  Multicast Multipath: disabled', 'show ip pim rp mapping': () => 'PIM Group-to-RP Mappings', 'show controllers': d => cPorts(d).map(p => 'Interface ' + ifLong(d, p) + '\n  Hardware is iGbE onboard').join('\n'),
+  'show ip sla application': () => '        IP Service Level Agreements\nVersion: Round Trip Time MIB 2.2.0, Infrastructure Engine-III', 'show ip cef IF': (d, w) => { const n = ifLong(d, keyOfNm(d, w[3])), L = cOut(d, 'show ip cef').split('\n'); return [L[0], ...L.slice(1).filter(l => l.includes(n))].join('\n') }, 'show ip cef summary': d => 'IPv4 CEF is enabled and running\nVRF Default\n ' + (cOut(d, 'show ip cef').split('\n').filter(l => /^\d/.test(l)).length) + ' prefixes', 'show bfd neighbors [details]': cNone, 'show ip admission {cache|configuration}': cNone
+}, 'e');
+cShows('S', {
+  'show ip arp vlan <1-4094>': d => cOut(d, 'show ip arp'),
+  'show port-security interface IF address': (d, w) => { const L = cOut(d, 'show port-security address').split('\n'), n = pname(d, keyOfNm(d, w[3])), f = n.replace(/^f/, 'Fa').replace(/^g/, 'Gi'); return L.filter(l => !/\d{4}\.|[0-9a-f]{4}\.[0-9a-f]{4}/i.test(l) || new RegExp('\\b(' + n + '|' + f + ')\\b').test(l)).join('\n') },
+  'clear {mac address-table|mac-address-table}': cAgain(() => 'clear mac address-table dynamic'), 'clear mac-address-table dynamic': cAgain(() => 'clear mac address-table dynamic'),
+  'show spanning-tree mst interface IF': (d, w) => pname(d, keyOfNm(d, w[4])) + ' of MST0 is designated forwarding\nEdge port: no             (default)        port guard : none        (default)\nLink type: point-to-point (auto)           bpdu filter: disable     (default)\nBoundary : internal                        bpdu guard : disable     (default)',
+  'show vtp {devices|interface}': (d, w) => w[2] == 'devices' ? 'Retrieving information from the VTP domain. Waiting for 5 seconds.' : 'Interface            VTP Status\n------------------------------------\n' + cPorts(d).map(p => ifLong(d, p).padEnd(21) + 'enabled').join('\n'),
+  'show arp access-list [WORD]': d => xcL(d, '').filter(l => /^arp access-list /.test(l)).map(l => 'ARP access list ' + l.split(' ')[2] + '\n' + xcL(d, l).map(x => '    ' + x).join('\n')).join('\n') || null,
+  'show mls qos {queue-set|aggregate-policer} [WORD]': cNone, 'show auto qos interface': cNone, 'show voice vlan': cNone, 'show monitor detail': d => cOut(d, 'show monitor'), 'show ip igmp snooping querier': () => 'Vlan      IP Address               IGMP Version   Port\n-------------------------------------------------------------',
+  'show env stack': () => 'System Temperature Value: 35 Degree Celsius\nSystem Temperature State: GREEN', 'show switch {stack-ports|neighbors}': (d, w) => w[2] == 'neighbors' ? '  Switch #    Port 1       Port 2\n  --------    ------       ------\n      1        None         None' : '  Switch #    Port 1       Port 2\n  --------    ------       ------\n    1          Down         Down',
+  'show platform port-asic LINE': cNone, 'show macsec {summary|interface IF}': cNone, 'show link state group [detail]': () => 'Link State Group: 1      Status: Disabled, Down\nLink State Group: 2      Status: Disabled, Down', 'show flowcontrol [interface IF]': d => 'Port       Send FlowControl  Receive FlowControl  RxPause TxPause\n           admin    oper     admin    oper\n---------  -------- -------- -------- --------    ------- -------\n' + cPorts(d).map(p => pname(d, p).replace(/^f/, 'Fa').padEnd(11) + 'Unsupp.  Unsupp.  off      off         0       0').join('\n')
+}, 'e');
+cShows('R', dhcpShow);
+cShows('3', dhcpShow);
 document.head.insertAdjacentHTML('beforeend', "<style>/* ===== New design: colors, top bar, equipment bar, minimap, color terminal ===== */\n\n/* theme colors (dark is the default, set on <html> in index.html) */\n:root[data-theme=dark] {\n  --bg: #0f1720; --panel: #141f2b; --ink: #d7e3ec; --line: #26384a; --acc: #3cc4a0;\n  --cab: #3d5468; --bad: #f07a7a; --muted: #8aa0b2; --term: #0a1118; --side: #121c27;\n  --pc-f: #0c447c; --pc-s: #4a9be6; --sw-f: #27500a; --sw-s: #74b02e;\n  --rt-f: #633806; --rt-s: #ef9f27; --sv-f: #3c3489; --sv-s: #8f88e6;\n  --t-prompt: #5dcaa5; --t-ok: #97c459; --t-err: #f09595; --t-dim: #8aa0b2;\n}\n:root[data-theme=light], :root:not([data-theme]) {\n  --bg: #eef2f5; --panel: #fff; --ink: #16242e; --line: #cfd9e0; --acc: #0f7c68;\n  --cab: #8ea3b3; --bad: #c73a3a; --muted: #5d7180; --term: #f7f9fb; --side: #f6f8fa;\n  --pc-f: #e6f1fb; --pc-s: #185fa5; --sw-f: #eaf3de; --sw-s: #3b6d11;\n  --rt-f: #faeeda; --rt-s: #a8650d; --sv-f: #eeedfe; --sv-s: #534ab7;\n  --t-prompt: #0f6e56; --t-ok: #3b6d11; --t-err: #b32d2d; --t-dim: #5d7180;\n}\n\n/* top bar: brand, lab tabs, tool buttons */\n#top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none }\n/* a drawing layer of its own: Safari could leave an old dark patch over the buttons when the bar grew to two rows */\n#top { will-change: transform }\n#brand { font-weight: 600; font-size: 16px; color: var(--acc); padding-inline-end: 4px }\n#top #tabs { flex: 1 1 auto; padding: 0 !important; min-width: 120px; overflow-x: auto; scrollbar-width: thin }\n#tabs > * { flex: 0 0 auto }\n#tabs button { border: 0; background: transparent; color: var(--muted); padding: 4px 10px }\n#tabs button.on { background: var(--line); color: var(--ink) }\n#top header { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; padding: 0; background: none; border: 0; gap: 2px; align-items: center }\n#top #pv, #top #sim { flex: 0 0 100% }\nheader button[id] { font-size: 0; min-width: 46px; height: 46px; padding: 3px 4px 2px; border: 0; background: transparent; color: var(--ink); border-radius: 8px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px }\nheader button[id]:hover { background: var(--line) }\nheader button[id].on { background: var(--acc); color: var(--panel) }\n/* icon on top, a small word under it */\nheader button[id]::after { content: ''; order: -1; width: 20px; height: 20px; flex: none; background: currentColor; -webkit-mask: var(--ic) center/contain no-repeat; mask: var(--ic) center/contain no-repeat }\nheader button[id]::before { content: attr(data-lb); font-size: 11px; line-height: 1.1; white-space: nowrap; color: var(--muted) }\nheader button[id].on::before { color: inherit }\n/* show the full words while arranging buttons, or while a button asks to confirm */\nheader button[id][data-ok], #arr.on { font-size: 13px; flex-direction: row; height: 34px; padding: 4px 10px }\nheader button[id][data-ok]::after, #arr.on::after, header button[id][data-ok]::before, #arr.on::before { display: none }\n#undo, #cable, #demo, #arr { margin-inline-start: 12px }\n#settings { font-size: 0 !important; position: relative !important; inset: auto !important; bottom: auto !important; right: auto !important; width: auto !important; height: 46px !important; border-radius: 7px !important; box-shadow: none !important; z-index: auto !important }\n\n/* equipment bar on the side of the canvas */\n#stage { flex: 1; display: flex; min-width: 0; min-height: 0; position: relative }\n#palette { flex: none; scrollbar-width: thin; width: 92px; background: var(--side); border-inline-start: 1px solid var(--line); padding: 8px 6px; display: flex; flex-direction: column; gap: 6px; overflow: auto }\n#ipmode { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; margin: 2px 0 }\n#ipmode > span { color: var(--muted); min-width: 70px }\n#ipmode label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; margin: 0 }\n#ipmode input { accent-color: var(--acc); width: 15px; height: 15px; margin: 0 }\n#ipmode button { padding: 2px 10px; font-size: 12px }\n#side input.auto { opacity: .65; cursor: default }\n#palette .pt { font-size: 11px; color: var(--muted); text-align: center; display: flex; align-items: center; justify-content: center; gap: 4px }\n#palette .pt button { all: unset; cursor: pointer; font-size: 12px; padding: 1px 5px; border-radius: 5px; color: var(--muted) }\n#palette .pt button:hover { color: var(--acc) }\n#palette.edit .pt button { background: var(--acc); color: var(--panel); font-size: 11px }\n#palette button.off { display: none }\n/* editing the equipment bar: red − hides an item, green + brings it back */\n#palette.edit button[data-add] { cursor: pointer; outline: 1px dashed var(--line); outline-offset: -1px; position: relative }\n#palette.edit button[data-add]::before { content: '−'; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; line-height: 15px; border-radius: 50%; background: #d12f2f; color: #fff; font-weight: 700; font-size: 13px }\n#palette.edit button[data-add].off { display: flex; opacity: .45 }\n#palette.edit button[data-add].off::before { content: '+'; background: #23834f }\n#palette button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 9px; font-size: 12px; line-height: 1.2; touch-action: none; cursor: grab }\n#palette button svg { width: 46px; height: 26px; flex: none; background: none; pointer-events: none }\n#palette button small { color: var(--muted); font-size: 10px }\n#palette button[data-add=pc] { border-color: var(--pc-s); background: color-mix(in srgb, var(--pc-s) 14%, transparent) }\n#palette button[data-add=sw] { border-color: var(--sw-s); background: color-mix(in srgb, var(--sw-s) 14%, transparent) }\n#palette button[data-add=rt] { border-color: var(--rt-s); background: color-mix(in srgb, var(--rt-s) 14%, transparent) }\n#palette button[data-add=sv] { border-color: var(--sv-s); background: color-mix(in srgb, var(--sv-s) 14%, transparent) }\n#ghost { position: fixed; z-index: 50; pointer-events: none; opacity: .8; transform: translate(-50%, -50%) }\n@media (max-width: 700px) { #palette { width: 70px } #palette button small { display: none } }\n\n/* canvas */\nsvg#net { background: radial-gradient(color-mix(in srgb, var(--ink) 13%, transparent) 1px, transparent 1px) 0 0/22px 22px }\n.vz text { font-size: 11px; text-anchor: start; stroke: none !important }\n\n/* minimap (top-left corner of the canvas) */\n#mini { position: absolute; bottom: 10px; left: 10px; width: 130px; height: 84px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; z-index: 4; cursor: pointer; opacity: .92; direction: ltr }\n#mini[hidden] { display: none }\n#mini svg { width: 100%; height: 100%; display: block; background: none }\n\n/* side panel and terminal */\naside { background: var(--side) }\n#term { background: var(--term) !important; border: 1px solid var(--line); line-height: 1.55 }\n#term .tp { color: var(--t-prompt) }\n#term .tok { color: var(--t-ok) }\n#term .terr { color: var(--t-err) }\n#term .tdim { color: var(--t-dim) }\n#ports { display: flex; flex-direction: column; gap: 2px; font-size: 12px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel) }\n#ports .r { display: flex; justify-content: space-between; gap: 8px; direction: ltr }\n#ports .r span:first-child { color: var(--muted) }\n#ports i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 6px }\n@media (max-width: 700px) { #top { gap: 4px; padding: 4px 6px } #top header { flex: 1 1 100%; justify-content: center } #undo, #cable, #demo, #arr { margin-inline-start: 4px } header button[id] { min-width: 34px; height: 34px } header button[id]::before { display: none } }\n@media (max-width: 700px) { #mini { width: 96px; height: 62px } }\n#tabs .tabpen { padding: 4px 6px; color: var(--muted); font-size: 13px }\n#tabs .tabpen:hover { color: var(--acc) }\n#tabs input { width: 130px; padding: 3px 8px; direction: rtl }\n/* customize toolbar: buttons keep their icon and word; a red − (hide) or green + (show) badge in the corner */\nheader button[id].off:not(#arr) { display: none }\nheader.arr button[id]:not(#arr) { outline: 1px dashed var(--line); outline-offset: -1px; cursor: move;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, radial-gradient(circle at 9px 9px, #d12f2f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id].off:not(#arr) { display: inline-flex; opacity: .5;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, linear-gradient(#fff, #fff) 8px 5px / 2px 8px no-repeat, radial-gradient(circle at 9px 9px, #23834f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id]:not(#arr)::before { content: attr(data-lb); display: block; width: auto; height: auto; line-height: 1.1; margin: 0; border-radius: 0; background: none; color: var(--muted); font-weight: 400; font-size: 11px }\n\n/* drop-down lists: the same look in Safari as in Chrome (Safari draws small grey ones by default) */\nselect { -webkit-appearance: none; appearance: none; background: var(--bg) url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' fill='none' stroke='%237f93a3' stroke-width='1.6'/></svg>\") no-repeat right 9px center !important; color: var(--ink); border: 1px solid var(--line); border-radius: 7px; font: inherit; padding: 5px 9px; padding-right: 26px !important; min-height: 28px }\n[dir=rtl] select:not([dir=ltr]) { background-position: left 9px center !important; padding-right: 9px !important; padding-left: 26px !important }\nhtml[lang=en] select { background-position: right 9px center !important; padding-left: 9px !important; padding-right: 26px !important }</style>");
 /* ===== New design: top bar with icons, equipment bar, device colors, VLAN zones, minimap, color terminal ===== */
 
@@ -18278,8 +18716,8 @@ const ICONS = {
   theme: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',
   settings: 'M10.3 4.3c.4-1.8 2.9-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.6c1.8.4 1.8 2.9 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.8 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-2.9 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.8-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-2.9 0-3.4a1.7 1.7 0 0 0 1-2.6c-.9-1.5.8-3.3 2.4-2.4c1 .6 2.3.1 2.6-1.1M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0'
 };
-const TIPS = { feedback: __t('דיווח על באג או הצעת רעיון', 2203), share: __t('שיתוף מעבדה בקישור / פתיחה מקישור', 2204), learn: __t('למידה: תרגילים, מצא את התקלה, Subnetting', 2205), undo: __t('ביטול (Ctrl+Z)', 2206), del: __t('מחיקה', 2207), cable: __t('כבלים', 2208), pdub: __t('פינג מהיר', 2209), simb: __t('סימולציה', 2210), audit: __t('בדיקת מעבדה', 70), write: __t('כתיבה (N)', 2211), demo: __t('רשת לדוגמה', 2212), open: __t('פתיחת קובץ pkt', 2213), imp: __t('ייבוא', 2214), exp: __t('ייצוא', 2215), reset: __t('איפוס מעבדה', 40), arr: __t('התאמת סרגל: סידור והסתרה של כפתורים', 2216), theme: __t('מצב כהה / בהיר', 2217), settings: __t('הגדרות', 2218) };
-const LABELS = { feedback: __t('משוב', 2219), share: __t('שיתוף', 2220), learn: __t('למידה', 2221), undo: LANG == 'en' ? 'Undo' : __t('ביטול', 30), del: __t('מחיקה', 2207), cable: __t('כבלים', 2208), pdub: __t('פינג', 2222), simb: __t('סימולציה', 2210), audit: __t('בדיקה', 2223), write: __t('כתיבה', 86), demo: __t('רשת לדוגמה', 2212), open: __t('פתיחה', 2224), imp: __t('ייבוא', 2214), exp: __t('ייצוא', 2215), reset: __t('איפוס', 106), arr: __t('התאמת סרגל', 2225), theme: __t('כהה / בהיר', 2226), settings: __t('הגדרות', 2218) };
+const TIPS = { feedback: __t('דיווח על באג או הצעת רעיון', 2204), share: __t('שיתוף מעבדה בקישור / פתיחה מקישור', 2205), learn: __t('למידה: תרגילים, מצא את התקלה, Subnetting', 2206), undo: __t('ביטול (Ctrl+Z)', 2207), del: __t('מחיקה', 2208), cable: __t('כבלים', 2209), pdub: __t('פינג מהיר', 2210), simb: __t('סימולציה', 2211), audit: __t('בדיקת מעבדה', 70), write: __t('כתיבה (N)', 2212), demo: __t('רשת לדוגמה', 2213), open: __t('פתיחת קובץ pkt', 2214), imp: __t('ייבוא', 2215), exp: __t('ייצוא', 2216), reset: __t('איפוס מעבדה', 40), arr: __t('התאמת סרגל: סידור והסתרה של כפתורים', 2217), theme: __t('מצב כהה / בהיר', 2218), settings: __t('הגדרות', 2219) };
+const LABELS = { feedback: __t('משוב', 2220), share: __t('שיתוף', 2221), learn: __t('למידה', 2222), undo: LANG == 'en' ? 'Undo' : __t('ביטול', 30), del: __t('מחיקה', 2208), cable: __t('כבלים', 2209), pdub: __t('פינג', 2223), simb: __t('סימולציה', 2211), audit: __t('בדיקה', 2224), write: __t('כתיבה', 86), demo: __t('רשת לדוגמה', 2213), open: __t('פתיחה', 2225), imp: __t('ייבוא', 2215), exp: __t('ייצוא', 2216), reset: __t('איפוס', 106), arr: __t('התאמת סרגל', 2226), theme: __t('כהה / בהיר', 2227), settings: __t('הגדרות', 2219) };
 const iconUrl = d => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='${d}'/></svg>`)}")`;
 
 function designTopBar() {
@@ -18320,21 +18758,21 @@ function designTopBar() {
 }
 
 /* --- equipment bar: big colored device buttons, click or drag onto the canvas --- */
-const PAL = { pc: [__t('מחשב', 2227), 'PC'], sv: [__t('שרת', 2228), 'Server'], sw: [__t("סוויץ'", 857), ''], rt: [__t('נתב', 856), ''] };
+const PAL = { pc: [__t('מחשב', 2228), 'PC'], sv: [__t('שרת', 2229), 'Server'], sw: [__t("סוויץ'", 857), ''], rt: [__t('נתב', 856), ''] };
 
 function designPalette() {
   const stage = document.createElement('div'), pal = document.createElement('div');
   stage.id = 'stage';
   pal.id = 'palette';
-  pal.innerHTML = __t('<div class="pt">ציוד <button id="paledit" title="הוספה או הסרה של ציוד בסרגל" aria-label="עריכת סרגל הציוד">✎</button></div>', 2229);
+  pal.innerHTML = __t('<div class="pt">ציוד <button id="paledit" title="הוספה או הסרה של ציוד בסרגל" aria-label="עריכת סרגל הציוד">✎</button></div>', 2230);
   svg.before(stage);
   stage.append(pal, svg);
-  stage.insertAdjacentHTML('beforeend', __t('<div id="mini" hidden title="מפה: לחצו או גררו כדי לזוז"><svg></svg></div>', 2230));
+  stage.insertAdjacentHTML('beforeend', __t('<div id="mini" hidden title="מפה: לחצו או גררו כדי לזוז"><svg></svg></div>', 2231));
   const order = ['pc', 'sw', 'rt', 'sv'];
   [...document.querySelectorAll('[data-add]')].sort((a, b) => order.indexOf(a.dataset.add) - order.indexOf(b.dataset.add)).forEach(b => {
     const t = b.dataset.add, m = b.dataset.model || '';
     b.classList.remove('off');
-    b.title = __t('לחצו או גררו אל המסך', 2231);
+    b.title = __t('לחצו או גררו אל המסך', 2232);
     b.innerHTML = `<svg viewBox="-44 -26 88 52"><g fill="var(--${t}-f)" stroke="var(--${t}-s)" stroke-width="2.5">${ICON[t]}</g></svg>${PAL[t][0]}<small>${m == '3650' ? '3650 · L3' : m || PAL[t][1]}</small>`;
     pal.append(b)
   });
@@ -18481,7 +18919,7 @@ function dhcpAsk(d) {
   d.gw = '';
   d.dns = '';
   save();
-  return 'DHCP failed. APIPA is being used: ' + f.ip + __t('\nרמז: אף שרת לא נתן כתובת. בדקו שהכבל מחובר ושבנתב מוגדר pool לרשת של המחשב:\n  ip dhcp pool LAN\n   network 192.168.1.0 255.255.255.0\n   default-router 192.168.1.254', 2232)
+  return 'DHCP failed. APIPA is being used: ' + f.ip + __t('\nרמז: אף שרת לא נתן כתובת. בדקו שהכבל מחובר ושבנתב מוגדר pool לרשת של המחשב:\n  ip dhcp pool LAN\n   network 192.168.1.0 255.255.255.0\n   default-router 192.168.1.254', 2233)
 }
 /* DHCP mode and still no real address: ask again (a cable or a pool may have been added since) */
 function dhcpRetry(d) {
@@ -18494,12 +18932,12 @@ function ipModeUI(d) {
   const ipIn = $('#side input[data-k="ip"]'), dh = $('#dh');
   if (dh) dh.hidden = true;
   if (!ipIn) return;
-  ipIn.closest('label').insertAdjacentHTML('beforebegin', __T(2234)`<div id="ipmode" role="radiogroup" aria-label="הגדרת כתובת IP"><span>הגדרת IP</span>
+  ipIn.closest('label').insertAdjacentHTML('beforebegin', __T(2235)`<div id="ipmode" role="radiogroup" aria-label="הגדרת כתובת IP"><span>הגדרת IP</span>
     <label><input type="radio" name="ipm" value="static" ${d.dhcpOn ? '' : 'checked'}> ידני (Static)</label>
-    <label><input type="radio" name="ipm" value="dhcp" ${d.dhcpOn ? 'checked' : ''}> DHCP</label>${d.dhcpOn ? __t('<button id="renew" title="לבקש כתובת מחדש מהשרת">חידוש</button>', 2233) : ''}</div>`);
+    <label><input type="radio" name="ipm" value="dhcp" ${d.dhcpOn ? 'checked' : ''}> DHCP</label>${d.dhcpOn ? __t('<button id="renew" title="לבקש כתובת מחדש מהשרת">חידוש</button>', 2234) : ''}</div>`);
   if (d.dhcpOn) ['ip', 'mask', 'gw', 'dns'].forEach(k => {
     const i = $('#side input[data-k="' + k + '"]');
-    if (i) { i.readOnly = true; i.classList.add('auto'); i.title = __t('הכתובת מגיעה מ-DHCP', 2235) }
+    if (i) { i.readOnly = true; i.classList.add('auto'); i.title = __t('הכתובת מגיעה מ-DHCP', 2236) }
   })
 }
 $('#side').addEventListener('change', e => {
@@ -18586,7 +19024,7 @@ function portSummary(d) {
     if (d.t == 'sw' && !up) continue;
     const c = !up ? 'var(--muted)' : off ? 'var(--bad)' : 'var(--t-ok)';
     const ip = d.t == 'rt' ? d.if[p]?.ip : d.sw?.[p]?.mode == 'trunk' ? 'trunk' : 'vlan ' + (d.sw?.[p]?.vlan || 1);
-    rows.push(`<div class="r"><span>${pname(d, p)}</span><span><i style="background:${c}"></i>${esc(off ? __t('כבוי', 1025) : !up ? __t('לא מחובר', 2236) : ip || __t('ללא IP', 2237))}</span></div>`)
+    rows.push(`<div class="r"><span>${pname(d, p)}</span><span><i style="background:${c}"></i>${esc(off ? __t('כבוי', 1025) : !up ? __t('לא מחובר', 2237) : ip || __t('ללא IP', 2238))}</span></div>`)
   }
   return rows.length ? `<div id="ports">${rows.join('')}</div>` : ''
 }
@@ -18653,8 +19091,8 @@ tabs = function() {
     const pen = document.createElement('button');
     pen.className = 'tabpen';
     pen.textContent = '✎';
-    pen.title = __t('שינוי שם המעבדה', 2238);
-    pen.setAttribute('aria-label', __t('שינוי שם המעבדה', 2238));
+    pen.title = __t('שינוי שם המעבדה', 2239);
+    pen.setAttribute('aria-label', __t('שינוי שם המעבדה', 2239));
     pen.onclick = renameTab;
     on.after(pen)
   }
@@ -18683,6 +19121,7 @@ function layers(core, outerFirst) {
 
 /* extra: commands that change state or print output, by topic */
 var extra = layers(cmdCore, [
+  cmdHost,
   cmdTable,
   cmdTableDrop,
   cmdOspf,
@@ -18744,6 +19183,7 @@ var config = layers(cfgCore, [
 var run = layers(runCore, [
   runAsk,
   runEcho,
+  runHost,
   runAlias,
   runRemoteSessions,
   runFiltersCdpSnooping,
@@ -18805,16 +19245,16 @@ portSummary = function(d) {
   for (let p = 0; p < ports(d); p++) {
     const up = linked(d, p), off = portOff(d, p);
     if (d.t == 'sw' && !up) continue;
-    const info = d.t == 'rt' ? d.if[p]?.ip || __t('ללא IP', 2237) : d.sw?.[p]?.mode == 'trunk' ? 'trunk' : 'vlan ' + (d.sw?.[p]?.vlan || 1);
+    const info = d.t == 'rt' ? d.if[p]?.ip || __t('ללא IP', 2238) : d.sw?.[p]?.mode == 'trunk' ? 'trunk' : 'vlan ' + (d.sw?.[p]?.vlan || 1);
     let c, s, x = '';
-    if (!up) c = 'var(--muted)', s = __t('לא מחובר', 2236), x = info;
+    if (!up) c = 'var(--muted)', s = __t('לא מחובר', 2237), x = info;
     else if (off) c = 'var(--bad)', s = __t('כבוי', 1025);
     else {
       const L = portLight(d, p) || {};
-      if (L.fill == LIGHT.on) c = 'var(--t-ok)', s = __t('דלוק', 2239), x = info;
-      else if (L.fill == LIGHT.stp) c = LIGHT.stp, s = __t('חסום (STP)', 2240), x = info;
-      else if (L.peerOff) c = 'var(--bad)', s = __t('למטה (הצד השני כבוי)', 2241);
-      else c = 'var(--bad)', s = __t('מתחבר...', 2242);
+      if (L.fill == LIGHT.on) c = 'var(--t-ok)', s = __t('דלוק', 2240), x = info;
+      else if (L.fill == LIGHT.stp) c = LIGHT.stp, s = __t('חסום (STP)', 2241), x = info;
+      else if (L.peerOff) c = 'var(--bad)', s = __t('למטה (הצד השני כבוי)', 2242);
+      else c = 'var(--bad)', s = __t('מתחבר...', 2243);
     }
     rows.push(`<div class="r"><span>${pname(d, p)}</span><span><i style="background:${c}"></i>${esc(s)}${x ? ` · <bdi dir="ltr">${esc(x)}</bdi>` : ''}</span></div>`)
   }

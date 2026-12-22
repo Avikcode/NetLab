@@ -63,4 +63,4 @@ def body(pg,errs):
     k=[x for x in bad if len(x)==2]
     print('ccna_topics bad',len(k),'checked',tot,'new spellings',new,'refused',len(k),'errors',errs)
     for x in k: print('BAD',x[0][-28:].ljust(28),'|',x[1].ljust(56),'|',','.join(bad[x]),'|',bad[x+('o',)][:60])
-session(body)
+if __name__=='__main__': session(body)

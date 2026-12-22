@@ -13,6 +13,7 @@ function layers(core, outerFirst) {
 
 /* extra: commands that change state or print output, by topic */
 var extra = layers(cmdCore, [
+  cmdHost,
   cmdTable,
   cmdTableDrop,
   cmdOspf,
@@ -74,6 +75,7 @@ var config = layers(cfgCore, [
 var run = layers(runCore, [
   runAsk,
   runEcho,
+  runHost,
   runAlias,
   runRemoteSessions,
   runFiltersCdpSnooping,

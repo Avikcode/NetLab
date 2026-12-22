@@ -2261,5 +2261,6 @@
  "אחרי כמה זמן בלי פעילות מנתקים את החיבור (במעבדה נשמר ומוצג בלבד, בלי השפעה)": "how long an idle session stays open (stored and shown only in this lab, no effect)",
  "לכמה זמן המחשב מקבל את הכתובת (במעבדה נשמר ומוצג בלבד, בלי השפעה)": "how long the computer keeps the address (stored and shown only in this lab, no effect)",
  "הודעות מערכת לא חותכות את השורה שמקלידים (במעבדה נשמר ומוצג בלבד, בלי השפעה)": "system messages do not break the line you type (stored and shown only in this lab, no effect)",
- "IP routing not enabled\nרמז: קודם מפעילים ניתוב בסוויץ' עם הפקודה ip routing.": "IP routing not enabled\nHint: first turn on routing on the switch with the ip routing command."
+ "IP routing not enabled\nרמז: קודם מפעילים ניתוב בסוויץ' עם הפקודה ip routing.": "IP routing not enabled\nHint: first turn on routing on the switch with the ip routing command.",
+ "\n\nרמז: כותבים nslookup ואז את השם, למשל nslookup www.lab.com": "\n\nHint: type nslookup and then the name, for example nslookup www.lab.com"
 }

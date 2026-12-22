@@ -126,7 +126,7 @@ function runRemoteSessions(d, line, next) {
     }
     const rm = m.rem.mode;
     if (/^(exit|logout|quit)$/i.test(c) && (rm.m == '>' || rm.m == '#') && !rm.ask) {
-      say(promptText(d) + ' ' + c);
+      say(promptText(d) + ' ' + (echoed(d) ? ECHO.line : c));
       const ip = m.rem.ip;
       delete m.rem;
       say('[Connection to ' + ip + ' closed by foreign host]');
@@ -149,7 +149,7 @@ function runRemoteSessions(d, line, next) {
   if (!m.ask && !m.xp && (m.m == '>' || m.m == '#' || d.t == 'pc' || d.t == 'sv')) {
     let r;
     if ((r = c.match(/^(?:ssh\s+-l\s+(\S+)\s+(\S+)|ssh\s+(\S+)@(\S+))$/i))) {
-      say(promptText(d) + ' ' + c);
+      say(promptText(d) + ' ' + (echoed(d) ? ECHO.line : c));
       const user = r[1] || r[3],
         ip = r[2] || r[4];
       if (num(ip) == null) {
@@ -185,7 +185,7 @@ function runRemoteSessions(d, line, next) {
       return
     }
     if ((r = c.match(/^(?:telnet\s+(\S+))$/i)) && d.t != 'sv' || (r = c.match(/^telnet\s+(\S+)$/i))) {
-      say(promptText(d) + ' ' + c);
+      say(promptText(d) + ' ' + (echoed(d) ? ECHO.line : c));
       const ip = r[1];
       if (num(ip) == null) {
         say('% Unknown command or computer name, or unable to find computer address');

@@ -875,7 +875,16 @@ function aclId(d, name, ext) {
   return d.an[name]
 }
 /* the words after permit/deny. Returns {rule} | {bad: index of the wrong word} | {inc: true} */
+/* short words of an ACL line: perm tcp any any eq teln, esta, rang */
+const ACEW = ['established', 'log', 'log-input', 'range', 'eq', 'neq', 'gt', 'lt', 'fragments', 'dscp', 'precedence', 'time-range', 'echo', 'echo-reply', 'unreachable', 'host', 'any'];
+function aceFull(a, ext, v6) {
+  return a.map((x, i) => {
+    const w = x.toLowerCase(), L = ext && !i ? (v6 ? ['ipv6', ...APROTO.slice(1)] : APROTO) : /^(eq|neq|gt|lt|range)$/i.test(a[i - 1] || '') ? Object.keys(PNUM) : ACEW, h = L.filter(k => k.startsWith(w));
+    return w.length < 2 || !/^[a-z]/.test(w) || L.includes(w) || h.length != 1 || /^time-range$/i.test(a[i - 1] || '') ? x : h[0]
+  })
+}
 function aceParse(a, ext, v6) {
+  a = aceFull(a, ext, v6);
   let i = 0, r = {};
   const adr = () => {
     const x = (a[i] || '').toLowerCase();
@@ -951,6 +960,7 @@ function aceAdd(X, id, w, at) {
   let e;
   if (act == 'remark') e = { rem: w.slice(1).join(' ') };
   else {
+    w = [w[0], ...aceFull(w.slice(1), isExt(id))];
     const p = aceParse(w.slice(1), isExt(id));
     if (p.inc) return say('% Incomplete command.'), true;
     if (p.bad != null) return bad(at + 1 + p.bad);
@@ -1059,6 +1069,7 @@ CX.ace6 = X => {
   const { d, m, no, say, bad } = X, A = d.acl6[m.x.path.split(' ')[2]] = d.acl6[m.x.path.split(' ')[2]] || [];
   let w = X.w, seq = null, at = 0;
   if (w[0] == 'sequence') { seq = +w[1]; w = w.slice(2); at = 2 }
+  if (w[0] != 'remark' && w.length > 1) w = [w[0], ...aceFull(w.slice(1), true, true)];
   const text = w.slice(1).join(' ');
   if (no) { snap(); const i = A.findIndex(r => seq != null ? r.seq == seq : r.text == text && r.act == w[0]); if (i >= 0) A.splice(i, 1); return X.ok() }
   if (!w.length || w.length < 2) return say('% Incomplete command.'), true;
@@ -1082,6 +1093,7 @@ CX.v6filt = ({ d, m, w, no, ok }) => { snap(); d.v6f = d.v6f || {}; cKeys(d, m).
 /* ---------- interfaces ---------- */
 /* interface range f0/1 - 5 , f0/7 | vlan 1 - 3 | g0/1 - 2 */
 CX.range = X => {
+  if (X.no) return X.bad(1);
   const { d, m, w, say, bad } = X, txt = w.slice(2).join(' ').toLowerCase().replace(/\s*-\s*/g, '-').replace(/\s*,\s*/g, ','), P = [], V = [];
   for (const part of txt.split(',')) {
     let r = part.match(/^vlan\s*(\d+)(?:-(?:vlan\s*)?(\d+))?$/);
@@ -1453,6 +1465,9 @@ function runAlias(d, line, next) {
   }
   /* on the 3650 the ports of a real switch are g1/0/N: the same port here is f0/N */
   if (d.model == '3650') line = line.replace(/\b(?:gigabitethernet|gig|gi|g)\s*1\/0\/(\d+)/gi, 'f0/$1');
+  line = line.replace(/^(\s*)(?:teln|telne)(?=\s)/i, '$1telnet');
+  if (/^\s*(enable|disable)\s+\d+\s*$/i.test(line) && m && !m.ask) line = line.trim().split(/\s/)[0];
+  if (/^\s*do\s+reload\s*$/i.test(line) && m && m.m != '>' && m.m != '#') { modes[d.id] = { m: '#', p: 0 }; line = 'reload' }
   /* ssh options in any order: ssh -v 2 -l admin 10.0.0.1 */
   if (/^\s*ssh\s/i.test(line)) line = line.replace(/\s-(v\s+[12]|c\s+\S+|m\s+\S+|p\s+\d+)(?=\s)/gi, '');
   return next(d, line)
@@ -1588,3 +1603,31 @@ switchport priority {default <0-7>|extend {cos <0-7>|trust}}
 CX.enSec0 = X => X.no ? 'enable secret' : 'enable secret ' + X.w[3];
 CX.mstAbort = X => { delete X.m.x; X.m.m = 'c'; return true };
 CX.chSil = X => X.no ? undefined : 'channel-group ' + X.w[1] + ' mode ' + X.w[3];
+
+/* back to the default, and the words that may be shortened (vtp mode serv, span mode rapi) */
+cTable(`
+@c A
+login block-for! [LINE] => noLB
+@c S
+.vtp mode {server|client|transparent|off}
+vtp {mode|domain|password|version}! [WORD] => noVtp
+spanning-tree mode! {pvst|rapid-pvst|mst} => noStpM
+.spanning-tree vlan VLANS root {primary|secondary}
+errdisable recovery interval! [<30-86400>] => noErrI
+udld enable => noUdld
+.errdisable recovery cause {all|arp-inspection|bpduguard|channel-misconfig|dhcp-rate-limit|dtp-flap|gbic-invalid|link-flap|loopback|mac-limit|pagp-flap|port-mode-failure|psecure-violation|security-violation|sfp-config-mismatch|storm-control|udld|vmps}
+@r:rip L
+distance! [<1-255>] => noDist
+@r:eigrp L
+distance eigrp! [<1-255>] [<1-255>] => noDist
+distance! [<1-255>] => noDist
+variance! [<1-128>] => noVar
+`);
+const xOrGo = f => X => { if (!X.no) return X.go(X.c) || true; snap(); f(X.d); return X.ok() };
+CX.noLB = xOrGo(d => delete d.lblock);
+CX.noVtp = X => { if (!X.no) return X.go(X.c) || true; snap(); const v = X.d.vtp || {}; delete v[{ mode: 'mode', domain: 'dom', password: 'pass', version: 'ver' }[X.w[1]]]; return X.ok() };
+CX.noStpM = xOrGo(d => delete d.stpMode);
+CX.noErrI = xOrGo(d => { if (d.errrec) delete d.errrec.int });
+CX.noUdld = xOrGo(d => delete d.udld);
+CX.noDist = X => { if (!X.no) return X.go(X.c) || true; snap(); delete (X.m.proto == 'rip' ? X.d.rip : X.d.eigrp).dist; return X.ok() };
+CX.noVar = xOrGo(d => delete d.eigrp.var);

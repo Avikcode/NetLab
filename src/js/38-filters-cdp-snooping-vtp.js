@@ -39,6 +39,7 @@ function pipeFilter(lines, kind, pat) {
     re = new RegExp(pat.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
   }
   if (kind == 'include') return lines.filter(l => re.test(l));
+  if (kind == 'count') return ['Number of lines which match regexp = ' + lines.filter(l => re.test(l)).length];
   if (kind == 'exclude') return lines.filter(l => !re.test(l));
   if (kind == 'begin') {
     const i = lines.findIndex(l => re.test(l));
@@ -60,7 +61,7 @@ function runFiltersCdpSnooping(d, line, next) {
     let pm;
     if ((pm = c.match(/^(.*?\S)\s*\|\s*(\w+)\s+(.+)$/))) {
       const w = pm[2].toLowerCase(),
-        kind = ['include', 'exclude', 'begin', 'section'].find(k => k.startsWith(w));
+        kind = ['include', 'exclude', 'begin', 'section', 'count'].find(k => k.startsWith(w));
       if (kind) {
         const r = runCap(d, pm[1]),
           echo = r.echo.endsWith(pm[1]) ? r.echo.slice(0, r.echo.length - pm[1].length) + c : r.echo + ' | ' + pm[2] + ' ' + pm[3],

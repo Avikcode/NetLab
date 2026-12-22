@@ -24,7 +24,7 @@ function poolOf(d, md) {
   return POOLS.get(k)
 }
 /* abbreviations everybody uses although another command starts the same way */
-const PREFER = { 'show log': 'logging', 'show ver': 'version', 'show arp': 'arp', net: 'network', dis: 'disable', 'show st': 'startup-config', 'show int': 'interfaces', 'show cl': 'clock', 'show fl': 'flash' };
+const PREFER = { 'router os': 'ospf', 'router osp': 'ospf', 'router o': 'ospf', 'show log': 'logging', 'show ver': 'version', 'show arp': 'arp', net: 'network', dis: 'disable', 'show st': 'startup-config', 'show int': 'interfaces', 'show cl': 'clock', 'show fl': 'flash' };
 /* every command, without the lines that start with a value (10 permit ... belongs only to the ACL mode) */
 function allPool() {
   if (!POOLS.has(CMDS.length)) POOLS.set(CMDS.length, CMDS.filter(p => p[p[0] == 'no' ? 1 : 0] != '*'));
@@ -38,7 +38,51 @@ function check(c, d, md) {
   if (r.t) return r;
   if (md != '>' && md != '#' && md != 'c' && (q = checkIn(c, poolOf(d, 'c'))).t) return q;
   if ((q = checkIn(c, allPool())).t) return q;
+  /* "no" + any command that exists, with its value: no hostname R1, no duplex full */
+  if (/^no\s+\S/i.test(c) && md != '>' && md != '#') {
+    const p = check(c.trim().slice(3).trim(), d, md);
+    if (p.t && !/^(no|do|show|exit|end|interface range) ?/.test(p.t)) return { t: 'no ' + p.t }
+  }
   return r.err == 'bad' ? q : r
+}
+/* The full spelling of a command: only the command words change, values stay as typed */
+function fullCmd(d, c, md) {
+  const t = check(c, d, md).t, a = c.trim().split(/\s+/), b = t?.split(' ');
+  return !t ? c : a.length != b.length ? t : b.map((x, i) => x.startsWith(a[i].toLowerCase()) ? x : a[i]).join(' ')
+}
+/* A command that no layer accepted is tried again: in full words, from global config, and "no X value" as "no X" */
+const NO_CUT = /^no (switchport|ip|ipv6|spanning-tree( vlan \S+)?|router .*|area \S+|neighbor \S+|interface .*|vlan|username|crypto .*|address-family.*)$/, BADOUT = /Invalid input|Incomplete command|No such|not exist/;
+function retryCmd(d, c, m, say, keep) {
+  if (d.t != 'rt' && d.t != 'sw' || m.ask || m.xp || m.m == '>' || /^(ping|trace)/i.test(c)) return false;
+  const f = fullCmd(d, c, m.m), L = [], add = (l, md) => { if ((l != c || md != m.m) && !L.some(x => x[0] == l && x[1] == md)) L.push([l, md]) }, sub = m.m != '#' && m.m != 'c';
+  add(f, m.m);
+  if (/^no /i.test(f)) for (let w = f.split(' '); w.length > 2;) { w = w.slice(0, -1); if (NO_CUT.test(w.join(' '))) break; add(w.join(' '), m.m) }
+  if (sub && checkIn(f, poolOf(d, 'c')).t) for (const [l] of [[f], ...L.slice()]) add(l, 'c');
+  const was = JSON.stringify(m);
+  for (const [l, md] of L) {
+    const o = [], back = () => { Object.keys(m).forEach(k => delete m[k]); Object.assign(m, JSON.parse(was)) };
+    let live = false;
+    if (md != m.m) { ['range', 's', 'svi', 'lo', 'proto', 'po', 'svir', 'x', 'line2'].forEach(k => delete m[k]); m.m = md }
+    const r = extra(d, l, m, s => live ? say(s) : o.push(s));
+    if (r && !o.some(s => BADOUT.test(s))) { live = true; o.forEach(s => say(s)); return true }
+    back()
+  }
+  return false
+}
+function extraTry(d, c, m, say) {
+  if (d.t != 'rt' && d.t != 'sw') return extra(d, c, m, say);
+  const o = [], was = JSON.stringify(m);
+  let live = false;
+  const r = extra(d, c, m, s => live ? say(s) : o.push(s));
+  live = true;
+  if (r && m.m != '>' && o.some(s => /Invalid input|Incomplete command/.test(s))) {
+    const now = JSON.stringify(m), set = j => { Object.keys(m).forEach(k => delete m[k]); Object.assign(m, JSON.parse(j)) };
+    set(was);
+    if (retryCmd(d, c, m, say)) return true;
+    set(now)
+  }
+  o.forEach(s => say(s));
+  return r
 }
 function checkIn(c, CMDS) {
   const t = c.trim().replace(/^(sh\w*)\s+(fl\w*):/i, '$1 flash').replace(/\b(gigabitethernet|gig|gi|g|fastethernet|fas|fa|f)\s*(?=\d+\/)/gi, x => x[0]).split(/\s+/);
@@ -76,7 +120,7 @@ function runCiscoErrors(d, line, next) {
     say = s => out(d, s + '\n'),
     pr = promptText(d);
   if (v.err) {
-    say(pr + ' ' + c);
+    say(pr + ' ' + (echoed(d) ? ECHO.line : c));
     const tk = [...c.matchAll(/\S+/g)],
       at = tk[v.i + dw]?.index || 0;
     if (v.err == 'inc') {
@@ -94,7 +138,7 @@ function runCiscoErrors(d, line, next) {
     return
   }
   if (d.t == 'sw' && (m.m == 'c' || m.m == 'v') && /^vlan \d+$/.test(v.t)) {
-    say(pr + ' ' + c);
+    say(pr + ' ' + (echoed(d) ? ECHO.line : c));
     m.m = 'v';
     m.vl = +v.t.split(' ')[1];
     vlanMake(d, m.vl);
@@ -103,12 +147,13 @@ function runCiscoErrors(d, line, next) {
     return
   }
   if (isNoop(v.t) || v.t == 'enable' && m.m == '#') {
-    say(pr + ' ' + c);
+    say(pr + ' ' + (echoed(d) ? ECHO.line : c));
     if (v.t == 'disable' && m.m == '#') m.m = '>';
     prompt_();
     return
   }
   /* show commands go on with the full words, so any short form (sh ip ro, sh ip prot) works; the screen keeps what was typed (ECHO) */
   if (/^show /.test(v.t)) return next(d, (/^do\s/i.test(c) ? 'do ' : '') + v.t);
+  if ((m.m == '>' || m.m == '#') && v.t != 'write memory') return next(d, fullCmd(d, c, m.m));
   return next(d, v.t == 'write memory' ? 'write' : line)
 }

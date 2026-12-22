@@ -55,7 +55,7 @@ function runCore(d, line) {
     a: '(config-nacl)#'
   })[echoed(d) ? ECHO.mode : m.m] : 'C:\\>') + ' ' + (m.ask ? '****' : echoed(d) ? ECHO.line : c));
   if (!c) return;
-  if (extra(d, c, m, say)) return;
+  if (extraTry(d, c, m, say)) return;
   if (r = c.match(/^ping\s+(-t\s+)?(\S+?)(\s+-t)?$/i)) {
     stop();
     const ip = resolve(d, r[2]),
@@ -69,7 +69,7 @@ function runCore(d, line) {
       timer = setInterval(one, 900);
       say('(Ctrl+C לעצירה)')
     } else
-      for (let i = 0; i < 4; i++) one();
+      for (let i = 0; i < (m.pn || 4); i++) one();
     return
   }
   if (c == 'cls') {
@@ -119,5 +119,5 @@ function runCore(d, line) {
     '#': '>',
     '>': '>'
   } [m.m];
-  else if (!(/^no\s+sh/i.test(c) && m.m == 'i')) say("% Invalid input detected at '^' marker. (הפקודה לא קיימת במצב הנוכחי, או לא נתמכה)")
+  else if (!retryCmd(d, c, m, say) && !(/^no\s+sh/i.test(c) && m.m == 'i')) say("% Invalid input detected at '^' marker. (הפקודה לא קיימת במצב הנוכחי, או לא נתמכה)")
 }
