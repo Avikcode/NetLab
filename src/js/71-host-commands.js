@@ -57,6 +57,7 @@ function cmdHost(d, c, m, say, next) {
   let r;
   if (r = t.match(/^ipconfig (\d\S*) (\S+)(?: (\S+))?$/)) {
     if ([r[1], r[2], ...(r[3] ? [r[3]] : [])].some(x => num(x) == null)) return ok('Invalid IP address, mask or gateway');
+    if (hostIpErr(r[1], r[2])) return ok(hostIpErr(r[1], r[2]));
     snap(); f.ip = r[1]; f.mask = r[2]; if (r[3]) d.gw = r[3]; d.dhcpOn = false; save(); draw(); return ok()
   }
   if (/^netstat( -[anobr]+| -r)?$/.test(t) && !/-\w*r/.test(t)) return ok('Active Connections\n\n  Proto  Local Address          Foreign Address        State' + (/-\w*[an]/.test(t) && d.t == 'sv' && f.ip ? ['80', '443', '53'].map(p => '\n  TCP    ' + (f.ip + ':' + p).padEnd(23) + '0.0.0.0:0              LISTENING').join('') : ''));

@@ -2286,5 +2286,15 @@
  "+ סוויץ 3560": "+ Switch 3560",
  "+ סוויץ 3650": "+ Switch 3650",
  "+ נתב 2901": "+ Router 2901",
- "+ נתב 4331": "+ Router 4331"
+ "+ נתב 4331": "+ Router 4331",
+ "לא ניתן לתת את הכתובת ": "The address ",
+ " לציוד קצה: ": " cannot be given to an end device: ",
+ "היא שמורה לשימוש מיוחד.": "it is reserved for special use.",
+ "זו כתובת הרשת עצמה.": "it is the address of the network itself.",
+ "זו כתובת ה-broadcast של הרשת.": "it is the broadcast address of the network.",
+ " במסכה ": " With the mask ",
+ " אפשר מ-": " use ",
+ "רמז: זו כתובת הרשת עצמה, אי אפשר לתת אותה לממשק": "Hint: this is the address of the network itself, an interface cannot have it",
+ "רמז: זו כתובת ה-broadcast של הרשת, אי אפשר לתת אותה לממשק": "Hint: this is the broadcast address of the network, an interface cannot have it",
+ " עד ": " to "
 }

@@ -2264,6 +2264,16 @@ I18N_EN = [
 "This is a configuration command. First type enable and conf t, and then: ",
 "This is a configuration command. First type conf t, and then: ",
 "Hint: on the 3560 first type: switchport trunk encapsulation dot1q",
+"The address ",
+" cannot be given to an end device: ",
+"it is reserved for special use.",
+"it is the address of the network itself.",
+"it is the broadcast address of the network.",
+" With the mask ",
+" use ",
+" to ",
+"Hint: this is the address of the network itself, an interface cannot have it",
+"Hint: this is the broadcast address of the network, an interface cannot have it",
 "Report a bug or suggest an idea",
 "Share a lab by link / open from a link",
 "Learning: exercises, find the fault, Subnetting",
@@ -18436,6 +18446,7 @@ function cmdHost(d, c, m, say, next) {
   let r;
   if (r = t.match(/^ipconfig (\d\S*) (\S+)(?: (\S+))?$/)) {
     if ([r[1], r[2], ...(r[3] ? [r[3]] : [])].some(x => num(x) == null)) return ok('Invalid IP address, mask or gateway');
+    if (hostIpErr(r[1], r[2])) return ok(hostIpErr(r[1], r[2]));
     snap(); f.ip = r[1]; f.mask = r[2]; if (r[3]) d.gw = r[3]; d.dhcpOn = false; save(); draw(); return ok()
   }
   if (/^netstat( -[anobr]+| -r)?$/.test(t) && !/-\w*r/.test(t)) return ok('Active Connections\n\n  Proto  Local Address          Foreign Address        State' + (/-\w*[an]/.test(t) && d.t == 'sv' && f.ip ? ['80', '443', '53'].map(p => '\n  TCP    ' + (f.ip + ':' + p).padEnd(23) + '0.0.0.0:0              LISTENING').join('') : ''));
@@ -18814,6 +18825,57 @@ function cfgHardware(d, next) {
   const s = next(d);
   return d.t == 'sw' ? s.replace(/^( switchport mode trunk\n)((?: .*\n)*?)( switchport trunk encapsulation .*\n)/gm, '$3$1$2') : s
 }
+/* ===== An address that no device may have: the network itself (192.168.10.0/24), the broadcast (192.168.10.255/24), 0.x / 127.x / 224 and up =====
+   PC, laptop, printer, server: the field keeps the text in red, nothing is saved, and a message explains (hostIpErr).
+   Router / switch interface: "Bad mask /24 for address ..." as IOS prints it. /31 and /32 have no network or broadcast address. */
+const ipText = n => [24, 16, 8, 0].map(s => n >>> s & 255).join('.');
+/* 'net' | 'bc' | 'class' | '' */
+function ipKind(ip, mask) {
+  const n = num(ip), m = num(mask);
+  if (n == null) return '';
+  const a = n >>> 24;
+  if (a == 0 || a == 127 || a > 223) return 'class';
+  if (m == null || (~m >>> 0) < 2) return '';
+  const net = (n & m) >>> 0, bc = (net | ~m) >>> 0;
+  return n == net ? 'net' : n == bc ? 'bc' : ''
+}
+function hostIpErr(ip, mask) {
+  const k = ipKind(ip, mask);
+  if (!k) return '';
+  const head = __t('לא ניתן לתת את הכתובת ', 2213) + ip + __t(' לציוד קצה: ', 2214);
+  if (k == 'class') return head + __t('היא שמורה לשימוש מיוחד.', 2215);
+  const net = (num(ip) & num(mask)) >>> 0, bc = (net | ~num(mask)) >>> 0;
+  return head + (k == 'net' ? __t('זו כתובת הרשת עצמה.', 2216) : __t('זו כתובת ה-broadcast של הרשת.', 2217)) + __t(' במסכה ', 2218) + mask + __t(' אפשר מ-', 2219) + ipText(net + 1) + __t(' עד ', 2220) + ipText(bc - 1) + '.'
+}
+/* runs before the handler that saves the field (06-actions.js) */
+$('#side').addEventListener('change', e => {
+  const k = e.target.dataset?.k, d = cur();
+  if (k != 'ip' && k != 'mask' || !d || d.t != 'pc' && d.t != 'sv') return;
+  $('#iperr')?.remove();
+  const L = f => $('#side input[data-k="' + f + '"]');
+  const msg = L('ip') && L('mask') ? hostIpErr(L('ip').value.trim(), L('mask').value.trim()) : '';
+  ['ip', 'mask'].forEach(f => { if (L(f)) L(f).style.borderColor = '' });
+  if (!msg) {
+    /* the other field may still wait for its save (it was red until now) */
+    const o = L(k == 'ip' ? 'mask' : 'ip'), f = iface(d, 0), ok = k == 'ip' ? 'mask' : 'ip', v = o?.value.trim();
+    if (v && num(v) != null && v != f[ok] && num(e.target.value.trim()) != null) f[ok] = v;
+    return
+  }
+  e.stopImmediatePropagation();
+  e.target.style.borderColor = 'var(--bad)';
+  e.target.closest('label').insertAdjacentHTML('afterend', '<div id="iperr" role="alert">' + esc(msg).replace(/\d+(\.\d+){3}/g, '<bdi dir="ltr">$&</bdi>') + '</div>')
+}, true);
+document.head.insertAdjacentHTML('beforeend', '<style>#iperr{color:var(--bad);font-size:12.5px;line-height:1.45;margin:2px 0 6px}</style>');
+function cmdBadAddress(d, c, m, say, next) {
+  const r = m.m == 'i' && c.match(/^ip\s+ad\w*\s+(\d\S*)\s+(\d\S*)(\s+s\w*)?$/i);
+  if (r && ipKind(r[1], r[2])) {
+    const k = ipKind(r[1], r[2]);
+    say(k == 'class' ? 'Not a valid host address - ' + r[1] : 'Bad mask /' + maskLen(r[2]) + ' for address ' + r[1]);
+    if (k != 'class') say(k == 'net' ? __t('רמז: זו כתובת הרשת עצמה, אי אפשר לתת אותה לממשק', 2221) : __t('רמז: זו כתובת ה-broadcast של הרשת, אי אפשר לתת אותה לממשק', 2222));
+    return true
+  }
+  return next(d, c, m, say)
+}
 document.head.insertAdjacentHTML('beforeend', "<style>/* ===== New design: colors, top bar, equipment bar, minimap, color terminal ===== */\n\n/* theme colors (dark is the default, set on <html> in index.html) */\n:root[data-theme=dark] {\n  --bg: #0f1720; --panel: #141f2b; --ink: #d7e3ec; --line: #26384a; --acc: #3cc4a0;\n  --cab: #3d5468; --bad: #f07a7a; --muted: #8aa0b2; --term: #0a1118; --side: #121c27;\n  --pc-f: #0c447c; --pc-s: #4a9be6; --sw-f: #27500a; --sw-s: #74b02e;\n  --rt-f: #633806; --rt-s: #ef9f27; --sv-f: #3c3489; --sv-s: #8f88e6;\n  --t-prompt: #5dcaa5; --t-ok: #97c459; --t-err: #f09595; --t-dim: #8aa0b2;\n}\n:root[data-theme=light], :root:not([data-theme]) {\n  --bg: #eef2f5; --panel: #fff; --ink: #16242e; --line: #cfd9e0; --acc: #0f7c68;\n  --cab: #8ea3b3; --bad: #c73a3a; --muted: #5d7180; --term: #f7f9fb; --side: #f6f8fa;\n  --pc-f: #e6f1fb; --pc-s: #185fa5; --sw-f: #eaf3de; --sw-s: #3b6d11;\n  --rt-f: #faeeda; --rt-s: #a8650d; --sv-f: #eeedfe; --sv-s: #534ab7;\n  --t-prompt: #0f6e56; --t-ok: #3b6d11; --t-err: #b32d2d; --t-dim: #5d7180;\n}\n\n/* top bar: brand, lab tabs, tool buttons */\n#top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none }\n/* a drawing layer of its own: Safari could leave an old dark patch over the buttons when the bar grew to two rows */\n#top { will-change: transform }\n#brand { font-weight: 600; font-size: 16px; color: var(--acc); padding-inline-end: 4px }\n#top #tabs { flex: 1 1 auto; padding: 0 !important; min-width: 120px; overflow-x: auto; scrollbar-width: thin }\n#tabs > * { flex: 0 0 auto }\n#tabs button { border: 0; background: transparent; color: var(--muted); padding: 4px 10px }\n#tabs button.on { background: var(--line); color: var(--ink) }\n#top header { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; padding: 0; background: none; border: 0; gap: 2px; align-items: center }\n#top #pv, #top #sim { flex: 0 0 100% }\nheader button[id] { font-size: 0; min-width: 46px; height: 46px; padding: 3px 4px 2px; border: 0; background: transparent; color: var(--ink); border-radius: 8px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px }\nheader button[id]:hover { background: var(--line) }\nheader button[id].on { background: var(--acc); color: var(--panel) }\n/* icon on top, a small word under it */\nheader button[id]::after { content: ''; order: -1; width: 20px; height: 20px; flex: none; background: currentColor; -webkit-mask: var(--ic) center/contain no-repeat; mask: var(--ic) center/contain no-repeat }\nheader button[id]::before { content: attr(data-lb); font-size: 11px; line-height: 1.1; white-space: nowrap; color: var(--muted) }\nheader button[id].on::before { color: inherit }\n/* show the full words while arranging buttons, or while a button asks to confirm */\nheader button[id][data-ok], #arr.on { font-size: 13px; flex-direction: row; height: 34px; padding: 4px 10px }\nheader button[id][data-ok]::after, #arr.on::after, header button[id][data-ok]::before, #arr.on::before { display: none }\n#undo, #demo, #arr { margin-inline-start: 12px }\n#settings { font-size: 0 !important; position: relative !important; inset: auto !important; bottom: auto !important; right: auto !important; width: auto !important; height: 46px !important; border-radius: 7px !important; box-shadow: none !important; z-index: auto !important }\n\n/* equipment bar on the side of the canvas */\n#stage { flex: 1; display: flex; min-width: 0; min-height: 0; position: relative }\n#palette { flex: none; scrollbar-width: thin; width: 92px; background: var(--side); border-inline-start: 1px solid var(--line); padding: 8px 6px; display: flex; flex-direction: column; gap: 6px; overflow: auto }\n#ipmode { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; margin: 2px 0 }\n#ipmode > span { color: var(--muted); min-width: 70px }\n#ipmode label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; margin: 0 }\n#ipmode input { accent-color: var(--acc); width: 15px; height: 15px; margin: 0 }\n#ipmode button { padding: 2px 10px; font-size: 12px }\n#side input.auto { opacity: .65; cursor: default }\n#palette .pt { font-size: 11px; color: var(--muted); text-align: center; display: flex; align-items: center; justify-content: center; gap: 4px }\n#palette .pt button { all: unset; cursor: pointer; font-size: 12px; padding: 1px 5px; border-radius: 5px; color: var(--muted) }\n#palette .pt button:hover { color: var(--acc) }\n#palette.edit .pt button { background: var(--acc); color: var(--panel); font-size: 11px }\n#palette button.off { display: none }\n/* editing the equipment bar: red − hides an item, green + brings it back */\n#palette.edit button[data-g] { cursor: pointer; outline: 1px dashed var(--line); outline-offset: -1px; position: relative }\n#palette.edit button[data-g]::before { content: '−'; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; line-height: 15px; border-radius: 50%; background: #d12f2f; color: #fff; font-weight: 700; font-size: 13px }\n#palette.edit button[data-g].off { display: flex; opacity: .45 }\n#palette.edit button[data-g].off::before { content: '+'; background: #23834f }\n#palette > button, #palfly button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 9px; font-size: 12px; line-height: 1.2; touch-action: none; cursor: grab }\n#palette > button svg, #palfly button svg { width: 46px; height: 26px; flex: none; background: none; pointer-events: none }\n#palette > button small, #palfly button small { color: var(--muted); font-size: 10px }\n#palette button[data-g=pc], #palfly button[data-add=pc] { border-color: var(--pc-s); background: color-mix(in srgb, var(--pc-s) 14%, transparent) }\n#palette button[data-g=sw], #palfly button[data-add=sw] { border-color: var(--sw-s); background: color-mix(in srgb, var(--sw-s) 14%, transparent) }\n#palette button[data-g=rt], #palfly button[data-add=rt] { border-color: var(--rt-s); background: color-mix(in srgb, var(--rt-s) 14%, transparent) }\n#palette button[data-g=sv], #palfly button[data-add=sv] { border-color: var(--sv-s); background: color-mix(in srgb, var(--sv-s) 14%, transparent) }\n#palette > #cable { cursor: pointer; border-color: var(--line); margin-bottom: 4px }\n#palette > #cable svg { width: 24px; height: 24px }\n#palette > #cable.on { background: var(--acc); border-color: var(--acc); color: var(--panel) }\n/* a small arrow: this button opens a list */\n#palette button[aria-haspopup] { position: relative }\n#palette button[aria-haspopup]::after { content: ''; position: absolute; top: 50%; inset-inline-end: 3px; margin-top: -4px; border: 4px solid transparent; border-inline-start-color: var(--muted); border-inline-end-width: 0 }\n#palette button[aria-expanded=true] { outline: 2px solid var(--acc); outline-offset: -1px }\n#palfly { position: absolute; z-index: 20; display: grid; grid-template-columns: repeat(auto-fit, 84px); width: max-content; max-width: min(286px, 70vw); gap: 6px; padding: 8px; background: var(--side); border: 1px solid var(--line); border-radius: 11px; box-shadow: 0 6px 24px rgba(0, 0, 0, .35) }\n#palfly[hidden], #palfly button[hidden] { display: none }\nhtml[lang=en] #hint { left: 104px }\n#palfly.gone { opacity: 0; pointer-events: none }\n#palfly .pfh { grid-column: 1 / -1; font-size: 11px; color: var(--muted) }\n#palette .pt button#palsize { display: grid; place-items: center; padding: 2px }\n#palsize svg { width: 13px; height: 13px; display: block; background: none; transform: scaleX(-1) }\n[dir=rtl] #palsize svg { transform: none }\n#palette.small #palsize svg { transform: none }\n[dir=rtl] #palette.small #palsize svg { transform: scaleX(-1) }\n#palette.small { width: 50px; padding: 6px 4px }\n#palette.small .pt { flex-direction: column-reverse; gap: 2px }\n#palette.small .pt span, #palette.small > button span, #palette.small > button small { display: none }\n#palette.small > button { padding: 5px 0 }\n#palette.small > button svg { width: 32px; height: 20px }\n#palette.small > #cable svg { width: 20px; height: 20px }\n#palette.small button[aria-haspopup]::after { inset-inline-end: 1px; border-width: 3px; border-inline-end-width: 0 }\n#ghost { position: fixed; z-index: 50; pointer-events: none; opacity: .8; transform: translate(-50%, -50%) }\n@media (max-width: 700px) { #palette { width: 70px } #palette > button small, #palfly button small { display: none } }\n\n/* canvas */\nsvg#net { background: radial-gradient(color-mix(in srgb, var(--ink) 13%, transparent) 1px, transparent 1px) 0 0/22px 22px }\n.vz text { font-size: 11px; text-anchor: start; stroke: none !important }\n\n/* minimap (top-left corner of the canvas) */\n#mini { position: absolute; bottom: 10px; left: 10px; width: 130px; height: 84px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; z-index: 4; cursor: pointer; opacity: .92; direction: ltr }\n#mini[hidden] { display: none }\n#mini svg { width: 100%; height: 100%; display: block; background: none }\n\n/* side panel and terminal */\naside { background: var(--side) }\n#term { background: var(--term) !important; border: 1px solid var(--line); line-height: 1.55 }\n#term .tp { color: var(--t-prompt) }\n#term .tok { color: var(--t-ok) }\n#term .terr { color: var(--t-err) }\n#term .tdim { color: var(--t-dim) }\n#ports { display: flex; flex-direction: column; gap: 2px; font-size: 12px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel) }\n#ports .r { display: flex; justify-content: space-between; gap: 8px; direction: ltr }\n#ports .r span:first-child { color: var(--muted) }\n#ports i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 6px }\n@media (max-width: 700px) { #top { gap: 4px; padding: 4px 6px } #top header { flex: 1 1 100%; justify-content: center } #undo, #demo, #arr { margin-inline-start: 4px } header button[id] { min-width: 34px; height: 34px } header button[id]::before { display: none } }\n@media (max-width: 700px) { #mini { width: 96px; height: 62px } }\n#tabs .tabpen { padding: 4px 6px; color: var(--muted); font-size: 13px }\n#tabs .tabpen:hover { color: var(--acc) }\n#tabs input { width: 130px; padding: 3px 8px; direction: rtl }\n/* customize toolbar: buttons keep their icon and word; a red − (hide) or green + (show) badge in the corner */\nheader button[id].off:not(#arr) { display: none }\nheader.arr button[id]:not(#arr) { outline: 1px dashed var(--line); outline-offset: -1px; cursor: move;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, radial-gradient(circle at 9px 9px, #d12f2f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id].off:not(#arr) { display: inline-flex; opacity: .5;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, linear-gradient(#fff, #fff) 8px 5px / 2px 8px no-repeat, radial-gradient(circle at 9px 9px, #23834f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id]:not(#arr)::before { content: attr(data-lb); display: block; width: auto; height: auto; line-height: 1.1; margin: 0; border-radius: 0; background: none; color: var(--muted); font-weight: 400; font-size: 11px }\n\n/* drop-down lists: the same look in Safari as in Chrome (Safari draws small grey ones by default) */\nselect { -webkit-appearance: none; appearance: none; background: var(--bg) url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' fill='none' stroke='%237f93a3' stroke-width='1.6'/></svg>\") no-repeat right 9px center !important; color: var(--ink); border: 1px solid var(--line); border-radius: 7px; font: inherit; padding: 5px 9px; padding-right: 26px !important; min-height: 28px }\n[dir=rtl] select:not([dir=ltr]) { background-position: left 9px center !important; padding-right: 9px !important; padding-left: 26px !important }\nhtml[lang=en] select { background-position: right 9px center !important; padding-left: 9px !important; padding-right: 26px !important }</style>");
 /* ===== New design: top bar with icons, equipment bar, device colors, VLAN zones, minimap, color terminal ===== */
 
@@ -18838,8 +18900,8 @@ const ICONS = {
   theme: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',
   settings: 'M10.3 4.3c.4-1.8 2.9-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.6c1.8.4 1.8 2.9 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.8 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-2.9 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.8-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-2.9 0-3.4a1.7 1.7 0 0 0 1-2.6c-.9-1.5.8-3.3 2.4-2.4c1 .6 2.3.1 2.6-1.1M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0'
 };
-const TIPS = { feedback: __t('דיווח על באג או הצעת רעיון', 2213), share: __t('שיתוף מעבדה בקישור / פתיחה מקישור', 2214), learn: __t('למידה: תרגילים, מצא את התקלה, Subnetting', 2215), undo: __t('ביטול (Ctrl+Z)', 2216), del: __t('מחיקה', 2217), cable: __t('כבלים', 2218), pdub: __t('פינג מהיר', 2219), simb: __t('סימולציה', 2220), audit: __t('בדיקת מעבדה', 70), write: __t('כתיבה (N)', 2221), demo: __t('רשת לדוגמה', 2222), open: __t('פתיחת קובץ pkt', 2223), imp: __t('ייבוא', 2224), exp: __t('ייצוא', 2225), reset: __t('איפוס מעבדה', 40), arr: __t('התאמת סרגל: סידור והסתרה של כפתורים', 2226), theme: __t('מצב כהה / בהיר', 2227), settings: __t('הגדרות', 2228) };
-const LABELS = { feedback: __t('משוב', 2229), share: __t('שיתוף', 2230), learn: __t('למידה', 2231), undo: LANG == 'en' ? 'Undo' : __t('ביטול', 30), del: __t('מחיקה', 2217), cable: __t('כבלים', 2218), pdub: __t('פינג', 2232), simb: __t('סימולציה', 2220), audit: __t('בדיקה', 2233), write: __t('כתיבה', 86), demo: __t('רשת לדוגמה', 2222), open: __t('פתיחה', 2234), imp: __t('ייבוא', 2224), exp: __t('ייצוא', 2225), reset: __t('איפוס', 106), arr: __t('התאמת סרגל', 2235), theme: __t('כהה / בהיר', 2236), settings: __t('הגדרות', 2228) };
+const TIPS = { feedback: __t('דיווח על באג או הצעת רעיון', 2223), share: __t('שיתוף מעבדה בקישור / פתיחה מקישור', 2224), learn: __t('למידה: תרגילים, מצא את התקלה, Subnetting', 2225), undo: __t('ביטול (Ctrl+Z)', 2226), del: __t('מחיקה', 2227), cable: __t('כבלים', 2228), pdub: __t('פינג מהיר', 2229), simb: __t('סימולציה', 2230), audit: __t('בדיקת מעבדה', 70), write: __t('כתיבה (N)', 2231), demo: __t('רשת לדוגמה', 2232), open: __t('פתיחת קובץ pkt', 2233), imp: __t('ייבוא', 2234), exp: __t('ייצוא', 2235), reset: __t('איפוס מעבדה', 40), arr: __t('התאמת סרגל: סידור והסתרה של כפתורים', 2236), theme: __t('מצב כהה / בהיר', 2237), settings: __t('הגדרות', 2238) };
+const LABELS = { feedback: __t('משוב', 2239), share: __t('שיתוף', 2240), learn: __t('למידה', 2241), undo: LANG == 'en' ? 'Undo' : __t('ביטול', 30), del: __t('מחיקה', 2227), cable: __t('כבלים', 2228), pdub: __t('פינג', 2242), simb: __t('סימולציה', 2230), audit: __t('בדיקה', 2243), write: __t('כתיבה', 86), demo: __t('רשת לדוגמה', 2232), open: __t('פתיחה', 2244), imp: __t('ייבוא', 2234), exp: __t('ייצוא', 2235), reset: __t('איפוס', 106), arr: __t('התאמת סרגל', 2245), theme: __t('כהה / בהיר', 2246), settings: __t('הגדרות', 2238) };
 const iconUrl = d => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='${d}'/></svg>`)}")`;
 
 function designTopBar() {
@@ -18880,12 +18942,12 @@ function designTopBar() {
 }
 
 /* --- equipment bar: big colored device buttons, click or drag onto the canvas --- */
-const PAL = { pc: [__t('מחשב', 2237), 'PC'], sv: [__t('שרת', 2238), 'Server'], sw: [__t("סוויץ'", 857), ''], rt: [__t('נתב', 856), ''] };
+const PAL = { pc: [__t('מחשב', 2247), 'PC'], sv: [__t('שרת', 2248), 'Server'], sw: [__t("סוויץ'", 857), ''], rt: [__t('נתב', 856), ''] };
 
 /* the bar shows one button per type; a click opens the list of kinds beside it (left in Hebrew, right in English) */
-const PALINFO = { pclap: [__t('מחשב נייד', 2239), 'Laptop'], pcprn: [__t('מדפסת', 2240), 'Printer'], pc: [__t('מחשב', 2237), 'PC'], sw2960: ['2960', 'L2'], sw3560: ['3560', 'L3 + ISL'], sw3650: ['3650', 'L3'],
-  rt1941: ['1941', '2 × g0/N'], rt2901: ['2901', '2 × g0/N'], rt2911: ['2911', '3 × g0/N'], rt4321: ['4321', '2 × g0/0/N'], rt4331: ['4331', '3 × g0/0/N'], sv: [__t('שרת', 2238), 'Server'] };
-const PALHEAD = { pc: __t('ציוד קצה', 2241), sw: __t("סוגי סוויצ'ים", 2242), rt: __t('סוגי נתבים', 2243) };
+const PALINFO = { pclap: [__t('מחשב נייד', 2249), 'Laptop'], pcprn: [__t('מדפסת', 2250), 'Printer'], pc: [__t('מחשב', 2247), 'PC'], sw2960: ['2960', 'L2'], sw3560: ['3560', 'L3 + ISL'], sw3650: ['3650', 'L3'],
+  rt1941: ['1941', '2 × g0/N'], rt2901: ['2901', '2 × g0/N'], rt2911: ['2911', '3 × g0/N'], rt4321: ['4321', '2 × g0/0/N'], rt4331: ['4331', '3 × g0/0/N'], sv: [__t('שרת', 2248), 'Server'] };
+const PALHEAD = { pc: __t('ציוד קצה', 2251), sw: __t("סוגי סוויצ'ים", 2252), rt: __t('סוגי נתבים', 2253) };
 const palPic = (t, k) => `<svg viewBox="-44 -26 88 52"><g fill="var(--${t}-f)" stroke="var(--${t}-s)" stroke-width="2.5">${ICON[k] || ICON[t]}</g></svg>`;
 
 function designPalette() {
@@ -18894,10 +18956,10 @@ function designPalette() {
   pal.id = 'palette';
   fly.id = 'palfly';
   fly.hidden = true;
-  pal.innerHTML = __t('<div class="pt"><span>ציוד</span><button id="paledit" title="הוספה או הסרה של ציוד בסרגל" aria-label="עריכת סרגל הציוד">✎</button><button id="palsize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 6l6 6-6 6M5 6l6 6-6 6"/></svg></button></div>', 2244);
+  pal.innerHTML = __t('<div class="pt"><span>ציוד</span><button id="paledit" title="הוספה או הסרה של ציוד בסרגל" aria-label="עריכת סרגל הציוד">✎</button><button id="palsize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 6l6 6-6 6M5 6l6 6-6 6"/></svg></button></div>', 2254);
   svg.before(stage);
   stage.append(pal, svg, fly);
-  stage.insertAdjacentHTML('beforeend', __t('<div id="mini" hidden title="מפה: לחצו או גררו כדי לזוז"><svg></svg></div>', 2245));
+  stage.insertAdjacentHTML('beforeend', __t('<div id="mini" hidden title="מפה: לחצו או גררו כדי לזוז"><svg></svg></div>', 2255));
   /* cables: the first button of the bar */
   const cb = $('#cable');
   cb.classList.remove('off');
@@ -18932,7 +18994,7 @@ function designPalette() {
   all.forEach(b => {
     const t = b.dataset.add, k = pkey(b);
     b.classList.remove('off');
-    b.title = __t('לחצו או גררו אל המסך', 2246);
+    b.title = __t('לחצו או גררו אל המסך', 2256);
     b.innerHTML = palPic(t, b.dataset.kind) + `<span>${PALINFO[k][0]}</span><small dir="ltr">${PALINFO[k][1]}</small>`;
     b.addEventListener('click', () => { last[t] = k; put(PL, last); paint(t) });
     fly.append(b)
@@ -18943,7 +19005,7 @@ function designPalette() {
   ['pc', 'sw', 'rt', 'sv'].forEach(t => {
     const g = document.createElement('button');
     g.dataset.g = t;
-    g.title = of(t).length > 1 ? __t('לחצו לבחירת סוג, או גררו אל המסך', 2247) : __t('לחצו או גררו אל המסך', 2246);
+    g.title = of(t).length > 1 ? __t('לחצו לבחירת סוג, או גררו אל המסך', 2257) : __t('לחצו או גררו אל המסך', 2256);
     if (of(t).length > 1) { g.setAttribute('aria-haspopup', 'true'); g.setAttribute('aria-expanded', 'false') }
     g.classList.toggle('off', hid.includes('g:' + t) || OLD[t].every(k => hid.includes(k)));
     pal.append(g);
@@ -18961,7 +19023,7 @@ function designPalette() {
   /* small bar: icons only */
   const small = on => {
     pal.classList.toggle('small', on);
-    const b = $('#palsize'), s = on ? __t('הגדלת סרגל הציוד', 2248) : __t('הקטנת סרגל הציוד', 2249);
+    const b = $('#palsize'), s = on ? __t('הגדלת סרגל הציוד', 2258) : __t('הקטנת סרגל הציוד', 2259);
     b.title = s;
     b.setAttribute('aria-label', s);
     close()
@@ -19110,7 +19172,7 @@ function dhcpAsk(d) {
   d.gw = '';
   d.dns = '';
   save();
-  return 'DHCP failed. APIPA is being used: ' + f.ip + __t('\nרמז: אף שרת לא נתן כתובת. בדקו שהכבל מחובר ושבנתב מוגדר pool לרשת של המחשב:\n  ip dhcp pool LAN\n   network 192.168.1.0 255.255.255.0\n   default-router 192.168.1.254', 2250)
+  return 'DHCP failed. APIPA is being used: ' + f.ip + __t('\nרמז: אף שרת לא נתן כתובת. בדקו שהכבל מחובר ושבנתב מוגדר pool לרשת של המחשב:\n  ip dhcp pool LAN\n   network 192.168.1.0 255.255.255.0\n   default-router 192.168.1.254', 2260)
 }
 /* DHCP mode and still no real address: ask again (a cable or a pool may have been added since) */
 function dhcpRetry(d) {
@@ -19123,12 +19185,12 @@ function ipModeUI(d) {
   const ipIn = $('#side input[data-k="ip"]'), dh = $('#dh');
   if (dh) dh.hidden = true;
   if (!ipIn) return;
-  ipIn.closest('label').insertAdjacentHTML('beforebegin', __T(2252)`<div id="ipmode" role="radiogroup" aria-label="הגדרת כתובת IP"><span>הגדרת IP</span>
+  ipIn.closest('label').insertAdjacentHTML('beforebegin', __T(2262)`<div id="ipmode" role="radiogroup" aria-label="הגדרת כתובת IP"><span>הגדרת IP</span>
     <label><input type="radio" name="ipm" value="static" ${d.dhcpOn ? '' : 'checked'}> ידני (Static)</label>
-    <label><input type="radio" name="ipm" value="dhcp" ${d.dhcpOn ? 'checked' : ''}> DHCP</label>${d.dhcpOn ? __t('<button id="renew" title="לבקש כתובת מחדש מהשרת">חידוש</button>', 2251) : ''}</div>`);
+    <label><input type="radio" name="ipm" value="dhcp" ${d.dhcpOn ? 'checked' : ''}> DHCP</label>${d.dhcpOn ? __t('<button id="renew" title="לבקש כתובת מחדש מהשרת">חידוש</button>', 2261) : ''}</div>`);
   if (d.dhcpOn) ['ip', 'mask', 'gw', 'dns'].forEach(k => {
     const i = $('#side input[data-k="' + k + '"]');
-    if (i) { i.readOnly = true; i.classList.add('auto'); i.title = __t('הכתובת מגיעה מ-DHCP', 2253) }
+    if (i) { i.readOnly = true; i.classList.add('auto'); i.title = __t('הכתובת מגיעה מ-DHCP', 2263) }
   })
 }
 $('#side').addEventListener('change', e => {
@@ -19217,7 +19279,7 @@ function portSummary(d) {
     if (d.t == 'sw' && !up) continue;
     const c = !up ? 'var(--muted)' : off ? 'var(--bad)' : 'var(--t-ok)';
     const ip = d.t == 'rt' ? d.if[p]?.ip : d.sw?.[p]?.mode == 'trunk' ? 'trunk' : 'vlan ' + (d.sw?.[p]?.vlan || 1);
-    rows.push(`<div class="r"><span>${pname(d, p)}</span><span><i style="background:${c}"></i>${esc(off ? __t('כבוי', 1025) : !up ? __t('לא מחובר', 2254) : ip || __t('ללא IP', 2255))}</span></div>`)
+    rows.push(`<div class="r"><span>${pname(d, p)}</span><span><i style="background:${c}"></i>${esc(off ? __t('כבוי', 1025) : !up ? __t('לא מחובר', 2264) : ip || __t('ללא IP', 2265))}</span></div>`)
   }
   return rows.length ? `<div id="ports">${rows.join('')}</div>` : ''
 }
@@ -19284,8 +19346,8 @@ tabs = function() {
     const pen = document.createElement('button');
     pen.className = 'tabpen';
     pen.textContent = '✎';
-    pen.title = __t('שינוי שם המעבדה', 2256);
-    pen.setAttribute('aria-label', __t('שינוי שם המעבדה', 2256));
+    pen.title = __t('שינוי שם המעבדה', 2266);
+    pen.setAttribute('aria-label', __t('שינוי שם המעבדה', 2266));
     pen.onclick = renameTab;
     on.after(pen)
   }
@@ -19315,6 +19377,7 @@ function layers(core, outerFirst) {
 /* extra: commands that change state or print output, by topic */
 var extra = layers(cmdCore, [
   cmdHardware,
+  cmdBadAddress,
   cmdHost,
   cmdTable,
   cmdTableDrop,
@@ -19441,16 +19504,16 @@ portSummary = function(d) {
   for (let p = 0; p < ports(d); p++) {
     const up = linked(d, p), off = portOff(d, p);
     if (d.t == 'sw' && !up) continue;
-    const info = d.t == 'rt' ? d.if[p]?.ip || __t('ללא IP', 2255) : d.sw?.[p]?.mode == 'trunk' ? 'trunk' : 'vlan ' + (d.sw?.[p]?.vlan || 1);
+    const info = d.t == 'rt' ? d.if[p]?.ip || __t('ללא IP', 2265) : d.sw?.[p]?.mode == 'trunk' ? 'trunk' : 'vlan ' + (d.sw?.[p]?.vlan || 1);
     let c, s, x = '';
-    if (!up) c = 'var(--muted)', s = __t('לא מחובר', 2254), x = info;
+    if (!up) c = 'var(--muted)', s = __t('לא מחובר', 2264), x = info;
     else if (off) c = 'var(--bad)', s = __t('כבוי', 1025);
     else {
       const L = portLight(d, p) || {};
-      if (L.fill == LIGHT.on) c = 'var(--t-ok)', s = __t('דלוק', 2257), x = info;
-      else if (L.fill == LIGHT.stp) c = LIGHT.stp, s = __t('חסום (STP)', 2258), x = info;
-      else if (L.peerOff) c = 'var(--bad)', s = __t('למטה (הצד השני כבוי)', 2259);
-      else c = 'var(--bad)', s = __t('מתחבר...', 2260);
+      if (L.fill == LIGHT.on) c = 'var(--t-ok)', s = __t('דלוק', 2267), x = info;
+      else if (L.fill == LIGHT.stp) c = LIGHT.stp, s = __t('חסום (STP)', 2268), x = info;
+      else if (L.peerOff) c = 'var(--bad)', s = __t('למטה (הצד השני כבוי)', 2269);
+      else c = 'var(--bad)', s = __t('מתחבר...', 2270);
     }
     rows.push(`<div class="r"><span>${pname(d, p)}</span><span><i style="background:${c}"></i>${esc(s)}${x ? ` · <bdi dir="ltr">${esc(x)}</bdi>` : ''}</span></div>`)
   }
