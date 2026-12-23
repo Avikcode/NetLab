@@ -2296,5 +2296,10 @@
  " אפשר מ-": " use ",
  "רמז: זו כתובת הרשת עצמה, אי אפשר לתת אותה לממשק": "Hint: this is the address of the network itself, an interface cannot have it",
  "רמז: זו כתובת ה-broadcast של הרשת, אי אפשר לתת אותה לממשק": "Hint: this is the broadcast address of the network, an interface cannot have it",
- " עד ": " to "
+ " עד ": " to ",
+ "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\"><circle cx=\"5\" cy=\"12\" r=\"2.2\"/><circle cx=\"12\" cy=\"12\" r=\"2.2\"/><circle cx=\"19\" cy=\"12\" r=\"2.2\"/></svg><span>עוד ציוד</span>": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\"><circle cx=\"5\" cy=\"12\" r=\"2.2\"/><circle cx=\"12\" cy=\"12\" r=\"2.2\"/><circle cx=\"19\" cy=\"12\" r=\"2.2\"/></svg><span>More</span>",
+ "כל סוגי הציוד": "All kinds of devices",
+ "הסרה מהסרגל": "Remove from the bar",
+ "הוספה לסרגל": "Add to the bar",
+ "<div class=\"pfe\">לחצו על סוג כדי להוסיף אותו לסרגל או להסיר אותו. בסיום לוחצים \"סיום\".</div>": "<div class=\"pfe\">Click a kind to add it to the bar or remove it. When you finish, click \"Done\".</div>"
 }

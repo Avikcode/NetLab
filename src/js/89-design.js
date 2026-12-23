@@ -65,10 +65,11 @@ function designTopBar() {
 /* --- equipment bar: big colored device buttons, click or drag onto the canvas --- */
 const PAL = { pc: ['מחשב', 'PC'], sv: ['שרת', 'Server'], sw: ["סוויץ'", ''], rt: ['נתב', ''] };
 
-/* the bar shows one button per type; a click opens the list of kinds beside it (left in Hebrew, right in English) */
+/* the bar holds the kinds the user works with (a click adds the device at once);
+   "עוד" opens the list of all kinds beside it (left in Hebrew, right in English); ✎ chooses which kinds are in the bar */
 const PALINFO = { pclap: ['מחשב נייד', 'Laptop'], pcprn: ['מדפסת', 'Printer'], pc: ['מחשב', 'PC'], sw2960: ['2960', 'L2'], sw3560: ['3560', 'L3 + ISL'], sw3650: ['3650', 'L3'],
   rt1941: ['1941', '2 × g0/N'], rt2901: ['2901', '2 × g0/N'], rt2911: ['2911', '3 × g0/N'], rt4321: ['4321', '2 × g0/0/N'], rt4331: ['4331', '3 × g0/0/N'], sv: ['שרת', 'Server'] };
-const PALHEAD = { pc: 'ציוד קצה', sw: "סוגי סוויצ'ים", rt: 'סוגי נתבים' };
+const PALHEAD = { pc: 'ציוד קצה', sw: "סוויצ'ים", rt: 'נתבים' };
 const palPic = (t, k) => `<svg viewBox="-44 -26 88 52"><g fill="var(--${t}-f)" stroke="var(--${t}-s)" stroke-width="2.5">${ICON[k] || ICON[t]}</g></svg>`;
 
 function designPalette() {
@@ -89,90 +90,107 @@ function designPalette() {
   cb.setAttribute('aria-label', TIPS.cable);
   delete ICONS.cable;
   pal.append(cb);
-  const pkey = b => b.dataset.add + (b.dataset.model || b.dataset.kind || ''), PH = 'netlab-pal-hidden', PL = 'netlab-pal-last', PS = 'netlab-pal-small';
+  const pkey = b => b.dataset.add + (b.dataset.model || b.dataset.kind || ''), PP = 'netlab-pal-pins', PS = 'netlab-pal-small';
   const get = (k, v) => { try { return JSON.parse(localStorage.getItem(k)) || v } catch (e) { return v } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} };
-  const all = [...document.querySelectorAll('[data-add]')], of = t => all.filter(b => b.dataset.add == t), last = get(PL, {});
-  /* the kind that a drag of the main button adds: the last one used */
-  const def = t => of(t).find(b => pkey(b) == last[t]) || of(t).find(b => pkey(b) == { rt: 'rt2911' }[t]) || of(t)[0];
-  const paint = t => {
-    const g = pal.querySelector(`[data-g=${t}]`), k = pkey(def(t)), i = PALINFO[k];
-    g.innerHTML = palPic(t, def(t).dataset.kind) + `<span>${t == 'pc' ? i[0] : PAL[t][0]}</span><small>${t == 'sw' || t == 'rt' ? i[0] : i[1]}</small>`;
-    g.setAttribute('aria-label', PAL[t][0])
+  const group = t => t == 'sv' ? 'pc' : t, all = [...document.querySelectorAll('[data-add]')].sort((a, b) => 'pcswrt'.indexOf(group(a.dataset.add)) - 'pcswrt'.indexOf(group(b.dataset.add)));
+  /* order in the bar: PC, laptop, printer, switches, routers, server */
+  const ORD = all.filter(b => b.dataset.add != 'sv').concat(all.filter(b => b.dataset.add == 'sv')).map(pkey), master = k => all.find(b => pkey(b) == k);
+  let pins = get(PP, null);
+  if (!Array.isArray(pins)) {
+    /* what an older version hid */
+    const hid = get('netlab-pal-hidden', []), old = ['pc', 'sw2960', 'sw3650', 'rt2911', 'rt1941', 'rt4321', 'sv'];
+    pins = hid.some(k => old.includes(k)) ? old.filter(k => !hid.includes(k)) : ['pc', 'sw2960', 'rt2911', 'sv'].filter(k => !hid.includes('g:' + k.slice(0, 2)))
+  }
+  const more = document.createElement('button');
+  more.id = 'palmore';
+  more.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg><span>עוד ציוד</span>';
+  more.title = 'כל סוגי הציוד';
+  more.setAttribute('aria-label', 'כל סוגי הציוד');
+  more.setAttribute('aria-haspopup', 'true');
+  more.setAttribute('aria-expanded', 'false');
+  pal.append(more);
+  const editing = () => pal.classList.contains('edit');
+  const paint = () => {
+    pal.querySelectorAll('[data-p]').forEach(b => b.remove());
+    ORD.filter(k => pins.includes(k)).forEach(k => {
+      const m = master(k), t = m.dataset.add, i = PALINFO[k], g = document.createElement('button'), model = t == 'sw' || t == 'rt';
+      g.dataset.p = k;
+      g.dataset.g = t;
+      g.title = editing() ? 'הסרה מהסרגל' : 'לחצו או גררו אל המסך';
+      g.innerHTML = palPic(t, m.dataset.kind) + `<span>${model ? PAL[t][0] : i[0]}</span><small${model ? ' class="mdl"' : ''}>${model ? i[0] : i[1]}</small>`;
+      g.setAttribute('aria-label', model ? PAL[t][0] + ' ' + i[0] : i[0]);
+      g.onclick = () => editing() ? pin(k) : (close(), m.click());
+      more.before(g)
+    });
+    all.forEach(b => { b.classList.toggle('pinned', pins.includes(pkey(b))); b.title = !editing() ? 'לחצו או גררו אל המסך' : pins.includes(pkey(b)) ? 'הסרה מהסרגל' : 'הוספה לסרגל' })
   };
-  const close = () => { fly.hidden = true; fly.classList.remove('gone'); pal.querySelectorAll('[aria-expanded=true]').forEach(b => b.setAttribute('aria-expanded', 'false')) };
-  const open = g => {
-    const t = g.dataset.g;
-    close();
-    fly.dataset.t = t;
-    fly.querySelectorAll('[data-add]').forEach(b => b.hidden = b.dataset.add != t);
-    fly.firstChild.textContent = PALHEAD[t] || '';
-    fly.hidden = false;
-    g.setAttribute('aria-expanded', 'true');
+  const pin = k => {
+    pins = pins.includes(k) ? pins.filter(x => x != k) : [...pins, k];
+    put(PP, pins);
+    paint();
+    place()
+  };
+  const place = () => {
+    if (fly.hidden) return;
     fly.style.insetInlineStart = pal.offsetWidth + 4 + 'px';
-    fly.style.top = Math.max(4, Math.min(g.offsetTop - pal.scrollTop - 24, stage.clientHeight - fly.offsetHeight - 6)) + 'px'
+    fly.style.maxHeight = stage.clientHeight - 10 + 'px';
+    fly.style.top = Math.max(4, Math.min(more.offsetTop - pal.scrollTop - 24, stage.clientHeight - fly.offsetHeight - 6)) + 'px'
   };
-  fly.innerHTML = '<div class="pfh"></div>';
-  all.forEach(b => {
-    const t = b.dataset.add, k = pkey(b);
+  const close = () => {
+    fly.classList.remove('gone');
+    if (editing()) return place();
+    fly.hidden = true;
+    more.setAttribute('aria-expanded', 'false')
+  };
+  const open = () => { fly.hidden = false; more.setAttribute('aria-expanded', 'true'); fly.scrollTop = 0; place() };
+  all.forEach((b, i) => {
+    const t = b.dataset.add, k = pkey(b), h = group(t);
+    if (!i || group(all[i - 1].dataset.add) != h) fly.insertAdjacentHTML('beforeend', `<div class="pfh">${PALHEAD[h]}</div>`);
     b.classList.remove('off');
-    b.title = 'לחצו או גררו אל המסך';
     b.innerHTML = palPic(t, b.dataset.kind) + `<span>${PALINFO[k][0]}</span><small dir="ltr">${PALINFO[k][1]}</small>`;
-    b.addEventListener('click', () => { last[t] = k; put(PL, last); paint(t) });
     fly.append(b)
   });
-  /* what was hidden before the list existed: a type is hidden only if all its models were */
-  let hid = get(PH, []);
-  const OLD = { pc: ['pc'], sw: ['sw2960', 'sw3650'], rt: ['rt2911', 'rt1941', 'rt4321'], sv: ['sv'] };
-  ['pc', 'sw', 'rt', 'sv'].forEach(t => {
-    const g = document.createElement('button');
-    g.dataset.g = t;
-    g.title = of(t).length > 1 ? 'לחצו לבחירת סוג, או גררו אל המסך' : 'לחצו או גררו אל המסך';
-    if (of(t).length > 1) { g.setAttribute('aria-haspopup', 'true'); g.setAttribute('aria-expanded', 'false') }
-    g.classList.toggle('off', hid.includes('g:' + t) || OLD[t].every(k => hid.includes(k)));
-    pal.append(g);
-    paint(t);
-    g.onclick = () => {
-      if (of(t).length < 2) { close(); def(t).click() }
-      else if (g.getAttribute('aria-expanded') == 'true') close();
-      else open(g)
-    }
-  });
-  addEventListener('pointerdown', e => { if (!fly.hidden && !e.target.closest?.('#palfly, #palette [data-g]')) close() }, true);
-  addEventListener('keydown', e => { if (e.key == 'Escape' && !fly.hidden) close() });
+  fly.insertAdjacentHTML('afterbegin', '<div class="pfe">לחצו על סוג כדי להוסיף אותו לסרגל או להסיר אותו. בסיום לוחצים "סיום".</div>');
+  fly.addEventListener('click', e => {
+    const b = e.target.closest('[data-add]');
+    if (!b || !editing()) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    pin(pkey(b))
+  }, true);
+  more.onclick = () => fly.hidden ? open() : close();
+  addEventListener('pointerdown', e => { if (!fly.hidden && !e.target.closest?.('#palfly, #palmore')) close() }, true);
+  addEventListener('keydown', e => { if (e.key == 'Escape' && !fly.hidden) editing() ? palEdit(false) : close() });
   addEventListener('resize', close);
-  pal.addEventListener('scroll', close);
+  new ResizeObserver(() => place()).observe(stage);
   /* small bar: icons only */
   const small = on => {
     pal.classList.toggle('small', on);
     const b = $('#palsize'), s = on ? 'הגדלת סרגל הציוד' : 'הקטנת סרגל הציוד';
     b.title = s;
     b.setAttribute('aria-label', s);
+    editLabel();
     close()
   };
-  small(get(PS, 0) == 1);
-  $('#palsize').onclick = () => { const on = !pal.classList.contains('small'); small(on); put(PS, on ? 1 : 0); draw() };
-  /* hide / show equipment: ✎ next to "ציוד", or "התאמת סרגל" */
+  const editLabel = () => { $('#paledit').textContent = editing() ? pal.classList.contains('small') ? '✓' : 'סיום' : '✎' };
+  /* choose what is in the bar: ✎ next to "ציוד", or "התאמת סרגל" */
   const palEdit = on => {
     pal.classList.toggle('edit', on);
-    close();
-    const pe = $('#paledit');
-    pe.textContent = on ? pal.classList.contains('small') ? '✓' : 'סיום' : '✎'
+    fly.classList.toggle('edit', on);
+    editLabel();
+    paint();
+    on ? open() : close()
   };
-  $('#paledit').onclick = () => palEdit(!pal.classList.contains('edit'));
+  small(get(PS, 0) == 1);
+  paint();
+  $('#palsize').onclick = () => { const on = !pal.classList.contains('small'); small(on); put(PS, on ? 1 : 0); draw(); place() };
+  $('#paledit').onclick = () => palEdit(!editing());
   $('#arr')?.addEventListener('click', () => setTimeout(() => palEdit(arranging)));
-  pal.addEventListener('click', e => {
-    const b = e.target.closest('[data-g]');
-    if (!b || !pal.classList.contains('edit')) return;
-    e.stopImmediatePropagation();
-    e.preventDefault();
-    b.classList.toggle('off');
-    put(PH, [...pal.querySelectorAll('[data-g].off')].map(b => 'g:' + b.dataset.g))
-  }, true);
   let dragB = null, start = null, ghost = null;
   stage.addEventListener('pointerdown', e => {
-    const b = e.target.closest('[data-add], [data-g]');
+    const b = e.target.closest('[data-add], [data-p]');
     if (!b || e.button || pal.classList.contains('edit')) return;
-    dragB = b.dataset.g ? def(b.dataset.g) : b;
+    dragB = b.dataset.p ? master(b.dataset.p) : b;
     start = [e.clientX, e.clientY]
   });
   addEventListener('pointermove', e => {

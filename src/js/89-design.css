@@ -5,14 +5,14 @@
   --bg: #0f1720; --panel: #141f2b; --ink: #d7e3ec; --line: #26384a; --acc: #3cc4a0;
   --cab: #3d5468; --bad: #f07a7a; --muted: #8aa0b2; --term: #0a1118; --side: #121c27;
   --pc-f: #0c447c; --pc-s: #4a9be6; --sw-f: #27500a; --sw-s: #74b02e;
-  --rt-f: #633806; --rt-s: #ef9f27; --sv-f: #3c3489; --sv-s: #8f88e6;
+  --rt-f: #633806; --rt-s: #ef9f27; --cb-s: #f4dc3c; --sv-f: #3c3489; --sv-s: #8f88e6;
   --t-prompt: #5dcaa5; --t-ok: #97c459; --t-err: #f09595; --t-dim: #8aa0b2;
 }
 :root[data-theme=light], :root:not([data-theme]) {
   --bg: #eef2f5; --panel: #fff; --ink: #16242e; --line: #cfd9e0; --acc: #0f7c68;
   --cab: #8ea3b3; --bad: #c73a3a; --muted: #5d7180; --term: #f7f9fb; --side: #f6f8fa;
   --pc-f: #e6f1fb; --pc-s: #185fa5; --sw-f: #eaf3de; --sw-s: #3b6d11;
-  --rt-f: #faeeda; --rt-s: #a8650d; --sv-f: #eeedfe; --sv-s: #534ab7;
+  --rt-f: #faeeda; --rt-s: #a8650d; --cb-s: #8a7400; --sv-f: #eeedfe; --sv-s: #534ab7;
   --t-prompt: #0f6e56; --t-ok: #3b6d11; --t-err: #b32d2d; --t-dim: #5d7180;
 }
 
@@ -53,12 +53,13 @@ header button[id][data-ok]::after, #arr.on::after, header button[id][data-ok]::b
 #palette .pt button { all: unset; cursor: pointer; font-size: 12px; padding: 1px 5px; border-radius: 5px; color: var(--muted) }
 #palette .pt button:hover { color: var(--acc) }
 #palette.edit .pt button { background: var(--acc); color: var(--panel); font-size: 11px }
-#palette button.off { display: none }
-/* editing the equipment bar: red − hides an item, green + brings it back */
-#palette.edit button[data-g] { cursor: pointer; outline: 1px dashed var(--line); outline-offset: -1px; position: relative }
-#palette.edit button[data-g]::before { content: '−'; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; line-height: 15px; border-radius: 50%; background: #d12f2f; color: #fff; font-weight: 700; font-size: 13px }
-#palette.edit button[data-g].off { display: flex; opacity: .45 }
-#palette.edit button[data-g].off::before { content: '+'; background: #23834f }
+/* choosing what is in the bar: red − takes a kind out, green + puts it in */
+#palette.edit [data-p], #palfly.edit [data-add] { cursor: pointer; outline: 1px dashed var(--line); outline-offset: -1px; position: relative }
+#palette.edit [data-p]::before, #palfly.edit [data-add]::before { content: '−'; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; line-height: 15px; border-radius: 50%; background: #d12f2f; color: #fff; font-weight: 700; font-size: 13px }
+#palfly.edit [data-add]:not(.pinned)::before { content: '+'; background: #23834f }
+#palfly.edit [data-add]:not(.pinned) { opacity: .7 }
+#palfly .pfe { display: none; grid-column: 1 / -1; font-size: 12px; max-width: 430px }
+#palfly.edit .pfe { display: block }
 #palette > button, #palfly button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 9px; font-size: 12px; line-height: 1.2; touch-action: none; cursor: grab }
 #palette > button svg, #palfly button svg { width: 46px; height: 26px; flex: none; background: none; pointer-events: none }
 #palette > button small, #palfly button small { color: var(--muted); font-size: 10px }
@@ -66,14 +67,17 @@ header button[id][data-ok]::after, #arr.on::after, header button[id][data-ok]::b
 #palette button[data-g=sw], #palfly button[data-add=sw] { border-color: var(--sw-s); background: color-mix(in srgb, var(--sw-s) 14%, transparent) }
 #palette button[data-g=rt], #palfly button[data-add=rt] { border-color: var(--rt-s); background: color-mix(in srgb, var(--rt-s) 14%, transparent) }
 #palette button[data-g=sv], #palfly button[data-add=sv] { border-color: var(--sv-s); background: color-mix(in srgb, var(--sv-s) 14%, transparent) }
-#palette > #cable { cursor: pointer; border-color: var(--line); margin-bottom: 4px }
-#palette > #cable svg { width: 24px; height: 24px }
-#palette > #cable.on { background: var(--acc); border-color: var(--acc); color: var(--panel) }
-/* a small arrow: this button opens a list */
-#palette button[aria-haspopup] { position: relative }
-#palette button[aria-haspopup]::after { content: ''; position: absolute; top: 50%; inset-inline-end: 3px; margin-top: -4px; border: 4px solid transparent; border-inline-start-color: var(--muted); border-inline-end-width: 0 }
+/* cables: yellow, like a real patch cable. The cables on the map stay grey: their lights carry the colors */
+#palette > #cable { cursor: pointer; border-color: var(--cb-s); background: color-mix(in srgb, var(--cb-s) 16%, transparent); margin-bottom: 4px }
+#palette > #cable svg { width: 24px; height: 24px } 
+#palette > #cable svg { color: var(--cb-s) }
+#palette > #palmore { cursor: pointer; position: sticky; bottom: -8px; flex: none; background: var(--side); z-index: 1; border-style: dashed; color: var(--muted) }
+#palette > #palmore svg { width: 22px; height: 14px }
+#palette > #palmore:hover { color: var(--acc); border-color: var(--acc) }
+#palette > #cable.on { background: #f4dc3c; border-color: var(--cb-s); color: #2b2600 }
+#palette > #cable.on svg { color: #2b2600 }
 #palette button[aria-expanded=true] { outline: 2px solid var(--acc); outline-offset: -1px }
-#palfly { position: absolute; z-index: 20; display: grid; grid-template-columns: repeat(auto-fit, 84px); width: max-content; max-width: min(286px, 70vw); gap: 6px; padding: 8px; background: var(--side); border: 1px solid var(--line); border-radius: 11px; box-shadow: 0 6px 24px rgba(0, 0, 0, .35) }
+#palfly { position: absolute; z-index: 20; display: grid; grid-template-columns: repeat(5, 84px); width: max-content; max-width: calc(100% - 100px); overflow: auto; box-sizing: border-box; gap: 6px; padding: 8px; background: var(--side); border: 1px solid var(--line); border-radius: 11px; box-shadow: 0 6px 24px rgba(0, 0, 0, .35) }
 #palfly[hidden], #palfly button[hidden] { display: none }
 html[lang=en] #hint { left: 104px }
 #palfly.gone { opacity: 0; pointer-events: none }
@@ -83,15 +87,18 @@ html[lang=en] #hint { left: 104px }
 [dir=rtl] #palsize svg { transform: none }
 #palette.small #palsize svg { transform: none }
 [dir=rtl] #palette.small #palsize svg { transform: scaleX(-1) }
+#palette.edit .pt button#palsize { display: none }
+#palfly .pfh::first-letter { text-transform: uppercase }
+#palette > button { flex: none }
 #palette.small { width: 50px; padding: 6px 4px }
 #palette.small .pt { flex-direction: column-reverse; gap: 2px }
-#palette.small .pt span, #palette.small > button span, #palette.small > button small { display: none }
+#palette.small .pt span, #palette.small > button span, #palette.small > button small:not(.mdl) { display: none }
+#palette.small > button small.mdl { font-size: 9px; line-height: 1 }
 #palette.small > button { padding: 5px 0 }
 #palette.small > button svg { width: 32px; height: 20px }
 #palette.small > #cable svg { width: 20px; height: 20px }
-#palette.small button[aria-haspopup]::after { inset-inline-end: 1px; border-width: 3px; border-inline-end-width: 0 }
 #ghost { position: fixed; z-index: 50; pointer-events: none; opacity: .8; transform: translate(-50%, -50%) }
-@media (max-width: 700px) { #palette { width: 70px } #palette > button small, #palfly button small { display: none } }
+@media (max-width: 700px) { #palette { width: 70px } #palette > button small:not(.mdl), #palfly button small { display: none } #palfly { grid-template-columns: repeat(3, 84px) } }
 
 /* canvas */
 svg#net { background: radial-gradient(color-mix(in srgb, var(--ink) 13%, transparent) 1px, transparent 1px) 0 0/22px 22px }
