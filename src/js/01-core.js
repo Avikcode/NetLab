@@ -16,7 +16,10 @@ const $ = s => document.querySelector(s),
     sv: 1,
     sw: 24
   },
-  ports = d => d.t == 'rt' ? (d.model == '2911' || !d.model ? 3 : 2) : PORTS[d.t];
+  /* device families: 3560/3650 can route, 43xx runs IOS XE (ports g0/0/N). Models: HW in 74-hardware.js */
+  isL3m = d => /^3[56]/.test(d.model || ''),
+  isXe = d => /^43/.test(d.model || ''),
+  ports = d => d.t == 'rt' ? (/^(2911|4331)$/.test(d.model || '2911') ? 3 : 2) : PORTS[d.t];
 let box = null,
   S = {
     d: [],
@@ -100,4 +103,4 @@ function connect(a, b) {
   });
   return true
 }
-const pname = (d, p) => isLo(p) ? 'lo' + p.slice(2) : d.t == 'rt' ? (d.model == '4321' ? 'g0/0/' : 'g0/') + p : d.t == 'sw' ? 'f0/' + (p + 1) : 'fa0';
+const pname = (d, p) => isLo(p) ? 'lo' + p.slice(2) : d.t == 'rt' ? (isXe(d) ? 'g0/0/' : 'g0/') + p : d.t == 'sw' ? 'f0/' + (p + 1) : 'fa0';

@@ -7,6 +7,9 @@ const ICON = {
 };
 ICON.sw = '<rect x="-40" y="-13" width="80" height="26" rx="2"/><path d="' + [0, 1, 2, 3, 4, 5, 6, 7].map(i => `M${-30+i*8} -7h5v5h-5zM${-30+i*8} 3h5v5h-5z`).join('') + '"/><circle cx="35" cy="0" r="1.5"/>';
 
+ICON.lap = '<rect x="-19" y="-19" width="38" height="25" rx="3"/><path d="M-26 6H26L30 15H-30Z"/>';
+ICON.prn = '<path d="M-13 -8V-21H13V-8"/><rect x="-23" y="-8" width="46" height="19" rx="3"/><path d="M-13 4V18H13V4ZM-7 9H7M-7 13H7"/><circle cx="16" cy="-2" r="1.5"/>';
+
 function draw() {
   let h = '';
   S.l.forEach((l, i) => {
@@ -22,7 +25,7 @@ function draw() {
     })
   });
   S.d.forEach(d => {
-    h += `<g data-id="${d.id}" transform="translate(${d.x},${d.y})" style="cursor:grab"><g fill="var(--panel)" stroke="var(${sel.has(d.id)||from==d.id?'--acc':'--ink'})" stroke-width="${sel.has(d.id)||from==d.id?4:2}">${ICON[d.t]}</g><text y="38">${esc(d.name)}${d.model?' ('+d.model+')':''}</text>${nameIp(d)?`<text y="53">${esc(nameIp(d))}</text>`:''}${dup(d)?'<text y="-28" style="fill:var(--bad)">IP כפול!</text>':''}</g>`
+    h += `<g data-id="${d.id}" transform="translate(${d.x},${d.y})" style="cursor:grab"><g fill="var(--panel)" stroke="var(${sel.has(d.id)||from==d.id?'--acc':'--ink'})" stroke-width="${sel.has(d.id)||from==d.id?4:2}">${ICON[d.kind] || ICON[d.t]}</g><text y="38">${esc(d.name)}${d.model?' ('+d.model+')':''}</text>${nameIp(d)?`<text y="53">${esc(nameIp(d))}</text>`:''}${dup(d)?'<text y="-28" style="fill:var(--bad)">IP כפול!</text>':''}</g>`
   });
   (S.t || []).forEach((n, i) => h += `<text data-t="${i}" x="${n.x}" y="${n.y}" style="font-size:16px;font-weight:600;cursor:move;unicode-bidi:plaintext">${String(n.s).split('\n').map((l,k)=>`<tspan x="${n.x}" dy="${k?'1.2em':0}">${esc(l)||'\u00a0'}</tspan>`).join('')}</text>`);
   if (box) h += `<rect x="${Math.min(box.x,box.x+box.w)}" y="${Math.min(box.y,box.y+box.h)}" width="${Math.abs(box.w)}" height="${Math.abs(box.h)}" fill="var(--acc)" fill-opacity=".15" stroke="var(--acc)" stroke-dasharray="5 3"/>`;

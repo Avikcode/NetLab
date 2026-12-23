@@ -869,7 +869,7 @@ function cmdOspf(d, c, m, say, next) {
   }
   if ((r = t.match(/^(no )?router ospf(?: (\S+)(?: (.+))?)?$/))) {
     if (!r[2]) return msg(OINC);
-    if (d.t == 'sw' && d.model != '3650') return msg(OBAD + '\nרמז: ל-2960 אין ניתוב (Layer 2 בלבד). OSPF עובד בנתב או בסוויץ\' 3650.');
+    if (d.t == 'sw' && !isL3m(d)) return msg(OBAD + '\nרמז: ל-2960 אין ניתוב (Layer 2 בלבד). OSPF עובד בנתב או בסוויץ\' 3650.');
     if (!isRtr(d)) return msg('IP routing not enabled\nרמז: קודם מפעילים ניתוב בסוויץ\' עם הפקודה ip routing, ואז router ospf ' + r[2] + '.');
     if (!/^\d+$/.test(r[2]) || +r[2] < 1 || +r[2] > 65535) return msg(OBAD);
     if (r[3]) return msg(/^vrf \S+$/.test(r[3]) ? '% VRF ' + r[3].slice(4) + ' does not exist or does not have a RD.' : r[3] == 'vrf' ? OINC : OBAD);
@@ -917,7 +917,7 @@ const oAdjMsg = (d, pid, r, up) => '%OSPF-5-ADJCHG: Process ' + pid + ', Nbr ' +
 
 function oExec(d, t, m, msg) {
   let r;
-  if (d.t == 'sw' && d.model != '3650') return msg(OBAD);
+  if (d.t == 'sw' && !isL3m(d)) return msg(OBAD);
   if (/^clear/.test(t)) {
     if (m.m != '#') return msg(OBAD);
     if (!(r = t.match(/^clear ip ospf(?: (\d+))? (process|counters|force-spf|redistribution)$/))) return msg(/^clear ip ospf( \d+)?$/.test(t) ? OINC : OBAD);

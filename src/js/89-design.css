@@ -37,7 +37,7 @@ header button[id].on::before { color: inherit }
 /* show the full words while arranging buttons, or while a button asks to confirm */
 header button[id][data-ok], #arr.on { font-size: 13px; flex-direction: row; height: 34px; padding: 4px 10px }
 header button[id][data-ok]::after, #arr.on::after, header button[id][data-ok]::before, #arr.on::before { display: none }
-#undo, #cable, #demo, #arr { margin-inline-start: 12px }
+#undo, #demo, #arr { margin-inline-start: 12px }
 #settings { font-size: 0 !important; position: relative !important; inset: auto !important; bottom: auto !important; right: auto !important; width: auto !important; height: 46px !important; border-radius: 7px !important; box-shadow: none !important; z-index: auto !important }
 
 /* equipment bar on the side of the canvas */
@@ -55,19 +55,43 @@ header button[id][data-ok]::after, #arr.on::after, header button[id][data-ok]::b
 #palette.edit .pt button { background: var(--acc); color: var(--panel); font-size: 11px }
 #palette button.off { display: none }
 /* editing the equipment bar: red − hides an item, green + brings it back */
-#palette.edit button[data-add] { cursor: pointer; outline: 1px dashed var(--line); outline-offset: -1px; position: relative }
-#palette.edit button[data-add]::before { content: '−'; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; line-height: 15px; border-radius: 50%; background: #d12f2f; color: #fff; font-weight: 700; font-size: 13px }
-#palette.edit button[data-add].off { display: flex; opacity: .45 }
-#palette.edit button[data-add].off::before { content: '+'; background: #23834f }
-#palette button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 9px; font-size: 12px; line-height: 1.2; touch-action: none; cursor: grab }
-#palette button svg { width: 46px; height: 26px; flex: none; background: none; pointer-events: none }
-#palette button small { color: var(--muted); font-size: 10px }
-#palette button[data-add=pc] { border-color: var(--pc-s); background: color-mix(in srgb, var(--pc-s) 14%, transparent) }
-#palette button[data-add=sw] { border-color: var(--sw-s); background: color-mix(in srgb, var(--sw-s) 14%, transparent) }
-#palette button[data-add=rt] { border-color: var(--rt-s); background: color-mix(in srgb, var(--rt-s) 14%, transparent) }
-#palette button[data-add=sv] { border-color: var(--sv-s); background: color-mix(in srgb, var(--sv-s) 14%, transparent) }
+#palette.edit button[data-g] { cursor: pointer; outline: 1px dashed var(--line); outline-offset: -1px; position: relative }
+#palette.edit button[data-g]::before { content: '−'; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; line-height: 15px; border-radius: 50%; background: #d12f2f; color: #fff; font-weight: 700; font-size: 13px }
+#palette.edit button[data-g].off { display: flex; opacity: .45 }
+#palette.edit button[data-g].off::before { content: '+'; background: #23834f }
+#palette > button, #palfly button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 9px; font-size: 12px; line-height: 1.2; touch-action: none; cursor: grab }
+#palette > button svg, #palfly button svg { width: 46px; height: 26px; flex: none; background: none; pointer-events: none }
+#palette > button small, #palfly button small { color: var(--muted); font-size: 10px }
+#palette button[data-g=pc], #palfly button[data-add=pc] { border-color: var(--pc-s); background: color-mix(in srgb, var(--pc-s) 14%, transparent) }
+#palette button[data-g=sw], #palfly button[data-add=sw] { border-color: var(--sw-s); background: color-mix(in srgb, var(--sw-s) 14%, transparent) }
+#palette button[data-g=rt], #palfly button[data-add=rt] { border-color: var(--rt-s); background: color-mix(in srgb, var(--rt-s) 14%, transparent) }
+#palette button[data-g=sv], #palfly button[data-add=sv] { border-color: var(--sv-s); background: color-mix(in srgb, var(--sv-s) 14%, transparent) }
+#palette > #cable { cursor: pointer; border-color: var(--line); margin-bottom: 4px }
+#palette > #cable svg { width: 24px; height: 24px }
+#palette > #cable.on { background: var(--acc); border-color: var(--acc); color: var(--panel) }
+/* a small arrow: this button opens a list */
+#palette button[aria-haspopup] { position: relative }
+#palette button[aria-haspopup]::after { content: ''; position: absolute; top: 50%; inset-inline-end: 3px; margin-top: -4px; border: 4px solid transparent; border-inline-start-color: var(--muted); border-inline-end-width: 0 }
+#palette button[aria-expanded=true] { outline: 2px solid var(--acc); outline-offset: -1px }
+#palfly { position: absolute; z-index: 20; display: grid; grid-template-columns: repeat(auto-fit, 84px); width: max-content; max-width: min(286px, 70vw); gap: 6px; padding: 8px; background: var(--side); border: 1px solid var(--line); border-radius: 11px; box-shadow: 0 6px 24px rgba(0, 0, 0, .35) }
+#palfly[hidden], #palfly button[hidden] { display: none }
+html[lang=en] #hint { left: 104px }
+#palfly.gone { opacity: 0; pointer-events: none }
+#palfly .pfh { grid-column: 1 / -1; font-size: 11px; color: var(--muted) }
+#palette .pt button#palsize { display: grid; place-items: center; padding: 2px }
+#palsize svg { width: 13px; height: 13px; display: block; background: none; transform: scaleX(-1) }
+[dir=rtl] #palsize svg { transform: none }
+#palette.small #palsize svg { transform: none }
+[dir=rtl] #palette.small #palsize svg { transform: scaleX(-1) }
+#palette.small { width: 50px; padding: 6px 4px }
+#palette.small .pt { flex-direction: column-reverse; gap: 2px }
+#palette.small .pt span, #palette.small > button span, #palette.small > button small { display: none }
+#palette.small > button { padding: 5px 0 }
+#palette.small > button svg { width: 32px; height: 20px }
+#palette.small > #cable svg { width: 20px; height: 20px }
+#palette.small button[aria-haspopup]::after { inset-inline-end: 1px; border-width: 3px; border-inline-end-width: 0 }
 #ghost { position: fixed; z-index: 50; pointer-events: none; opacity: .8; transform: translate(-50%, -50%) }
-@media (max-width: 700px) { #palette { width: 70px } #palette button small { display: none } }
+@media (max-width: 700px) { #palette { width: 70px } #palette > button small, #palfly button small { display: none } }
 
 /* canvas */
 svg#net { background: radial-gradient(color-mix(in srgb, var(--ink) 13%, transparent) 1px, transparent 1px) 0 0/22px 22px }
@@ -89,7 +113,7 @@ aside { background: var(--side) }
 #ports .r { display: flex; justify-content: space-between; gap: 8px; direction: ltr }
 #ports .r span:first-child { color: var(--muted) }
 #ports i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 6px }
-@media (max-width: 700px) { #top { gap: 4px; padding: 4px 6px } #top header { flex: 1 1 100%; justify-content: center } #undo, #cable, #demo, #arr { margin-inline-start: 4px } header button[id] { min-width: 34px; height: 34px } header button[id]::before { display: none } }
+@media (max-width: 700px) { #top { gap: 4px; padding: 4px 6px } #top header { flex: 1 1 100%; justify-content: center } #undo, #demo, #arr { margin-inline-start: 4px } header button[id] { min-width: 34px; height: 34px } header button[id]::before { display: none } }
 @media (max-width: 700px) { #mini { width: 96px; height: 62px } }
 #tabs .tabpen { padding: 4px 6px; color: var(--muted); font-size: 13px }
 #tabs .tabpen:hover { color: var(--acc) }

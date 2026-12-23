@@ -6,7 +6,10 @@ def body(pg,errs):
     for i in range(500):
         a=random.choice(['add','cmd','cmd','cmd','undo','del','tab','cab','sim','demo','box','zoom'])
         try:
-            if a=='add': pg.click(random.choice(['[data-add=pc]','[data-add=sv]','[data-model="2911"]','[data-model="4321"]','[data-model="3650"]','[data-model="2960"]']),timeout=1500)
+            if a=='add':
+                t,k=random.choice([('pc','[data-add=pc]:not([data-kind])'),('pc','[data-kind=lap]'),('pc','[data-kind=prn]'),('sv',''),('rt','[data-model="2911"]'),('rt','[data-model="4331"]'),('sw','[data-model="3560"]'),('sw','[data-model="2960"]')])
+                if not k or not pg.locator(k).is_visible(): pg.click('[data-g=%s]'%t,timeout=1500)
+                if k: pg.click(k,timeout=1500)
             elif a=='cmd':
                 pg.evaluate('(n)=>{const d=S.d[n%S.d.length];if(d)pick([d.id])}',random.randint(0,30))
                 if pg.locator('#cmd').count(): pg.fill('#cmd',random.choice(cmds),timeout=1500);pg.press('#cmd','Enter')

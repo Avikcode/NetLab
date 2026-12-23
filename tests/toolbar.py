@@ -16,7 +16,7 @@ with sync_playwright() as p:
     def drag(a, c):
         A, C = pg.locator(a).bounding_box(), pg.locator(c).bounding_box()
         pg.mouse.move(A['x'] + A['width'] / 2, A['y'] + 15); pg.mouse.down(); pg.mouse.move(C['x'] + C['width'] / 2, C['y'] + 15, steps=12); pg.mouse.up()
-    drag('#learn', '#undo'); drag('#share', '#cable'); drag('#settings', '#simb')
+    drag('#learn', '#undo'); drag('#share', '#del'); drag('#settings', '#simb')
     pg.click('#demo'); pg.click('#audit'); pg.click('#arr')
     want, wh = ids(), hid(); ck('order changed', want != d0); ck('two hidden', sorted(wh) == ['audit', 'demo'], wh)
     pg.reload(); ck('same after reopening', ids() == want and hid() == wh, (want, ids(), hid()))

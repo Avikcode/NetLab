@@ -36,7 +36,7 @@ function designTopBar() {
   /* The saved order is applied here, when every button exists. 08-toolbar-buttons.js runs before most
      buttons are created, so alone it moved only the early ones and the rest jumped to other places.
      A button the saved order does not know (new in an update) goes next to its default neighbour. */
-  const DEF = ['undo', 'del', 'cable', 'pdub', 'simb', 'learn', 'audit', 'write', 'demo', 'open', 'imp', 'exp', 'share', 'feedback', 'reset', 'arr', 'theme', 'settings'];
+  const DEF = ['undo', 'del', 'pdub', 'simb', 'learn', 'audit', 'write', 'demo', 'open', 'imp', 'exp', 'share', 'feedback', 'reset', 'arr', 'theme', 'settings'];
   let saved = [];
   try { saved = JSON.parse(localStorage.getItem('netlab-order')) || [] } catch (e) {}
   const order = saved.filter(k => typeof k == 'string');
@@ -65,47 +65,114 @@ function designTopBar() {
 /* --- equipment bar: big colored device buttons, click or drag onto the canvas --- */
 const PAL = { pc: ['מחשב', 'PC'], sv: ['שרת', 'Server'], sw: ["סוויץ'", ''], rt: ['נתב', ''] };
 
+/* the bar shows one button per type; a click opens the list of kinds beside it (left in Hebrew, right in English) */
+const PALINFO = { pclap: ['מחשב נייד', 'Laptop'], pcprn: ['מדפסת', 'Printer'], pc: ['מחשב', 'PC'], sw2960: ['2960', 'L2'], sw3560: ['3560', 'L3 + ISL'], sw3650: ['3650', 'L3'],
+  rt1941: ['1941', '2 × g0/N'], rt2901: ['2901', '2 × g0/N'], rt2911: ['2911', '3 × g0/N'], rt4321: ['4321', '2 × g0/0/N'], rt4331: ['4331', '3 × g0/0/N'], sv: ['שרת', 'Server'] };
+const PALHEAD = { pc: 'ציוד קצה', sw: "סוגי סוויצ'ים", rt: 'סוגי נתבים' };
+const palPic = (t, k) => `<svg viewBox="-44 -26 88 52"><g fill="var(--${t}-f)" stroke="var(--${t}-s)" stroke-width="2.5">${ICON[k] || ICON[t]}</g></svg>`;
+
 function designPalette() {
-  const stage = document.createElement('div'), pal = document.createElement('div');
+  const stage = document.createElement('div'), pal = document.createElement('div'), fly = document.createElement('div');
   stage.id = 'stage';
   pal.id = 'palette';
-  pal.innerHTML = '<div class="pt">ציוד <button id="paledit" title="הוספה או הסרה של ציוד בסרגל" aria-label="עריכת סרגל הציוד">✎</button></div>';
+  fly.id = 'palfly';
+  fly.hidden = true;
+  pal.innerHTML = '<div class="pt"><span>ציוד</span><button id="paledit" title="הוספה או הסרה של ציוד בסרגל" aria-label="עריכת סרגל הציוד">✎</button><button id="palsize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 6l6 6-6 6M5 6l6 6-6 6"/></svg></button></div>';
   svg.before(stage);
-  stage.append(pal, svg);
+  stage.append(pal, svg, fly);
   stage.insertAdjacentHTML('beforeend', '<div id="mini" hidden title="מפה: לחצו או גררו כדי לזוז"><svg></svg></div>');
-  const order = ['pc', 'sw', 'rt', 'sv'];
-  [...document.querySelectorAll('[data-add]')].sort((a, b) => order.indexOf(a.dataset.add) - order.indexOf(b.dataset.add)).forEach(b => {
-    const t = b.dataset.add, m = b.dataset.model || '';
+  /* cables: the first button of the bar */
+  const cb = $('#cable');
+  cb.classList.remove('off');
+  cb.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS.cable}"/></svg><span>${LABELS.cable}</span>`;
+  cb.title = TIPS.cable;
+  cb.setAttribute('aria-label', TIPS.cable);
+  delete ICONS.cable;
+  pal.append(cb);
+  const pkey = b => b.dataset.add + (b.dataset.model || b.dataset.kind || ''), PH = 'netlab-pal-hidden', PL = 'netlab-pal-last', PS = 'netlab-pal-small';
+  const get = (k, v) => { try { return JSON.parse(localStorage.getItem(k)) || v } catch (e) { return v } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} };
+  const all = [...document.querySelectorAll('[data-add]')], of = t => all.filter(b => b.dataset.add == t), last = get(PL, {});
+  /* the kind that a drag of the main button adds: the last one used */
+  const def = t => of(t).find(b => pkey(b) == last[t]) || of(t).find(b => pkey(b) == { rt: 'rt2911' }[t]) || of(t)[0];
+  const paint = t => {
+    const g = pal.querySelector(`[data-g=${t}]`), k = pkey(def(t)), i = PALINFO[k];
+    g.innerHTML = palPic(t, def(t).dataset.kind) + `<span>${t == 'pc' ? i[0] : PAL[t][0]}</span><small>${t == 'sw' || t == 'rt' ? i[0] : i[1]}</small>`;
+    g.setAttribute('aria-label', PAL[t][0])
+  };
+  const close = () => { fly.hidden = true; fly.classList.remove('gone'); pal.querySelectorAll('[aria-expanded=true]').forEach(b => b.setAttribute('aria-expanded', 'false')) };
+  const open = g => {
+    const t = g.dataset.g;
+    close();
+    fly.dataset.t = t;
+    fly.querySelectorAll('[data-add]').forEach(b => b.hidden = b.dataset.add != t);
+    fly.firstChild.textContent = PALHEAD[t] || '';
+    fly.hidden = false;
+    g.setAttribute('aria-expanded', 'true');
+    fly.style.insetInlineStart = pal.offsetWidth + 4 + 'px';
+    fly.style.top = Math.max(4, Math.min(g.offsetTop - pal.scrollTop - 24, stage.clientHeight - fly.offsetHeight - 6)) + 'px'
+  };
+  fly.innerHTML = '<div class="pfh"></div>';
+  all.forEach(b => {
+    const t = b.dataset.add, k = pkey(b);
     b.classList.remove('off');
     b.title = 'לחצו או גררו אל המסך';
-    b.innerHTML = `<svg viewBox="-44 -26 88 52"><g fill="var(--${t}-f)" stroke="var(--${t}-s)" stroke-width="2.5">${ICON[t]}</g></svg>${PAL[t][0]}<small>${m == '3650' ? '3650 · L3' : m || PAL[t][1]}</small>`;
-    pal.append(b)
+    b.innerHTML = palPic(t, b.dataset.kind) + `<span>${PALINFO[k][0]}</span><small dir="ltr">${PALINFO[k][1]}</small>`;
+    b.addEventListener('click', () => { last[t] = k; put(PL, last); paint(t) });
+    fly.append(b)
   });
+  /* what was hidden before the list existed: a type is hidden only if all its models were */
+  let hid = get(PH, []);
+  const OLD = { pc: ['pc'], sw: ['sw2960', 'sw3650'], rt: ['rt2911', 'rt1941', 'rt4321'], sv: ['sv'] };
+  ['pc', 'sw', 'rt', 'sv'].forEach(t => {
+    const g = document.createElement('button');
+    g.dataset.g = t;
+    g.title = of(t).length > 1 ? 'לחצו לבחירת סוג, או גררו אל המסך' : 'לחצו או גררו אל המסך';
+    if (of(t).length > 1) { g.setAttribute('aria-haspopup', 'true'); g.setAttribute('aria-expanded', 'false') }
+    g.classList.toggle('off', hid.includes('g:' + t) || OLD[t].every(k => hid.includes(k)));
+    pal.append(g);
+    paint(t);
+    g.onclick = () => {
+      if (of(t).length < 2) { close(); def(t).click() }
+      else if (g.getAttribute('aria-expanded') == 'true') close();
+      else open(g)
+    }
+  });
+  addEventListener('pointerdown', e => { if (!fly.hidden && !e.target.closest?.('#palfly, #palette [data-g]')) close() }, true);
+  addEventListener('keydown', e => { if (e.key == 'Escape' && !fly.hidden) close() });
+  addEventListener('resize', close);
+  pal.addEventListener('scroll', close);
+  /* small bar: icons only */
+  const small = on => {
+    pal.classList.toggle('small', on);
+    const b = $('#palsize'), s = on ? 'הגדלת סרגל הציוד' : 'הקטנת סרגל הציוד';
+    b.title = s;
+    b.setAttribute('aria-label', s);
+    close()
+  };
+  small(get(PS, 0) == 1);
+  $('#palsize').onclick = () => { const on = !pal.classList.contains('small'); small(on); put(PS, on ? 1 : 0); draw() };
   /* hide / show equipment: ✎ next to "ציוד", or "התאמת סרגל" */
-  const pkey = b => b.dataset.add + (b.dataset.model || ''), PH = 'netlab-pal-hidden';
-  let hid = [];
-  try { hid = JSON.parse(localStorage.getItem(PH)) || [] } catch (e) {}
-  pal.querySelectorAll('[data-add]').forEach(b => b.classList.toggle('off', hid.includes(pkey(b))));
   const palEdit = on => {
     pal.classList.toggle('edit', on);
+    close();
     const pe = $('#paledit');
-    pe.textContent = on ? 'סיום' : '✎'
+    pe.textContent = on ? pal.classList.contains('small') ? '✓' : 'סיום' : '✎'
   };
   $('#paledit').onclick = () => palEdit(!pal.classList.contains('edit'));
   $('#arr')?.addEventListener('click', () => setTimeout(() => palEdit(arranging)));
   pal.addEventListener('click', e => {
-    const b = e.target.closest('[data-add]');
+    const b = e.target.closest('[data-g]');
     if (!b || !pal.classList.contains('edit')) return;
     e.stopImmediatePropagation();
     e.preventDefault();
     b.classList.toggle('off');
-    try { localStorage.setItem(PH, JSON.stringify([...pal.querySelectorAll('[data-add].off')].map(pkey))) } catch (x) {}
+    put(PH, [...pal.querySelectorAll('[data-g].off')].map(b => 'g:' + b.dataset.g))
   }, true);
   let dragB = null, start = null, ghost = null;
-  pal.addEventListener('pointerdown', e => {
-    const b = e.target.closest('[data-add]');
+  stage.addEventListener('pointerdown', e => {
+    const b = e.target.closest('[data-add], [data-g]');
     if (!b || e.button || pal.classList.contains('edit')) return;
-    dragB = b;
+    dragB = b.dataset.g ? def(b.dataset.g) : b;
     start = [e.clientX, e.clientY]
   });
   addEventListener('pointermove', e => {
@@ -115,7 +182,8 @@ function designPalette() {
       ghost.id = 'ghost';
       ghost.style.width = '80px';
       ghost.style.height = '48px';
-      document.body.append(ghost)
+      document.body.append(ghost);
+      fly.classList.add('gone') /* the list must not cover the place of the drop */
     }
     if (ghost) {
       ghost.style.left = e.clientX + 'px';
@@ -128,6 +196,7 @@ function designPalette() {
     if (!ghost) return;
     ghost.remove();
     ghost = null;
+    close();
     if (!document.elementFromPoint(e.clientX, e.clientY)?.closest('#net')) return;
     const n = S.d.length, prev = [...sel];
     b.click();

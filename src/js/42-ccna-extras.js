@@ -192,10 +192,10 @@ function versionText(d) {
   const mins = Math.floor((Date.now() - BOOT) / 60000), up = (mins >= 60 ? Math.floor(mins / 60) + ' hours, ' : '') + mins % 60 + ' minutes',
     sn = 'FTX' + String(1500 + d.id * 37).padStart(4, '0') + 'A' + String(d.id).padStart(3, '0'), cp = 'Copyright (c) 1986-2016 by Cisco Systems, Inc.';
   if (d.t == 'sw') {
-    const l3 = d.model == '3650', model = l3 ? 'WS-C3650-24PS' : 'WS-C2960-24TT-L', ver = l3 ? '16.3.2' : '15.0(2)SE4',
-      img = l3 ? 'CAT3K_CAA-UNIVERSALK9-M' : 'C2960-LANBASEK9-M';
-    return [(l3 ? 'Cisco IOS Software [Denali], Catalyst L3 Switch Software' : 'Cisco IOS Software, C2960 Software') + ' (' + img + '), Version ' + ver + ', RELEASE SOFTWARE (fc1)',
-      'Technical Support: http://www.cisco.com/techsupport', cp, '', 'ROM: Bootstrap program is ' + (l3 ? 'CAT3K_CAA' : 'C2960') + ' boot loader', '',
+    const l3 = d.model == '3650', c35 = d.model == '3560', model = l3 ? 'WS-C3650-24PS' : c35 ? 'WS-C3560-24PS' : 'WS-C2960-24TT-L', ver = l3 ? '16.3.2' : c35 ? '12.2(37)SE1' : '15.0(2)SE4',
+      img = l3 ? 'CAT3K_CAA-UNIVERSALK9-M' : c35 ? 'C3560-ADVIPSERVICESK9-M' : 'C2960-LANBASEK9-M';
+    return [(l3 ? 'Cisco IOS Software [Denali], Catalyst L3 Switch Software' : 'Cisco IOS Software, ' + (c35 ? 'C3560' : 'C2960') + ' Software') + ' (' + img + '), Version ' + ver + ', RELEASE SOFTWARE (fc1)',
+      'Technical Support: http://www.cisco.com/techsupport', cp, '', 'ROM: Bootstrap program is ' + (l3 ? 'CAT3K_CAA' : c35 ? 'C3560' : 'C2960') + ' boot loader', '',
       d.name + ' uptime is ' + up, 'System returned to ROM by power-on', 'System image file is "flash:' + img.toLowerCase().replace(/-m$/, '-mz') + '.bin"', '',
       'cisco ' + model + ' (' + (l3 ? 'MIPS' : 'PowerPC405') + ') processor (revision B0) with ' + (l3 ? '4194304K' : '65536K') + ' bytes of memory.',
       'Processor board ID ' + sn, 'Last reset from power-on', '1 Virtual Ethernet interface', ports(d) + ' FastEthernet interfaces', '2 Gigabit Ethernet interfaces',
@@ -204,18 +204,18 @@ function versionText(d) {
       'Switch Ports Model              SW Version            SW Image', '------ ----- -----              ----------            ----------',
       '*    1 ' + String(ports(d) + 2).padEnd(5) + ' ' + model.padEnd(18) + ' ' + ver.padEnd(21) + ' ' + img, '', 'Configuration register is 0xF'].join('\n')
   }
-  const mdl = d.model || '2911', xe = mdl == '4321', fam = mdl == '1941' ? 'C1900' : 'C2900';
+  const mdl = d.model || '2911', xe = /^43/.test(mdl), fam = mdl == '1941' ? 'C1900' : 'C2900';
   const head = xe ? ['Cisco IOS XE Software, Version 16.09.04', 'Cisco IOS Software [Fuji], ISR Software (X86_64_LINUX_IOSD-UNIVERSALK9-M), Version 16.9.4, RELEASE SOFTWARE (fc2)']
     : ['Cisco IOS Software, ' + fam + ' Software (' + fam + '-UNIVERSALK9-M), Version 15.1(4)M4, RELEASE SOFTWARE (fc2)'];
   return [...head, 'Technical Support: http://www.cisco.com/techsupport', cp, '',
     'ROM: System Bootstrap, Version ' + (xe ? '16.9(4r)' : '15.1(4)M4') + ', RELEASE SOFTWARE (fc1)', '', d.name + ' uptime is ' + up,
     'System returned to ROM by power-on', 'System image file is "' + (xe ? 'bootflash:isr4300-universalk9.16.09.04.SPA.bin' : 'flash0:' + fam.toLowerCase() + '-universalk9-mz.SPA.151-4.M4.bin') + '"', '',
-    'cisco ' + (xe ? 'ISR4321/K9 (1RU) processor with 1687137K/6147K' : 'CISCO' + mdl + '/K9 (revision 1.0) with 491520K/32768K') + ' bytes of memory.',
+    'cisco ' + (xe ? 'ISR' + mdl + '/K9 (1RU) processor with 1687137K/6147K' : 'CISCO' + mdl + '/K9 (revision 1.0) with 491520K/32768K') + ' bytes of memory.',
     'Processor board ID ' + sn, ports(d) + ' Gigabit Ethernet interfaces', 'DRAM configuration is 64 bits wide with parity disabled.',
     '255K bytes of non-volatile configuration memory.', '249856K bytes of ATA System CompactFlash 0 (Read/Write)', '',
     'License Info:', '', 'License UDI:', '', '-------------------------------------------------',
     'Device#   PID                   SN', '-------------------------------------------------',
-    '*0        ' + (xe ? 'ISR4321/K9' : 'CISCO' + mdl + '/K9').padEnd(22) + sn, '', 'Configuration register is 0x2102'].join('\n')
+    '*0        ' + (xe ? 'ISR' + mdl + '/K9' : 'CISCO' + mdl + '/K9').padEnd(22) + sn, '', 'Configuration register is 0x2102'].join('\n')
 }
 
 /* running-config helpers */

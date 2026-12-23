@@ -70,7 +70,7 @@ function teachSuggest() {
 /* the lab the students get: as it is, without router/switch settings, or only devices and cables */
 function teachPack(D) {
   const p = labPack(), wipe = d => D.mode == 'all' || D.mode == 'net' && (d.t == 'rt' || d.t == 'sw');
-  p.d = p.d.map(d => wipe(d) ? { id: d.id, t: d.t, name: d.name, x: d.x, y: d.y, ...(d.model ? { model: d.model } : {}), if: [], routes: [] } : d);
+  p.d = p.d.map(d => wipe(d) ? { id: d.id, t: d.t, name: d.name, x: d.x, y: d.y, ...(d.model ? { model: d.model } : {}), ...(d.kind ? { kind: d.kind } : {}), if: [], routes: [] } : d);
   p.task = teachClean({ ...D, title: D.title || T.names?.[T.i] });
   return p
 }
@@ -95,7 +95,7 @@ function teachRender(pane) {
   pane.querySelectorAll('[data-h]').forEach(x => x.oninput = () => { D.steps[+x.dataset.h].hint = x.value; keep() });
   pane.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { D.steps.splice(+b.dataset.x, 1); again() });
   pane.querySelectorAll('[name=tcmode]').forEach(r => r.onchange = () => { D.mode = r.value; keep() });
-  const names = f => S.d.filter(d => f == 'host' || f == 'to' ? d.t == 'pc' || d.t == 'sv' || f == 'to' && d.t == 'rt' : f == 'sw' || f == 'rt' ? d.t == f || f == 'rt' && d.model == '3650' : true).map(d => d.name);
+  const names = f => S.d.filter(d => f == 'host' || f == 'to' ? d.t == 'pc' || d.t == 'sv' || f == 'to' && d.t == 'rt' : f == 'sw' || f == 'rt' ? d.t == f || f == 'rt' && isL3m(d) : true).map(d => d.name);
   const PH = { ip: '192.168.1.254/24', ipx: '192.168.1.254', net: '192.168.2.0/24', num: '1', line: 'ip route 0.0.0.0 0.0.0.0 10.0.0.1', vlan: '10', port: 'f0/1' };
   const fields = () => {
     q('#tcf').innerHTML = TCHK[q('#tck').value].f.map((f, i) => ['host', 'dev', 'sw', 'rt', 'to'].includes(f) ? `<select data-f="${i}">${names(f).map((n, k) => `<option${f == 'to' && k == 1 ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>` : `<input data-f="${i}" dir="ltr" class="tf-${f}" placeholder="${PH[f]}">`).join('')

@@ -28,7 +28,7 @@ header button.off{display:none}header.arr button.off{display:inline-block;opacit
 </head>
 <body>
 <header>
-<button data-add="pc">+ מחשב</button><button data-add="sw" data-model="2960">+ סוויץ 2960</button><button data-add="rt" data-model="2911">+ נתב 2911</button><button data-add="rt" data-model="1941">+ נתב 1941</button><button data-add="rt" data-model="4321">+ נתב 4321</button><button data-add="sv">+ שרת</button><button data-add="sw" data-model="3650">+ סוויץ 3650 (L3)</button>
+<button data-add="pc">+ מחשב</button><button data-add="pc" data-kind="lap">+ מחשב נייד</button><button data-add="pc" data-kind="prn">+ מדפסת</button><button data-add="sw" data-model="2960">+ סוויץ 2960</button><button data-add="sw" data-model="3560">+ סוויץ 3560</button><button data-add="sw" data-model="3650">+ סוויץ 3650</button><button data-add="rt" data-model="1941">+ נתב 1941</button><button data-add="rt" data-model="2901">+ נתב 2901</button><button data-add="rt" data-model="2911">+ נתב 2911</button><button data-add="rt" data-model="4321">+ נתב 4321</button><button data-add="rt" data-model="4331">+ נתב 4331</button><button data-add="sv">+ שרת</button>
 <button id="cable">כבלים</button><button id="undo">ביטול</button><button id="del">מחיקה</button><button id="demo">רשת לדוגמה</button><button id="open">פתיחת pkt</button><input type="file" id="file" accept=".pkt,.pka,.xml" hidden><button id="write">כתיבה (N)</button><button id="arr">סידור כפתורים</button><button id="theme">מצב כהה / בהיר</button>
 </header>
 <nav id="tabs" style="display:flex;gap:4px;overflow-x:auto;padding:4px 8px;flex:none"></nav>
@@ -2263,6 +2263,7 @@ I18N_EN = [
 "This is an interface command. First enter the interface, for example: interface g0/0",
 "This is a configuration command. First type enable and conf t, and then: ",
 "This is a configuration command. First type conf t, and then: ",
+"Hint: on the 3560 first type: switchport trunk encapsulation dot1q",
 "Report a bug or suggest an idea",
 "Share a lab by link / open from a link",
 "Learning: exercises, find the fault, Subnetting",
@@ -2289,9 +2290,17 @@ I18N_EN = [
 "Dark / light",
 "PC",
 "Server",
-"<div class=\"pt\">Devices <button id=\"paledit\" title=\"Add or remove devices in the bar\" aria-label=\"Edit the device bar\">✎</button></div>",
+"Laptop",
+"Printer",
+"End devices",
+"Kinds of switches",
+"Kinds of routers",
+"<div class=\"pt\"><span>Devices</span><button id=\"paledit\" title=\"Add or remove devices in this bar\" aria-label=\"Edit the device bar\">✎</button><button id=\"palsize\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13 6l6 6-6 6M5 6l6 6-6 6\"/></svg></button></div>",
 "<div id=\"mini\" hidden title=\"Map: click or drag to move\"><svg></svg></div>",
 "Click or drag onto the canvas",
+"Click to choose a kind, or drag onto the canvas",
+"Larger device bar",
+"Smaller device bar",
 "\nHint: no server gave an address. Check that the cable is connected and that the router has a pool for the PC's network:\n  ip dhcp pool LAN\n   network 192.168.1.0 255.255.255.0\n   default-router 192.168.1.254",
 "<button id=\"renew\" title=\"Ask the server for an address again\">Renew</button>",
 "<div id=\"ipmode\" role=\"radiogroup\" aria-label=\"IP address setting\"><span>IP setting</span>\n    <label><input type=\"radio\" name=\"ipm\" value=\"static\" {}> Manual (Static)</label>\n    <label><input type=\"radio\" name=\"ipm\" value=\"dhcp\" {}> DHCP</label>{}</div>",
@@ -2307,12 +2316,17 @@ I18N_EN = [
 I18N_PAGE = {
 "NetLab – סימולטור רשתות": "NetLab – Network Simulator",
 "+ מחשב": "+ PC",
+"+ מחשב נייד": "+ Laptop",
+"+ מדפסת": "+ Printer",
 "+ סוויץ 2960": "+ Switch 2960",
-"+ נתב 2911": "+ Router 2911",
+"+ סוויץ 3560": "+ Switch 3560",
+"+ סוויץ 3650": "+ Switch 3650",
 "+ נתב 1941": "+ Router 1941",
+"+ נתב 2901": "+ Router 2901",
+"+ נתב 2911": "+ Router 2911",
 "+ נתב 4321": "+ Router 4321",
+"+ נתב 4331": "+ Router 4331",
 "+ שרת": "+ Server",
-"+ סוויץ 3650 (L3)": "+ Switch 3650 (L3)",
 "כבלים": "Cables",
 "ביטול": "Cancel",
 "מחיקה": "Delete",
@@ -2372,7 +2386,10 @@ const $ = s => document.querySelector(s),
     sv: 1,
     sw: 24
   },
-  ports = d => d.t == 'rt' ? (d.model == '2911' || !d.model ? 3 : 2) : PORTS[d.t];
+  /* device families: 3560/3650 can route, 43xx runs IOS XE (ports g0/0/N). Models: HW in 74-hardware.js */
+  isL3m = d => /^3[56]/.test(d.model || ''),
+  isXe = d => /^43/.test(d.model || ''),
+  ports = d => d.t == 'rt' ? (/^(2911|4331)$/.test(d.model || '2911') ? 3 : 2) : PORTS[d.t];
 let box = null,
   S = {
     d: [],
@@ -2456,7 +2473,7 @@ function connect(a, b) {
   });
   return true
 }
-const pname = (d, p) => isLo(p) ? 'lo' + p.slice(2) : d.t == 'rt' ? (d.model == '4321' ? 'g0/0/' : 'g0/') + p : d.t == 'sw' ? 'f0/' + (p + 1) : 'fa0';
+const pname = (d, p) => isLo(p) ? 'lo' + p.slice(2) : d.t == 'rt' ? (isXe(d) ? 'g0/0/' : 'g0/') + p : d.t == 'sw' ? 'f0/' + (p + 1) : 'fa0';
 /* network logic */
 const num = s => {
   const a = String(s).split('.');
@@ -2811,6 +2828,9 @@ const ICON = {
 };
 ICON.sw = '<rect x="-40" y="-13" width="80" height="26" rx="2"/><path d="' + [0, 1, 2, 3, 4, 5, 6, 7].map(i => `M${-30+i*8} -7h5v5h-5zM${-30+i*8} 3h5v5h-5z`).join('') + '"/><circle cx="35" cy="0" r="1.5"/>';
 
+ICON.lap = '<rect x="-19" y="-19" width="38" height="25" rx="3"/><path d="M-26 6H26L30 15H-30Z"/>';
+ICON.prn = '<path d="M-13 -8V-21H13V-8"/><rect x="-23" y="-8" width="46" height="19" rx="3"/><path d="M-13 4V18H13V4ZM-7 9H7M-7 13H7"/><circle cx="16" cy="-2" r="1.5"/>';
+
 function draw() {
   let h = '';
   S.l.forEach((l, i) => {
@@ -2826,7 +2846,7 @@ function draw() {
     })
   });
   S.d.forEach(d => {
-    h += `<g data-id="${d.id}" transform="translate(${d.x},${d.y})" style="cursor:grab"><g fill="var(--panel)" stroke="var(${sel.has(d.id)||from==d.id?'--acc':'--ink'})" stroke-width="${sel.has(d.id)||from==d.id?4:2}">${ICON[d.t]}</g><text y="38">${esc(d.name)}${d.model?' ('+d.model+')':''}</text>${nameIp(d)?`<text y="53">${esc(nameIp(d))}</text>`:''}${dup(d)?__t('<text y="-28" style="fill:var(--bad)">IP כפול!</text>', 1):''}</g>`
+    h += `<g data-id="${d.id}" transform="translate(${d.x},${d.y})" style="cursor:grab"><g fill="var(--panel)" stroke="var(${sel.has(d.id)||from==d.id?'--acc':'--ink'})" stroke-width="${sel.has(d.id)||from==d.id?4:2}">${ICON[d.kind] || ICON[d.t]}</g><text y="38">${esc(d.name)}${d.model?' ('+d.model+')':''}</text>${nameIp(d)?`<text y="53">${esc(nameIp(d))}</text>`:''}${dup(d)?__t('<text y="-28" style="fill:var(--bad)">IP כפול!</text>', 1):''}</g>`
   });
   (S.t || []).forEach((n, i) => h += `<text data-t="${i}" x="${n.x}" y="${n.y}" style="font-size:16px;font-weight:600;cursor:move;unicode-bidi:plaintext">${String(n.s).split('\n').map((l,k)=>`<tspan x="${n.x}" dy="${k?'1.2em':0}">${esc(l)||'\u00a0'}</tspan>`).join('')}</text>`);
   if (box) h += `<rect x="${Math.min(box.x,box.x+box.w)}" y="${Math.min(box.y,box.y+box.h)}" width="${Math.abs(box.w)}" height="${Math.abs(box.h)}" fill="var(--acc)" fill-opacity=".15" stroke="var(--acc)" stroke-dasharray="5 3"/>`;
@@ -2850,7 +2870,7 @@ function panel() {
   }
   if (d.t == 'pc') h += __t('<button id="dh">קבל כתובת ב-DHCP</button>', 9);
   if (d.t == 'sv') h += F('start', __t('DHCP מ-', 10), d.start) + F('rec', __t('רשומות DNS', 11), d.rec) + '<small dir="ltr">web.lab=10.0.0.2</small>';
-  if (d.t == 'rt') h += __t('<label><span>דגם</span><select data-k="model">', 12) + ['2911', '1941', '4321'].map(x => `<option ${x==d.model?'selected':''}>${x}</option>`).join('') + '</select></label>';
+  if (d.t == 'rt') h += __t('<label><span>דגם</span><select data-k="model">', 12) + ['1941', '2901', '2911', '4321', '4331'].map(x => `<option ${x==d.model?'selected':''}>${x}</option>`).join('') + '</select></label>';
   if (d.t == 'sw') h += __T(13)`<b>Catalyst ${d.model||2960}, 24 פורטים</b>`;
   h += `<div id="term"></div><input id="cmd" autocomplete="off" spellcheck="false" placeholder="${d.t=='rt'||d.t=='sw'?'enable':'ping 192.168.1.2'}  (help)">`;
   $('#side').innerHTML = h;
@@ -3010,7 +3030,7 @@ function paste() {
     S.d.push({
       ...o,
       id,
-      name: nextName(o.t),
+      name: nextName(o.t, o.kind),
       x: o.x + 40,
       y: o.y + 40
     })
@@ -3040,6 +3060,7 @@ document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
   d.x += V().x;
   d.y += V().y;
   if (b.dataset.model) d.model = b.dataset.model;
+  if (b.dataset.kind) { d.kind = b.dataset.kind; d.name = nextName(d.t, d.kind) }
   if (d.t == 'rt') d.down = {
     0: 1,
     1: 1,
@@ -3303,10 +3324,11 @@ addEventListener('keydown', e => {
   }
 });
 
-function nextName(t) {
+function nextName(t, kind) {
+  const n = { lap: 'Laptop', prn: 'Printer' }[kind] || NS[t];
   let i = 1;
-  while (S.d.some(x => x.name == NS[t] + i)) i++;
-  return NS[t] + i
+  while (S.d.some(x => x.name == n + i)) i++;
+  return n + i
 }
 if (!S.v2) {
   const c = {};
@@ -3349,10 +3371,11 @@ function load(doc) {
       t = type.includes('router') ? 'rt' : /switch|hub/.test(type) ? 'sw' : type.includes('server') ? 'sv' : /pc|laptop/.test(type) ? 'pc' : null;
     if (!t) return null;
     const d = make(t, +txt(e, 'LOGICAL > X') || 100, +txt(e, 'LOGICAL > Y') || 100);
+    if (type.includes('laptop')) d.kind = 'lap';
     d.name = txt(e, 'ENGINE > NAME') || nextName(t);
     if (t == 'rt') {
       const m = e.querySelector('ENGINE > TYPE').getAttribute('model') || '';
-      d.model = ['1941', '4321'].find(x => m.includes(x)) || '2911'
+      d.model = ['1941', '2901', '4321', '4331'].find(x => m.includes(x)) || '2911'
     }
     if (t == 'pc' || t == 'sv') {
       Object.assign(iface(d, 0), {
@@ -4429,7 +4452,7 @@ function cmdL3StpEtherchannel(d, c, m, say, next) {
     return true
   }
   if (true) {
-    if (/^ip\s+routing$/i.test(c) && cfg && d.model == '3650') {
+    if (/^ip\s+routing$/i.test(c) && cfg && isL3m(d)) {
       snap();
       d.l3 = true;
       return done()
@@ -4699,7 +4722,7 @@ function cmdIpv6(d, c, m, say, next) {
     say('No router advertisement');
     return true
   }
-  if (!isRtr(d) && !(d.t == 'sw' && d.model == '3650')) return next(d, c, m, say);
+  if (!isRtr(d) && !(d.t == 'sw' && isL3m(d))) return next(d, c, m, say);
   if (/^ipv6\s+unicast-routing$/i.test(c) && cfg) {
     d.uni = true;
     return done()
@@ -5766,7 +5789,7 @@ function failMsg(d, ip) {
   return 'Request timed out.'
 }
 CMDS.push(['reload'], ['erase', 'startup-config'], ['write', 'erase'], ['show', 'startup-config']);
-const SKIPK = ['id', 't', 'x', 'y', 'model', 'startup', 'hist', 'binds', 'log'];
+const SKIPK = ['id', 't', 'x', 'y', 'model', 'kind', 'startup', 'hist', 'binds', 'log'];
 const cfgSnap = d => {
   const o = {};
   for (const k in d)
@@ -5881,7 +5904,7 @@ function runReviewRound(d, line, next) {
       d.routes = [];
       if (d.startup) Object.assign(d, JSON.parse(d.startup));
       else {
-        d.name = nextName(d.t);
+        d.name = nextName(d.t, d.kind);
         if (d.t == 'rt') {
           d.down = {};
           for (let p = 0; p < ports(d); p++) d.down[p] = 1
@@ -10314,10 +10337,10 @@ function versionText(d) {
   const mins = Math.floor((Date.now() - BOOT) / 60000), up = (mins >= 60 ? Math.floor(mins / 60) + ' hours, ' : '') + mins % 60 + ' minutes',
     sn = 'FTX' + String(1500 + d.id * 37).padStart(4, '0') + 'A' + String(d.id).padStart(3, '0'), cp = 'Copyright (c) 1986-2016 by Cisco Systems, Inc.';
   if (d.t == 'sw') {
-    const l3 = d.model == '3650', model = l3 ? 'WS-C3650-24PS' : 'WS-C2960-24TT-L', ver = l3 ? '16.3.2' : '15.0(2)SE4',
-      img = l3 ? 'CAT3K_CAA-UNIVERSALK9-M' : 'C2960-LANBASEK9-M';
-    return [(l3 ? 'Cisco IOS Software [Denali], Catalyst L3 Switch Software' : 'Cisco IOS Software, C2960 Software') + ' (' + img + '), Version ' + ver + ', RELEASE SOFTWARE (fc1)',
-      'Technical Support: http://www.cisco.com/techsupport', cp, '', 'ROM: Bootstrap program is ' + (l3 ? 'CAT3K_CAA' : 'C2960') + ' boot loader', '',
+    const l3 = d.model == '3650', c35 = d.model == '3560', model = l3 ? 'WS-C3650-24PS' : c35 ? 'WS-C3560-24PS' : 'WS-C2960-24TT-L', ver = l3 ? '16.3.2' : c35 ? '12.2(37)SE1' : '15.0(2)SE4',
+      img = l3 ? 'CAT3K_CAA-UNIVERSALK9-M' : c35 ? 'C3560-ADVIPSERVICESK9-M' : 'C2960-LANBASEK9-M';
+    return [(l3 ? 'Cisco IOS Software [Denali], Catalyst L3 Switch Software' : 'Cisco IOS Software, ' + (c35 ? 'C3560' : 'C2960') + ' Software') + ' (' + img + '), Version ' + ver + ', RELEASE SOFTWARE (fc1)',
+      'Technical Support: http://www.cisco.com/techsupport', cp, '', 'ROM: Bootstrap program is ' + (l3 ? 'CAT3K_CAA' : c35 ? 'C3560' : 'C2960') + ' boot loader', '',
       d.name + ' uptime is ' + up, 'System returned to ROM by power-on', 'System image file is "flash:' + img.toLowerCase().replace(/-m$/, '-mz') + '.bin"', '',
       'cisco ' + model + ' (' + (l3 ? 'MIPS' : 'PowerPC405') + ') processor (revision B0) with ' + (l3 ? '4194304K' : '65536K') + ' bytes of memory.',
       'Processor board ID ' + sn, 'Last reset from power-on', '1 Virtual Ethernet interface', ports(d) + ' FastEthernet interfaces', '2 Gigabit Ethernet interfaces',
@@ -10326,18 +10349,18 @@ function versionText(d) {
       'Switch Ports Model              SW Version            SW Image', '------ ----- -----              ----------            ----------',
       '*    1 ' + String(ports(d) + 2).padEnd(5) + ' ' + model.padEnd(18) + ' ' + ver.padEnd(21) + ' ' + img, '', 'Configuration register is 0xF'].join('\n')
   }
-  const mdl = d.model || '2911', xe = mdl == '4321', fam = mdl == '1941' ? 'C1900' : 'C2900';
+  const mdl = d.model || '2911', xe = /^43/.test(mdl), fam = mdl == '1941' ? 'C1900' : 'C2900';
   const head = xe ? ['Cisco IOS XE Software, Version 16.09.04', 'Cisco IOS Software [Fuji], ISR Software (X86_64_LINUX_IOSD-UNIVERSALK9-M), Version 16.9.4, RELEASE SOFTWARE (fc2)']
     : ['Cisco IOS Software, ' + fam + ' Software (' + fam + '-UNIVERSALK9-M), Version 15.1(4)M4, RELEASE SOFTWARE (fc2)'];
   return [...head, 'Technical Support: http://www.cisco.com/techsupport', cp, '',
     'ROM: System Bootstrap, Version ' + (xe ? '16.9(4r)' : '15.1(4)M4') + ', RELEASE SOFTWARE (fc1)', '', d.name + ' uptime is ' + up,
     'System returned to ROM by power-on', 'System image file is "' + (xe ? 'bootflash:isr4300-universalk9.16.09.04.SPA.bin' : 'flash0:' + fam.toLowerCase() + '-universalk9-mz.SPA.151-4.M4.bin') + '"', '',
-    'cisco ' + (xe ? 'ISR4321/K9 (1RU) processor with 1687137K/6147K' : 'CISCO' + mdl + '/K9 (revision 1.0) with 491520K/32768K') + ' bytes of memory.',
+    'cisco ' + (xe ? 'ISR' + mdl + '/K9 (1RU) processor with 1687137K/6147K' : 'CISCO' + mdl + '/K9 (revision 1.0) with 491520K/32768K') + ' bytes of memory.',
     'Processor board ID ' + sn, ports(d) + ' Gigabit Ethernet interfaces', 'DRAM configuration is 64 bits wide with parity disabled.',
     '255K bytes of non-volatile configuration memory.', '249856K bytes of ATA System CompactFlash 0 (Read/Write)', '',
     'License Info:', '', 'License UDI:', '', '-------------------------------------------------',
     'Device#   PID                   SN', '-------------------------------------------------',
-    '*0        ' + (xe ? 'ISR4321/K9' : 'CISCO' + mdl + '/K9').padEnd(22) + sn, '', 'Configuration register is 0x2102'].join('\n')
+    '*0        ' + (xe ? 'ISR' + mdl + '/K9' : 'CISCO' + mdl + '/K9').padEnd(22) + sn, '', 'Configuration register is 0x2102'].join('\n')
 }
 
 /* running-config helpers */
@@ -12660,7 +12683,7 @@ function cmdOspf(d, c, m, say, next) {
   }
   if ((r = t.match(/^(no )?router ospf(?: (\S+)(?: (.+))?)?$/))) {
     if (!r[2]) return msg(OINC);
-    if (d.t == 'sw' && d.model != '3650') return msg(OBAD + __t('\nרמז: ל-2960 אין ניתוב (Layer 2 בלבד). OSPF עובד בנתב או בסוויץ\' 3650.', 444));
+    if (d.t == 'sw' && !isL3m(d)) return msg(OBAD + __t('\nרמז: ל-2960 אין ניתוב (Layer 2 בלבד). OSPF עובד בנתב או בסוויץ\' 3650.', 444));
     if (!isRtr(d)) return msg(__t('IP routing not enabled\nרמז: קודם מפעילים ניתוב בסוויץ\' עם הפקודה ip routing, ואז router ospf ', 445) + r[2] + '.');
     if (!/^\d+$/.test(r[2]) || +r[2] < 1 || +r[2] > 65535) return msg(OBAD);
     if (r[3]) return msg(/^vrf \S+$/.test(r[3]) ? '% VRF ' + r[3].slice(4) + ' does not exist or does not have a RD.' : r[3] == 'vrf' ? OINC : OBAD);
@@ -12708,7 +12731,7 @@ const oAdjMsg = (d, pid, r, up) => '%OSPF-5-ADJCHG: Process ' + pid + ', Nbr ' +
 
 function oExec(d, t, m, msg) {
   let r;
-  if (d.t == 'sw' && d.model != '3650') return msg(OBAD);
+  if (d.t == 'sw' && !isL3m(d)) return msg(OBAD);
   if (/^clear/.test(t)) {
     if (m.m != '#') return msg(OBAD);
     if (!(r = t.match(/^clear ip ospf(?: (\d+))? (process|counters|force-spf|redistribution)$/))) return msg(/^clear ip ospf( \d+)?$/.test(t) ? OINC : OBAD);
@@ -14480,7 +14503,7 @@ function cmdIpv6Full(d, c, m, say, next) {
     }
     return next(d, c, m, say)
   }
-  if (!isRtr(d) && !(d.t == 'sw' && d.model == '3650')) return next(d, c, m, say);
+  if (!isRtr(d) && !(d.t == 'sw' && isL3m(d))) return next(d, c, m, say);
   /* router mode of OSPFv3 */
   if (m.m == 'r' && m.proto == 'ospf3') {
     if ((r = t.match(/^router-id (\S+)$/i))) {
@@ -15423,7 +15446,7 @@ function cfgKind(p) {
   const t = p.lines.map(x => x.trim()).join('\n');
   /* Packet Tracer routers print "spanning-tree mode pvst" and Vlan1 too, so those prove nothing */
   const sw = /^(switchport|spanning-tree portfast|channel-group|ip default-gateway|vlan \d)/m.test(t) || !/^(interface \w+?\d\S*\.\d|interface serial|router |ip nat|encapsulation)/mi.test(t) && /^interface (range )?\w+?(0\/|1\/0\/)([4-9]|\d\d)\b/mi.test(t);
-  if (sw) return { t: 'sw', model: /^(ip routing|no switchport)$/m.test(t) ? '3650' : '2960' };
+  if (sw) return { t: 'sw', model: /^(ip routing|no switchport)$/m.test(t) ? (/^switchport trunk encapsulation/m.test(t) ? '3560' : '3650') : /^switchport trunk encapsulation/m.test(t) ? '3560' : '2960' };
   return { t: 'rt', model: /^int\w* g\D*0\/0\/\d/mi.test(t) ? '4321' : '2911' }
 }
 /* header + indented lines; text that lost its indentation is grouped by the known headers */
@@ -15635,7 +15658,7 @@ function teachSuggest() {
 /* the lab the students get: as it is, without router/switch settings, or only devices and cables */
 function teachPack(D) {
   const p = labPack(), wipe = d => D.mode == 'all' || D.mode == 'net' && (d.t == 'rt' || d.t == 'sw');
-  p.d = p.d.map(d => wipe(d) ? { id: d.id, t: d.t, name: d.name, x: d.x, y: d.y, ...(d.model ? { model: d.model } : {}), if: [], routes: [] } : d);
+  p.d = p.d.map(d => wipe(d) ? { id: d.id, t: d.t, name: d.name, x: d.x, y: d.y, ...(d.model ? { model: d.model } : {}), ...(d.kind ? { kind: d.kind } : {}), if: [], routes: [] } : d);
   p.task = teachClean({ ...D, title: D.title || T.names?.[T.i] });
   return p
 }
@@ -15660,7 +15683,7 @@ function teachRender(pane) {
   pane.querySelectorAll('[data-h]').forEach(x => x.oninput = () => { D.steps[+x.dataset.h].hint = x.value; keep() });
   pane.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { D.steps.splice(+b.dataset.x, 1); again() });
   pane.querySelectorAll('[name=tcmode]').forEach(r => r.onchange = () => { D.mode = r.value; keep() });
-  const names = f => S.d.filter(d => f == 'host' || f == 'to' ? d.t == 'pc' || d.t == 'sv' || f == 'to' && d.t == 'rt' : f == 'sw' || f == 'rt' ? d.t == f || f == 'rt' && d.model == '3650' : true).map(d => d.name);
+  const names = f => S.d.filter(d => f == 'host' || f == 'to' ? d.t == 'pc' || d.t == 'sv' || f == 'to' && d.t == 'rt' : f == 'sw' || f == 'rt' ? d.t == f || f == 'rt' && isL3m(d) : true).map(d => d.name);
   const PH = { ip: '192.168.1.254/24', ipx: '192.168.1.254', net: '192.168.2.0/24', num: '1', line: 'ip route 0.0.0.0 0.0.0.0 10.0.0.1', vlan: '10', port: 'f0/1' };
   const fields = () => {
     q('#tcf').innerHTML = TCHK[q('#tck').value].f.map((f, i) => ['host', 'dev', 'sw', 'rt', 'to'].includes(f) ? `<select data-f="${i}">${names(f).map((n, k) => `<option${f == 'to' && k == 1 ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>` : `<input data-f="${i}" dir="ltr" class="tf-${f}" placeholder="${PH[f]}">`).join('')
@@ -15730,12 +15753,12 @@ function cmdRoutedPort(d, c, m, say, next) {
   if (d.t != 'sw' || m.ask) return next(d, c, m, say);
   const t = check(c).t || c.trim(), ok = () => { save(); draw(); return true }, bad = h => { say("% Invalid input detected at '^' marker." + (h ? '\n' + h : '')); return true };
   let r;
-  if (m.m == 'c' && t == 'no ip routing' && d.model == '3650' && !d.l3) return ok();
+  if (m.m == 'c' && t == 'no ip routing' && isL3m(d) && !d.l3) return ok();
   if (m.m == 'c' && t == 'no ip routing' && d.l3) { snap(); delete d.l3; oDrop(d); return ok() }
   if (m.m != 'i' || m.svi || m.lo != null) return next(d, c, m, say);
   const ps = m.range || [m.p], all = f => { snap(); d.sw = d.sw || {}; ps.forEach(p => { d.sw[p] = d.sw[p] || {}; f(p, d.sw[p]) }); return ok() };
   if (t == 'no switchport') {
-    if (d.model != '3650') return bad(__t('רמז: פורט מנותב (no switchport) קיים רק בסוויץ\' L3, למשל 3650.', 2121));
+    if (!isL3m(d)) return bad(__t('רמז: פורט מנותב (no switchport) קיים רק בסוויץ\' L3, למשל 3650.', 2121));
     return all((p, x) => { x.routed = true; ['mode', 'vlan', 'dtp', 'allowed', 'native', 'ps', 'voice'].forEach(k => delete x[k]) })
   }
   if (t == 'switchport') return all((p, x) => { delete x.routed; if (d.if[p]) d.if[p] = null });
@@ -15885,7 +15908,7 @@ function cPush(p, mode, dev) {
   if (!CMODES.has(j)) CMODES.set(j, []);
   CMODES.get(j).push([mode, dev])
 }
-const cDevOK = (dev, d) => dev == 'A' || dev.includes(d.t == 'rt' ? 'R' : d.model == '3650' ? '3' : '2') || dev == 'S' && d.t == 'sw' || dev == 'L' && (d.t == 'rt' || d.model == '3650');
+const cDevOK = (dev, d) => dev == 'A' || dev.includes(d.t == 'rt' ? 'R' : isL3m(d) ? '3' : '2') || dev == 'S' && d.t == 'sw' || dev == 'L' && (d.t == 'rt' || isL3m(d));
 function cTable(text) {
   let mode = 'c', dev = 'A';
   text.split('\n').forEach(line => {
@@ -16055,7 +16078,7 @@ function cmdTable(d, c, m, say, next) {
     if (f.bad == null && f.sp.fl != '.') { ['range', 's', 'svi', 'lo', 'proto', 'line2'].forEach(k => delete m[k]); m.m = 'c' }
   }
   /* a 3650 before "ip routing" */
-  if (m.m == 'c' && d.model == '3650' && !d.l3 && !no && (/^rou/i.test(w[0]) && /^(rip|eig)/i.test(w[1] || '') || w[0].toLowerCase() == 'ip' && w[1]?.toLowerCase() == 'route')) return say(__t('IP routing not enabled\nרמז: קודם מפעילים ניתוב בסוויץ\' עם הפקודה ip routing.', 2125)), true;
+  if (m.m == 'c' && isL3m(d) && !d.l3 && !no && (/^rou/i.test(w[0]) && /^(rip|eig)/i.test(w[1] || '') || w[0].toLowerCase() == 'ip' && w[1]?.toLowerCase() == 'route')) return say(__t('IP routing not enabled\nרמז: קודם מפעילים ניתוב בסוויץ\' עם הפקודה ip routing.', 2125)), true;
   if (!f) return next(d, c, m, say);
   if (f.bad != null) {
     /* a word of a command that the older layers know (show ip interface brief) */
@@ -17290,7 +17313,7 @@ CX.noIf = X => {
     if (d.t == 'rt' && /^Vlan/.test(n)) return X.bad(1);
     if (/^Port/.test(n)) return CX.po({ ...X, w: ['interface', 'port-channel', n.slice(12)] });
     if (/^(Tun|Null|Dial)/.test(n)) {
-      if (d.t == 'sw' && (d.model != '3650' || /^Dial/.test(n))) return X.bad(1);
+      if (d.t == 'sw' && (!isL3m(d) || /^Dial/.test(n))) return X.bad(1);
       const l = 'interface ' + n; snap();
       if (!/^Null/.test(n)) xcAdd(d, '', l, l);
       xEnter(m, 'vif', l);
@@ -17588,7 +17611,7 @@ const cSw = X => { snap(); const d = X.d; d.sw = d.sw || {}; return (X.m.range |
 CX.swNo = X => { if (!X.no) return X.say('% Incomplete command.'), true; cSw(X).forEach(c => { delete c.mode; delete c.dtp }); return X.ok() };
 CX.nonego = X => { const bad = cSwPorts(X).some(p => X.d.sw?.[p]?.dtp || !X.d.sw?.[p]?.mode); if (!X.no && bad) return X.say('Command rejected: Conflict between \'nonegotiate\' and \'dynamic\' status on this interface: ' + shP(X.d, X.m.p)), true; cSw(X).forEach(c => { if (X.no) delete c.nonego; else c.nonego = true }); cPaths(X.d, X.m).forEach(p => { xcDel(X.d, p, X.line); if (!X.no) xcAdd(X.d, p, X.line, X.line) }); return X.ok() };
 const cSwPorts = X => X.m.range || [X.m.p];
-CX.encap = X => { if (X.w[3] == 'isl') return X.bad(3); if (X.d.model != '3650') return cIfErr(X, __t('רמז: 2960 תומך רק ב-802.1Q, לכן אין בו את הפקודה הזאת (ב-3650 היא קיימת).', 2129)) };
+CX.encap = X => { if (X.w[3] == 'isl' && X.d.model != '3560') return X.bad(3); if (!isL3m(X.d)) return cIfErr(X, __t('רמז: 2960 תומך רק ב-802.1Q, לכן אין בו את הפקודה הזאת (ב-3650 היא קיימת).', 2129)) };
 CX.swHost = X => { X.say('switchport mode will be set to access\nspanning-tree portfast will be enabled\nchannel group will be disabled'); cSw(X).forEach(c => { c.mode = 'access'; delete c.dtp; c.pf = true; delete c.ch }); return X.ok() };
 CX.psMax = X => { if (X.no) { cSw(X).forEach(c => { if (c.ps) c.ps.max = 1 }); return X.ok() } if (X.w.length == 4) return X.go(X.c) || true };
 /* a fixed secure address: only this MAC (and the learned ones up to the maximum) may use the port */
@@ -17830,11 +17853,11 @@ function cClock(d) {
 }
 const cMaskLen = a => maskBits(a);
 const cSerial = d => 'FTX' + String(1500 + d.id * 37).padStart(4, '0') + 'A' + String(d.id).padStart(3, '0');
-const cModel = d => d.t == 'rt' ? 'CISCO' + (d.model || '2911') + '/K9' : d.model == '3650' ? 'WS-C3650-24PS' : 'WS-C2960-24TT-L';
+const cModel = d => d.t == 'rt' ? (isXe(d) ? 'ISR' : 'CISCO') + (d.model || '2911') + '/K9' : isL3m(d) ? 'WS-C' + d.model + '-24PS' : 'WS-C2960-24TT-L';
 
 /* ---------- files: flash of the device, and the TFTP/FTP server ---------- */
 SKIPK.push('files');
-const cImg = d => d.t == 'rt' ? (d.model == '1941' ? 'c1900' : 'c2900') + '-universalk9-mz.SPA.151-4.M4.bin' : d.model == '3650' ? 'cat3k_caa-universalk9.16.03.02.SPA.bin' : 'c2960-lanbasek9-mz.150-2.SE4.bin';
+const cImg = d => d.t == 'rt' ? (d.model == '1941' ? 'c1900' : 'c2900') + '-universalk9-mz.SPA.151-4.M4.bin' : d.model == '3650' ? 'cat3k_caa-universalk9.16.03.02.SPA.bin' : d.model == '3560' ? 'c3560-advipservicesk9-mz.122-37.SE1.bin' : 'c2960-lanbasek9-mz.150-2.SE4.bin';
 function cFiles(d) {
   const f = [[cImg(d), d.t == 'rt' ? 33591768 : 11606016]];
   if (d.t == 'sw') { if (d.startup) f.push(['config.text', d.startup.length]); if (Object.keys(d.vlans || {}).length) f.push(['vlan.dat', 736]) }
@@ -18018,8 +18041,8 @@ cShows('A', {
   'show management event': () => 'No events',
   'show event manager policy registered': d => 'No.  Class     Type    Event Type          Trap  Time Registered           Name' + xcL(d, '').filter(l => l.startsWith('event manager applet')).map((l, i) => '\n' + P(i + 1, 5) + 'applet    user    ' + P(xcHas(d, l, 'event')?.split(' ')[1] || 'none', 20) + 'Off   ' + P('Mon Mar 1 00:00:00 1993', 26) + l.split(' ')[3]).join(''),
   'show call-home': () => 'Current call home settings:\n    call home feature : disable\n    call home message\'s from address: Not yet set up\n    call home message\'s reply-to address: Not yet set up',
-  'show platform': d => d.t == 'rt' ? 'Chassis type: ' + cModel(d) + '\n\nSlot      Type                State                 Insert time (ago)\n--------- ------------------- --------------------- -----------------\n0         ' + P(cModel(d), 20) + 'ok                    ' + cTime() : 'Switch  Ports    Model              Serial No.   MAC address     Hw Ver.       Sw Ver.\n------  -----   ---------          -----------  --------------  -------       --------\n 1       ' + P(ports(d), 8) + P(cModel(d), 19) + P(cSerial(d), 13) + mac(d, 0) + '  V02           ' + (d.model == '3650' ? '16.3.2' : '15.0(2)SE4'),
-  'show license': d => d.t == 'rt' ? ['ipbasek9', 'securityk9', 'uck9', 'datak9'].map((f, i) => { const on = !i || xcL(d, '').some(l => l.startsWith('license boot module') && l.endsWith(f)); return 'Index ' + (i + 1) + ' Feature: ' + f + '\n        Period left: ' + (i ? on ? '8  weeks 4  days' : 'Not Activated' : 'Life time') + (i ? '\n        Period Used: 0  minute  0  second' : '') + '\n        License Type: ' + (i ? 'EvalRightToUse' : 'Permanent') + '\n        License State: ' + (on ? 'Active, In Use' : 'Not in Use, EULA not accepted') + '\n        License Count: Non-Counted\n        License Priority: ' + (i ? on ? 'Low' : 'None' : 'Medium') }).join('\n') : 'Index 1 Feature: ' + (d.model == '3650' ? 'ipservices' : 'lanbase') + '\n        Period left: Life time\n        License Type: Permanent\n        License State: Active, In Use\n        License Priority: Medium\n        License Count: Non-Counted',
+  'show platform': d => d.t == 'rt' ? 'Chassis type: ' + cModel(d) + '\n\nSlot      Type                State                 Insert time (ago)\n--------- ------------------- --------------------- -----------------\n0         ' + P(cModel(d), 20) + 'ok                    ' + cTime() : 'Switch  Ports    Model              Serial No.   MAC address     Hw Ver.       Sw Ver.\n------  -----   ---------          -----------  --------------  -------       --------\n 1       ' + P(ports(d), 8) + P(cModel(d), 19) + P(cSerial(d), 13) + mac(d, 0) + '  V02           ' + (d.model == '3650' ? '16.3.2' : d.model == '3560' ? '12.2(37)SE1' : '15.0(2)SE4'),
+  'show license': d => d.t == 'rt' ? ['ipbasek9', 'securityk9', 'uck9', 'datak9'].map((f, i) => { const on = !i || xcL(d, '').some(l => l.startsWith('license boot module') && l.endsWith(f)); return 'Index ' + (i + 1) + ' Feature: ' + f + '\n        Period left: ' + (i ? on ? '8  weeks 4  days' : 'Not Activated' : 'Life time') + (i ? '\n        Period Used: 0  minute  0  second' : '') + '\n        License Type: ' + (i ? 'EvalRightToUse' : 'Permanent') + '\n        License State: ' + (on ? 'Active, In Use' : 'Not in Use, EULA not accepted') + '\n        License Count: Non-Counted\n        License Priority: ' + (i ? on ? 'Low' : 'None' : 'Medium') }).join('\n') : 'Index 1 Feature: ' + (isL3m(d) ? 'ipservices' : 'lanbase') + '\n        Period left: Life time\n        License Type: Permanent\n        License State: Active, In Use\n        License Priority: Medium\n        License Count: Non-Counted',
   'show license udi': d => 'Device#   PID                   SN              UDI\n-----------------------------------------------------------------------------\n*' + P(d.t == 'rt' ? 0 : 1, 9) + P(cModel(d), 22) + P(cSerial(d), 16) + cModel(d) + ':' + cSerial(d),
   'show license {all|usage|summary|detail|feature|right-to-use}': (d, w, X) => (w[2] == 'all' ? 'License Store: Primary License Storage\n' : '') + cOut(d, 'show license'),
   'show crypto key mypubkey rsa': (d, w, X) => d.rsa ? X.next(d, 'show crypto key mypubkey rsa', X.m, X.say) && null : null,
@@ -18220,7 +18243,7 @@ cShows('S', {
   'show etherchannel [<1-48>] summary': (d, w) => { const t = showEcSummary(d); return /^\d+$/.test(w[2]) ? t.split('\n').filter((l, i, L) => i < L.findIndex(x => /^------\+/.test(x)) + 1 || l.startsWith(w[2] + ' ')).join('\n') : t },
   'show etherchannel [<1-48>] [{detail|port}]': (d, w) => '                Channel-group listing:\n                ----------------------\n' + Object.entries(poGroups(d)).filter(([n]) => !/^\d+$/.test(w[2] || '') || n == w[2]).map(([n, ps]) => '\nGroup: ' + n + '\n----------\nGroup state = L2\nPorts: ' + ps.length + '   Maxports = ' + (ecProto(d.sw[ps[0]].ch.mode) == 'LACP' ? 16 : 8) + '\nPort-channels: 1 Max Port-channels = ' + (ecProto(d.sw[ps[0]].ch.mode) == 'LACP' ? 16 : 1) + '\nProtocol:   ' + ecProto(d.sw[ps[0]].ch.mode) + (w.at(-1) == 'detail' || w.at(-1) == 'port' ? ps.map(p => '\n\nPort: ' + shP(d, p) + '\n------------\n\nPort state    = ' + ({ P: 'Up Mstr In-Bndl', D: 'Down Not-in-Bndl', s: 'Up Sngl-port-Bndl Suspend Not-in-Bndl', I: 'Up Sngl-port-Bndl Mstr Not-in-Bndl' })[ecPortFlag(d, p)] + '\nChannel group = ' + n + '           Mode = ' + d.sw[p].ch.mode[0].toUpperCase() + d.sw[p].ch.mode.slice(1) + '\nPort-channel  = ' + (ecPortFlag(d, p) == 'P' ? 'Po' + n : 'null')).join('') : '')).join('\n'),
   'show etherchannel [<1-48>] port-channel': (d, w) => '                Channel-group listing:\n                ----------------------\n' + Object.entries(poGroups(d)).filter(([n]) => !/^\d+$/.test(w[2]) || n == w[2]).map(([n, ps]) => { const b = ps.filter(p => ecPortFlag(d, p) == 'P'); return '\nGroup: ' + n + '\n----------\n                Port-channels in the group:\n                ---------------------------\n\nPort-channel: Po' + n + '    (Primary Aggregator)\n------------\n\nNumber of ports = ' + b.length + '\nPort state          = Port-channel Ag-' + (b.length ? 'Inuse' : 'Not-Inuse') + '\nProtocol            =   ' + ecProto(d.sw[ps[0]].ch.mode) + '\n\nPorts in the Port-channel:\n\nIndex   Load   Port     EC state        No of bits\n------+------+------+------------------+-----------' + b.map(p => '\n  0     00     ' + P(shP(d, p), 9) + P(d.sw[p].ch.mode[0].toUpperCase() + d.sw[p].ch.mode.slice(1), 19) + '0').join('') }).join('\n'),
-  'show etherchannel load-balance': d => { const m = xcHas(d, '', 'port-channel load-balance')?.split(' ')[2] || (d.model == '3650' ? 'src-mac' : 'src-mac'); return 'EtherChannel Load-Balancing Configuration:\n        ' + m + '\n\nEtherChannel Load-Balancing Addresses Used Per-Protocol:\nNon-IP: ' + (/ip/.test(m) ? 'Source XOR Destination MAC address' : m == 'src-dst-mac' ? 'Source XOR Destination MAC address' : (m[0] == 'd' ? 'Destination' : 'Source') + ' MAC address') + '\n  IPv4: ' + (m.includes('src-dst') ? 'Source XOR Destination ' : m[0] == 'd' ? 'Destination ' : 'Source ') + (/ip/.test(m) ? 'IP address' : 'MAC address') },
+  'show etherchannel load-balance': d => { const m = xcHas(d, '', 'port-channel load-balance')?.split(' ')[2] || (isL3m(d) ? 'src-mac' : 'src-mac'); return 'EtherChannel Load-Balancing Configuration:\n        ' + m + '\n\nEtherChannel Load-Balancing Addresses Used Per-Protocol:\nNon-IP: ' + (/ip/.test(m) ? 'Source XOR Destination MAC address' : m == 'src-dst-mac' ? 'Source XOR Destination MAC address' : (m[0] == 'd' ? 'Destination' : 'Source') + ' MAC address') + '\n  IPv4: ' + (m.includes('src-dst') ? 'Source XOR Destination ' : m[0] == 'd' ? 'Destination ' : 'Source ') + (/ip/.test(m) ? 'IP address' : 'MAC address') },
   'show etherchannel [<1-48>] protocol': d => '                Channel-group listing:\n                ----------------------' + Object.entries(poGroups(d)).map(([n, ps]) => '\n\nGroup: ' + n + '\n----------\nProtocol:  ' + ecProto(d.sw[ps[0]].ch.mode)).join(''),
   'show {lacp|pagp} [<1-48>] neighbor': (d, w) => { const k = w[1]; return (k == 'lacp' ? 'Flags:  S - Device is requesting Slow LACPDUs\n        F - Device is requesting Fast LACPDUs\n        A - Device is in Active mode       P - Device is in Passive mode' : 'Flags:  S - Device is sending Slow hello.  C - Device is in Consistent state.\n        A - Device is in Auto mode.        P - Device learns on physical port.') + swShows(d, w, k).map(([n, ps]) => '\n\nChannel group ' + n + ' neighbors\n\n' + (k == 'lacp' ? 'Partner\'s information:\n\n                  LACP port                        Admin  Oper   Port    Port\nPort      Flags   Priority  Dev ID          Age    key    Key    Number  State' : '          Partner              Partner          Partner         Partner Group\nPort      Name                 Device ID        Port       Age  Flags   Cap.') + ps.map(p => { const o = poPeer(d, p); if (!o) return ''; const [x, q] = o; return '\n' + P(shP(d, p), 10) + (k == 'lacp' ? P(lacpF(x.sw[q]), 8) + P(32768, 10) + mac(x, 0) + '   ' + P('5s', 6) + P('0x0', 7) + P('0x' + (+x.sw[q].ch.n).toString(16), 7) + P('0x10' + (q + 1).toString(16), 8) + '0x3D' : P(x.name, 21) + mac(x, 0) + '   ' + P(shP(x, q), 11) + P('5s', 5) + 'SC      10001') }).join('')).join('') },
   'show {lacp|pagp} [<1-48>] internal': (d, w) => { const k = w[1]; return (k == 'lacp' ? 'Flags:  S - Device is requesting Slow LACPDUs\n        F - Device is requesting Fast LACPDUs\n        A - Device is in Active mode       P - Device is in Passive mode' : 'Flags:  S - Device is sending Slow hello.  C - Device is in Consistent state.\n        A - Device is in Auto mode.        d - PAgP is down.') + swShows(d, w, k).map(([n, ps]) => '\n\nChannel group ' + n + '\n' + (k == 'lacp' ? '                            LACP port     Admin     Oper    Port        Port\nPort      Flags   State     Priority      Key       Key     Number      State' : '                                Hello    Partner  PAgP     Learning  Group\nPort      Flags State   Timers  Interval Count   Priority   Method  Ifindex') + ps.map(p => '\n' + P(shP(d, p), 10) + (k == 'lacp' ? P(lacpF(d.sw[p]), 8) + P({ P: 'bndl', D: 'down', s: 'susp', I: 'indep' }[ecPortFlag(d, p)], 10) + P(xcHas(d, 'interface ' + pname(d, p), 'lacp port-priority')?.split(' ')[2] || 32768, 14) + P('0x' + (+n).toString(16), 10) + P('0x' + (+n).toString(16), 8) + P('0x10' + (p + 1).toString(16), 12) + '0x3D' : 'SC    U6/S7   H       30s      ' + P(poPeer(d, p) ? 1 : 0, 8) + '128        Any      0')).join('')).join('') },
@@ -18237,8 +18260,8 @@ cShows('S', {
   'show ip arp inspection log': () => 'Total Log Buffer Size : 32\nSyslog rate : 5 entries per 1 seconds.\n\nNo entries in log buffer.',
   'show ip source binding': d => { const st = xcL(d, '').filter(l => l.startsWith('ip source binding')).map(l => l.split(' ')), D = showSnoopBind(d).split('\n'); return D.slice(0, 2).join('\n') + '\n' + st.map(q => P(q[3].replace(/\./g, '').replace(/(..)(?=.)/g, '$1:').toUpperCase(), 20) + P(q[6], 17) + P('infinite', 12) + P('static', 15) + P(q[5], 6) + ifLong(d, keyOfNm(d, q[8]))).concat(D.slice(2, -1).filter(Boolean)).join('\n') + '\nTotal number of bindings: ' + (st.length + snoopBind(d).length) },
   'show ip verify source [interface IF]': (d, w) => 'Interface  Filter-type  Filter-mode  IP-address       Mac-address        Vlan\n---------  -----------  -----------  ---------------  -----------------  ----' + cPorts(d).filter(p => xcHas(d, 'interface ' + pname(d, p), 'ip verify source')).map(p => { const s = /port-sec/.test(xcHas(d, 'interface ' + pname(d, p), 'ip verify source')), b = snoopBind(d).filter(x => x.p == p); return b.length ? b.map(x => '\n' + P(shP(d, p), 11) + P(s ? 'ip-mac' : 'ip', 13) + P('active', 13) + P(x.ip, 17) + P(s ? x.mac : '', 19) + x.v).join('') : '\n' + P(shP(d, p), 11) + P(s ? 'ip-mac' : 'ip', 13) + P(cUp(d, p) ? 'active' : 'inactive-no-snooping-vlan', 13) + P('deny-all', 17) + P('', 19) + (d.sw?.[p]?.vlan || 1) }).join(''),
-  'show power inline [IF]': (d, w) => { if (d.model != '3650') return 'Inline Power is not supported on this platform.'; const p0 = w[3] ? keyOfNm(d, w[3]) : null; return (p0 == null ? 'Module   Available     Used     Remaining\n          (Watts)     (Watts)    (Watts)\n------   ---------   --------   ---------\n1           390.0        0.0       390.0\n' : '') + 'Interface Admin  Oper       Power   Device              Class Max\n                            (Watts)\n--------- ------ ---------- ------- ------------------- ----- ----' + cPorts(d).filter(p => p0 == null || p == p0).map(p => '\n' + P(shP(d, p), 10) + P(xcHas(d, 'interface ' + pname(d, p), 'power inline')?.split(' ')[2] || 'auto', 7) + P('off', 11) + P('0.0', 8) + P('n/a', 20) + P('n/a', 6) + '30.0').join('') },
-  'show sdm prefer [WORD]': d => { const n = xcHas(d, '\u0001', 'sdm prefer')?.slice(11), l3 = d.model == '3650'; return ' The current template is "' + (l3 ? 'advanced' : 'default') + '" template.\n The selected template optimizes the resources in\n the switch to support this level of features for\n ' + (l3 ? 24 : 0) + ' routed interfaces and ' + (l3 ? 4096 : 255) + ' VLANs.\n\n  number of unicast mac addresses:                  ' + (l3 ? '32K' : '8K') + '\n  number of IPv4 IGMP groups:                       0.25K\n  number of IPv4/MAC qos aces:                      0.125k\n  number of IPv4/MAC security aces:                 0.375k' + (n ? '\n\n On next reload, template will be "' + n + '" template.' : '') },
+  'show power inline [IF]': (d, w) => { if (!isL3m(d)) return 'Inline Power is not supported on this platform.'; const p0 = w[3] ? keyOfNm(d, w[3]) : null; return (p0 == null ? 'Module   Available     Used     Remaining\n          (Watts)     (Watts)    (Watts)\n------   ---------   --------   ---------\n1           390.0        0.0       390.0\n' : '') + 'Interface Admin  Oper       Power   Device              Class Max\n                            (Watts)\n--------- ------ ---------- ------- ------------------- ----- ----' + cPorts(d).filter(p => p0 == null || p == p0).map(p => '\n' + P(shP(d, p), 10) + P(xcHas(d, 'interface ' + pname(d, p), 'power inline')?.split(' ')[2] || 'auto', 7) + P('off', 11) + P('0.0', 8) + P('n/a', 20) + P('n/a', 6) + '30.0').join('') },
+  'show sdm prefer [WORD]': d => { const n = xcHas(d, '\u0001', 'sdm prefer')?.slice(11), l3 = isL3m(d); return ' The current template is "' + (l3 ? 'advanced' : 'default') + '" template.\n The selected template optimizes the resources in\n the switch to support this level of features for\n ' + (l3 ? 24 : 0) + ' routed interfaces and ' + (l3 ? 4096 : 255) + ' VLANs.\n\n  number of unicast mac addresses:                  ' + (l3 ? '32K' : '8K') + '\n  number of IPv4 IGMP groups:                       0.25K\n  number of IPv4/MAC qos aces:                      0.125k\n  number of IPv4/MAC security aces:                 0.375k' + (n ? '\n\n On next reload, template will be "' + n + '" template.' : '') },
   'show monitor [session {<1-66>|all}]': (d, w) => { const L = xcL(d, '').filter(l => l.startsWith('monitor session')).map(l => l.split(' ')), N = [...new Set(L.map(q => q[2]))].filter(n => !/^\d+$/.test(w[3] || '') || n == w[3]); return N.map(n => { const s = L.filter(q => q[2] == n && q[3] == 'source'), t = L.find(q => q[2] == n && q[3] == 'destination'), nm = q => q[4] == 'interface' ? cShort(ifLong(d, keyOfNm(d, q[5]))) : q.slice(4).join(' '); return 'Session ' + n + '\n---------\nType                     : Local Session' + (s.length ? '\nSource Ports             :' + s.filter(q => q[4] == 'interface').map(q => '\n    ' + P({ rx: 'RX Only', tx: 'TX Only' }[q[6]] || 'Both', 21) + ': ' + nm(q)).join('') + (s.some(q => q[4] == 'vlan') ? '\nSource VLANs             :' + s.filter(q => q[4] == 'vlan').map(q => '\n    Both                 : ' + q[5]).join('') : '') : '') + (t ? '\nDestination Ports        : ' + nm(t) + '\n    Encapsulation        : ' + (t[6] ? t.slice(7).join(' ') : 'Native') + '\n          Ingress        : Disabled' : '') }).join('\n\n') || 'No SPAN configuration is present in the system' + (w[3] && w[3] != 'all' ? ' for session [' + w[3] + ']' : '') + '.' },
   'show udld [IF]\nshow udld neighbors': (d, w) => { if (w[2] == 'neighbors') return 'Port     Device Name   Device ID     Port ID    Neighbor State\n----     -----------   ---------     -------    --------------'; return cPorts(d).filter(p => !w[2] || keyOfNm(d, w[2]) === p).map(p => { const c = d.sw?.[p] || {}, on = c.udld || xcHas(d, 'interface ' + pname(d, p), 'udld port'); return '\nInterface ' + shP(d, p) + '\n---\nPort enable administrative configuration setting: ' + (on ? 'Enabled' + (/aggr/.test(on) ? ' / in aggressive mode' : '') : d.udld ? 'Follows device default' : 'Disabled') + '\nPort enable operational state: ' + (on ? 'Enabled' : 'Disabled') + '\nCurrent bidirectional state: ' + (on && cUp(d, p) ? 'Bidirectional' : 'Unknown') }).join('\n') },
   'show dot1x': d => 'Sysauthcontrol              ' + (xcHas(d, '', 'dot1x system-auth-control') ? 'Enabled' : 'Disabled') + '\nDot1x Protocol Version            3',
@@ -18253,7 +18276,7 @@ cShows('S', {
   'show system mtu': d => { const m = xcHas(d, '\u0001', 'system mtu')?.split(' ').at(-1); return '\nSystem MTU size is 1500 bytes\nSystem Jumbo MTU size is 1500 bytes\nRouting MTU size is 1500 bytes' + (m ? '\n\nOn next reload, System MTU will be ' + m + ' Bytes' : '') },
   'show loop-detect\nshow macro auto device': (d, w) => w[1] == 'macro' ? 'Device:lightweight-ap\nDefault Macro:CISCO_LWAP_AUTO_SMARTPORT\nDevice:access-point\nDefault Macro:CISCO_AP_AUTO_SMARTPORT\nDevice:phone\nDefault Macro:CISCO_PHONE_AUTO_SMARTPORT\nDevice:router\nDefault Macro:CISCO_ROUTER_AUTO_SMARTPORT\nDevice:switch\nDefault Macro:CISCO_SWITCH_AUTO_SMARTPORT' : 'Loop Detection is disabled.',
   'show device-tracking database\nshow ip device tracking all': d => 'Global IP Device Tracking for clients = ' + (xcHas(d, '', 'ip device tracking') || xcHas(d, '', 'device-tracking tracking') ? 'Enabled' : 'Disabled'),
-  'show interfaces {switchport|IF capabilities}': (d, w) => w[2] == 'switchport' ? cPorts(d).filter(p => !d.sw?.[p]?.routed).map(p => swportBlock(d, p)).join('\n\n') : (p => ifLong(d, p) + '\n  Model:                 ' + cModel(d) + '\n  Type:                  ' + (/^g/.test(pname(d, p)) ? '10/100/1000BaseTX' : '10/100BaseTX') + '\n  Speed:                 10,100' + (/^g/.test(pname(d, p)) ? ',1000' : '') + ',auto\n  Duplex:                half,full,auto\n  Trunk encap. type:     802.1Q\n  Trunk mode:            on,off,desirable,nonegotiate\n  Channel:               yes\n  Fast Start:            yes\n  QoS scheduling:        rx-(not configurable on per port basis),\n                         tx-(4q3t) (3t: Two configurable values and one fixed.)\n  UDLD                   yes\n  Inline power:          ' + (d.model == '3650' ? 'yes' : 'no') + '\n  SPAN:                  source/destination\n  PortSecure:            yes\n  Dot1x:                 yes')(keyOfNm(d, w[2])),
+  'show interfaces {switchport|IF capabilities}': (d, w) => w[2] == 'switchport' ? cPorts(d).filter(p => !d.sw?.[p]?.routed).map(p => swportBlock(d, p)).join('\n\n') : (p => ifLong(d, p) + '\n  Model:                 ' + cModel(d) + '\n  Type:                  ' + (/^g/.test(pname(d, p)) ? '10/100/1000BaseTX' : '10/100BaseTX') + '\n  Speed:                 10,100' + (/^g/.test(pname(d, p)) ? ',1000' : '') + ',auto\n  Duplex:                half,full,auto\n  Trunk encap. type:     802.1Q\n  Trunk mode:            on,off,desirable,nonegotiate\n  Channel:               yes\n  Fast Start:            yes\n  QoS scheduling:        rx-(not configurable on per port basis),\n                         tx-(4q3t) (3t: Two configurable values and one fixed.)\n  UDLD                   yes\n  Inline power:          ' + (isL3m(d) ? 'yes' : 'no') + '\n  SPAN:                  source/destination\n  PortSecure:            yes\n  Dot1x:                 yes')(keyOfNm(d, w[2])),
   'show interfaces IF {status|trunk|counters}': (d, w) => { const n = shP(d, keyOfNm(d, w[2])); const t = w[3] == 'trunk' ? showTrunk(d) : w[3] == 'status' ? statusRows(d) : cOut(d, 'show interfaces counters'); return t.split('\n').filter(l => !/^(Fa|Gi)\d/.test(l) || l.startsWith(n + ' ')).join('\n') },
   'show ip arp inspection {interfaces|interface} IF': (d, w) => showDaiIf(d).split('\n').filter((l, i) => i < 2 || l.trim().startsWith(shP(d, keyOfNm(d, w[5])) + ' ')).join('\n'),
 });
@@ -18771,7 +18794,27 @@ function runHints(d, line, next) {
 }
 const explainHint0 = explain;
 explain = function(d, line) { const h = cmdHint(d, line); return h ? __t('רמז: ', 55) + h : explainHint0(d, line) };
-document.head.insertAdjacentHTML('beforeend', "<style>/* ===== New design: colors, top bar, equipment bar, minimap, color terminal ===== */\n\n/* theme colors (dark is the default, set on <html> in index.html) */\n:root[data-theme=dark] {\n  --bg: #0f1720; --panel: #141f2b; --ink: #d7e3ec; --line: #26384a; --acc: #3cc4a0;\n  --cab: #3d5468; --bad: #f07a7a; --muted: #8aa0b2; --term: #0a1118; --side: #121c27;\n  --pc-f: #0c447c; --pc-s: #4a9be6; --sw-f: #27500a; --sw-s: #74b02e;\n  --rt-f: #633806; --rt-s: #ef9f27; --sv-f: #3c3489; --sv-s: #8f88e6;\n  --t-prompt: #5dcaa5; --t-ok: #97c459; --t-err: #f09595; --t-dim: #8aa0b2;\n}\n:root[data-theme=light], :root:not([data-theme]) {\n  --bg: #eef2f5; --panel: #fff; --ink: #16242e; --line: #cfd9e0; --acc: #0f7c68;\n  --cab: #8ea3b3; --bad: #c73a3a; --muted: #5d7180; --term: #f7f9fb; --side: #f6f8fa;\n  --pc-f: #e6f1fb; --pc-s: #185fa5; --sw-f: #eaf3de; --sw-s: #3b6d11;\n  --rt-f: #faeeda; --rt-s: #a8650d; --sv-f: #eeedfe; --sv-s: #534ab7;\n  --t-prompt: #0f6e56; --t-ok: #3b6d11; --t-err: #b32d2d; --t-dim: #5d7180;\n}\n\n/* top bar: brand, lab tabs, tool buttons */\n#top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none }\n/* a drawing layer of its own: Safari could leave an old dark patch over the buttons when the bar grew to two rows */\n#top { will-change: transform }\n#brand { font-weight: 600; font-size: 16px; color: var(--acc); padding-inline-end: 4px }\n#top #tabs { flex: 1 1 auto; padding: 0 !important; min-width: 120px; overflow-x: auto; scrollbar-width: thin }\n#tabs > * { flex: 0 0 auto }\n#tabs button { border: 0; background: transparent; color: var(--muted); padding: 4px 10px }\n#tabs button.on { background: var(--line); color: var(--ink) }\n#top header { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; padding: 0; background: none; border: 0; gap: 2px; align-items: center }\n#top #pv, #top #sim { flex: 0 0 100% }\nheader button[id] { font-size: 0; min-width: 46px; height: 46px; padding: 3px 4px 2px; border: 0; background: transparent; color: var(--ink); border-radius: 8px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px }\nheader button[id]:hover { background: var(--line) }\nheader button[id].on { background: var(--acc); color: var(--panel) }\n/* icon on top, a small word under it */\nheader button[id]::after { content: ''; order: -1; width: 20px; height: 20px; flex: none; background: currentColor; -webkit-mask: var(--ic) center/contain no-repeat; mask: var(--ic) center/contain no-repeat }\nheader button[id]::before { content: attr(data-lb); font-size: 11px; line-height: 1.1; white-space: nowrap; color: var(--muted) }\nheader button[id].on::before { color: inherit }\n/* show the full words while arranging buttons, or while a button asks to confirm */\nheader button[id][data-ok], #arr.on { font-size: 13px; flex-direction: row; height: 34px; padding: 4px 10px }\nheader button[id][data-ok]::after, #arr.on::after, header button[id][data-ok]::before, #arr.on::before { display: none }\n#undo, #cable, #demo, #arr { margin-inline-start: 12px }\n#settings { font-size: 0 !important; position: relative !important; inset: auto !important; bottom: auto !important; right: auto !important; width: auto !important; height: 46px !important; border-radius: 7px !important; box-shadow: none !important; z-index: auto !important }\n\n/* equipment bar on the side of the canvas */\n#stage { flex: 1; display: flex; min-width: 0; min-height: 0; position: relative }\n#palette { flex: none; scrollbar-width: thin; width: 92px; background: var(--side); border-inline-start: 1px solid var(--line); padding: 8px 6px; display: flex; flex-direction: column; gap: 6px; overflow: auto }\n#ipmode { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; margin: 2px 0 }\n#ipmode > span { color: var(--muted); min-width: 70px }\n#ipmode label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; margin: 0 }\n#ipmode input { accent-color: var(--acc); width: 15px; height: 15px; margin: 0 }\n#ipmode button { padding: 2px 10px; font-size: 12px }\n#side input.auto { opacity: .65; cursor: default }\n#palette .pt { font-size: 11px; color: var(--muted); text-align: center; display: flex; align-items: center; justify-content: center; gap: 4px }\n#palette .pt button { all: unset; cursor: pointer; font-size: 12px; padding: 1px 5px; border-radius: 5px; color: var(--muted) }\n#palette .pt button:hover { color: var(--acc) }\n#palette.edit .pt button { background: var(--acc); color: var(--panel); font-size: 11px }\n#palette button.off { display: none }\n/* editing the equipment bar: red − hides an item, green + brings it back */\n#palette.edit button[data-add] { cursor: pointer; outline: 1px dashed var(--line); outline-offset: -1px; position: relative }\n#palette.edit button[data-add]::before { content: '−'; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; line-height: 15px; border-radius: 50%; background: #d12f2f; color: #fff; font-weight: 700; font-size: 13px }\n#palette.edit button[data-add].off { display: flex; opacity: .45 }\n#palette.edit button[data-add].off::before { content: '+'; background: #23834f }\n#palette button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 9px; font-size: 12px; line-height: 1.2; touch-action: none; cursor: grab }\n#palette button svg { width: 46px; height: 26px; flex: none; background: none; pointer-events: none }\n#palette button small { color: var(--muted); font-size: 10px }\n#palette button[data-add=pc] { border-color: var(--pc-s); background: color-mix(in srgb, var(--pc-s) 14%, transparent) }\n#palette button[data-add=sw] { border-color: var(--sw-s); background: color-mix(in srgb, var(--sw-s) 14%, transparent) }\n#palette button[data-add=rt] { border-color: var(--rt-s); background: color-mix(in srgb, var(--rt-s) 14%, transparent) }\n#palette button[data-add=sv] { border-color: var(--sv-s); background: color-mix(in srgb, var(--sv-s) 14%, transparent) }\n#ghost { position: fixed; z-index: 50; pointer-events: none; opacity: .8; transform: translate(-50%, -50%) }\n@media (max-width: 700px) { #palette { width: 70px } #palette button small { display: none } }\n\n/* canvas */\nsvg#net { background: radial-gradient(color-mix(in srgb, var(--ink) 13%, transparent) 1px, transparent 1px) 0 0/22px 22px }\n.vz text { font-size: 11px; text-anchor: start; stroke: none !important }\n\n/* minimap (top-left corner of the canvas) */\n#mini { position: absolute; bottom: 10px; left: 10px; width: 130px; height: 84px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; z-index: 4; cursor: pointer; opacity: .92; direction: ltr }\n#mini[hidden] { display: none }\n#mini svg { width: 100%; height: 100%; display: block; background: none }\n\n/* side panel and terminal */\naside { background: var(--side) }\n#term { background: var(--term) !important; border: 1px solid var(--line); line-height: 1.55 }\n#term .tp { color: var(--t-prompt) }\n#term .tok { color: var(--t-ok) }\n#term .terr { color: var(--t-err) }\n#term .tdim { color: var(--t-dim) }\n#ports { display: flex; flex-direction: column; gap: 2px; font-size: 12px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel) }\n#ports .r { display: flex; justify-content: space-between; gap: 8px; direction: ltr }\n#ports .r span:first-child { color: var(--muted) }\n#ports i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 6px }\n@media (max-width: 700px) { #top { gap: 4px; padding: 4px 6px } #top header { flex: 1 1 100%; justify-content: center } #undo, #cable, #demo, #arr { margin-inline-start: 4px } header button[id] { min-width: 34px; height: 34px } header button[id]::before { display: none } }\n@media (max-width: 700px) { #mini { width: 96px; height: 62px } }\n#tabs .tabpen { padding: 4px 6px; color: var(--muted); font-size: 13px }\n#tabs .tabpen:hover { color: var(--acc) }\n#tabs input { width: 130px; padding: 3px 8px; direction: rtl }\n/* customize toolbar: buttons keep their icon and word; a red − (hide) or green + (show) badge in the corner */\nheader button[id].off:not(#arr) { display: none }\nheader.arr button[id]:not(#arr) { outline: 1px dashed var(--line); outline-offset: -1px; cursor: move;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, radial-gradient(circle at 9px 9px, #d12f2f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id].off:not(#arr) { display: inline-flex; opacity: .5;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, linear-gradient(#fff, #fff) 8px 5px / 2px 8px no-repeat, radial-gradient(circle at 9px 9px, #23834f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id]:not(#arr)::before { content: attr(data-lb); display: block; width: auto; height: auto; line-height: 1.1; margin: 0; border-radius: 0; background: none; color: var(--muted); font-weight: 400; font-size: 11px }\n\n/* drop-down lists: the same look in Safari as in Chrome (Safari draws small grey ones by default) */\nselect { -webkit-appearance: none; appearance: none; background: var(--bg) url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' fill='none' stroke='%237f93a3' stroke-width='1.6'/></svg>\") no-repeat right 9px center !important; color: var(--ink); border: 1px solid var(--line); border-radius: 7px; font: inherit; padding: 5px 9px; padding-right: 26px !important; min-height: 28px }\n[dir=rtl] select:not([dir=ltr]) { background-position: left 9px center !important; padding-right: 9px !important; padding-left: 26px !important }\nhtml[lang=en] select { background-position: right 9px center !important; padding-left: 9px !important; padding-right: 26px !important }</style>");
+/* ===== Kinds of equipment (the pop-out list of the equipment bar is in 89-design.js) =====
+   Models: routers 1941 2901 2911 (g0/N) and 4321 4331 (g0/0/N), switches 2960 (L2), 3560 and 3650 (L3).
+   d.kind = 'lap' | 'prn': a laptop / printer is a PC (d.t = 'pc') with another picture. */
+/* the 3560 also knows ISL, so a port must be set to dot1q before "switchport mode trunk", as on the real switch */
+function cmdHardware(d, c, m, say, next) {
+  if (d.model == '3560' && m.m == 'i' && /^sw/i.test(c) && check(c, d, 'i').t == 'switchport mode trunk') {
+    const bad = (m.range || [m.p]).filter(p => typeof p == 'number' && !/ (dot1q|isl)$/.test(xcHas(d, 'interface ' + pname(d, p), 'switchport trunk encapsulation') || ''));
+    if (bad.length) {
+      bad.forEach(() => say('Command rejected: An interface whose trunk encapsulation is "Auto" can not be configured to "trunk" mode.'));
+      say(__t('רמז: בסוויץ\' 3560 כותבים קודם: switchport trunk encapsulation dot1q', 2212));
+      return true
+    }
+  }
+  return next(d, c, m, say)
+}
+/* show run: the encapsulation line comes before "switchport mode trunk", so the text can be typed back in that order */
+function cfgHardware(d, next) {
+  const s = next(d);
+  return d.t == 'sw' ? s.replace(/^( switchport mode trunk\n)((?: .*\n)*?)( switchport trunk encapsulation .*\n)/gm, '$3$1$2') : s
+}
+document.head.insertAdjacentHTML('beforeend', "<style>/* ===== New design: colors, top bar, equipment bar, minimap, color terminal ===== */\n\n/* theme colors (dark is the default, set on <html> in index.html) */\n:root[data-theme=dark] {\n  --bg: #0f1720; --panel: #141f2b; --ink: #d7e3ec; --line: #26384a; --acc: #3cc4a0;\n  --cab: #3d5468; --bad: #f07a7a; --muted: #8aa0b2; --term: #0a1118; --side: #121c27;\n  --pc-f: #0c447c; --pc-s: #4a9be6; --sw-f: #27500a; --sw-s: #74b02e;\n  --rt-f: #633806; --rt-s: #ef9f27; --sv-f: #3c3489; --sv-s: #8f88e6;\n  --t-prompt: #5dcaa5; --t-ok: #97c459; --t-err: #f09595; --t-dim: #8aa0b2;\n}\n:root[data-theme=light], :root:not([data-theme]) {\n  --bg: #eef2f5; --panel: #fff; --ink: #16242e; --line: #cfd9e0; --acc: #0f7c68;\n  --cab: #8ea3b3; --bad: #c73a3a; --muted: #5d7180; --term: #f7f9fb; --side: #f6f8fa;\n  --pc-f: #e6f1fb; --pc-s: #185fa5; --sw-f: #eaf3de; --sw-s: #3b6d11;\n  --rt-f: #faeeda; --rt-s: #a8650d; --sv-f: #eeedfe; --sv-s: #534ab7;\n  --t-prompt: #0f6e56; --t-ok: #3b6d11; --t-err: #b32d2d; --t-dim: #5d7180;\n}\n\n/* top bar: brand, lab tabs, tool buttons */\n#top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none }\n/* a drawing layer of its own: Safari could leave an old dark patch over the buttons when the bar grew to two rows */\n#top { will-change: transform }\n#brand { font-weight: 600; font-size: 16px; color: var(--acc); padding-inline-end: 4px }\n#top #tabs { flex: 1 1 auto; padding: 0 !important; min-width: 120px; overflow-x: auto; scrollbar-width: thin }\n#tabs > * { flex: 0 0 auto }\n#tabs button { border: 0; background: transparent; color: var(--muted); padding: 4px 10px }\n#tabs button.on { background: var(--line); color: var(--ink) }\n#top header { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; padding: 0; background: none; border: 0; gap: 2px; align-items: center }\n#top #pv, #top #sim { flex: 0 0 100% }\nheader button[id] { font-size: 0; min-width: 46px; height: 46px; padding: 3px 4px 2px; border: 0; background: transparent; color: var(--ink); border-radius: 8px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px }\nheader button[id]:hover { background: var(--line) }\nheader button[id].on { background: var(--acc); color: var(--panel) }\n/* icon on top, a small word under it */\nheader button[id]::after { content: ''; order: -1; width: 20px; height: 20px; flex: none; background: currentColor; -webkit-mask: var(--ic) center/contain no-repeat; mask: var(--ic) center/contain no-repeat }\nheader button[id]::before { content: attr(data-lb); font-size: 11px; line-height: 1.1; white-space: nowrap; color: var(--muted) }\nheader button[id].on::before { color: inherit }\n/* show the full words while arranging buttons, or while a button asks to confirm */\nheader button[id][data-ok], #arr.on { font-size: 13px; flex-direction: row; height: 34px; padding: 4px 10px }\nheader button[id][data-ok]::after, #arr.on::after, header button[id][data-ok]::before, #arr.on::before { display: none }\n#undo, #demo, #arr { margin-inline-start: 12px }\n#settings { font-size: 0 !important; position: relative !important; inset: auto !important; bottom: auto !important; right: auto !important; width: auto !important; height: 46px !important; border-radius: 7px !important; box-shadow: none !important; z-index: auto !important }\n\n/* equipment bar on the side of the canvas */\n#stage { flex: 1; display: flex; min-width: 0; min-height: 0; position: relative }\n#palette { flex: none; scrollbar-width: thin; width: 92px; background: var(--side); border-inline-start: 1px solid var(--line); padding: 8px 6px; display: flex; flex-direction: column; gap: 6px; overflow: auto }\n#ipmode { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; margin: 2px 0 }\n#ipmode > span { color: var(--muted); min-width: 70px }\n#ipmode label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; margin: 0 }\n#ipmode input { accent-color: var(--acc); width: 15px; height: 15px; margin: 0 }\n#ipmode button { padding: 2px 10px; font-size: 12px }\n#side input.auto { opacity: .65; cursor: default }\n#palette .pt { font-size: 11px; color: var(--muted); text-align: center; display: flex; align-items: center; justify-content: center; gap: 4px }\n#palette .pt button { all: unset; cursor: pointer; font-size: 12px; padding: 1px 5px; border-radius: 5px; color: var(--muted) }\n#palette .pt button:hover { color: var(--acc) }\n#palette.edit .pt button { background: var(--acc); color: var(--panel); font-size: 11px }\n#palette button.off { display: none }\n/* editing the equipment bar: red − hides an item, green + brings it back */\n#palette.edit button[data-g] { cursor: pointer; outline: 1px dashed var(--line); outline-offset: -1px; position: relative }\n#palette.edit button[data-g]::before { content: '−'; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; line-height: 15px; border-radius: 50%; background: #d12f2f; color: #fff; font-weight: 700; font-size: 13px }\n#palette.edit button[data-g].off { display: flex; opacity: .45 }\n#palette.edit button[data-g].off::before { content: '+'; background: #23834f }\n#palette > button, #palfly button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 9px; font-size: 12px; line-height: 1.2; touch-action: none; cursor: grab }\n#palette > button svg, #palfly button svg { width: 46px; height: 26px; flex: none; background: none; pointer-events: none }\n#palette > button small, #palfly button small { color: var(--muted); font-size: 10px }\n#palette button[data-g=pc], #palfly button[data-add=pc] { border-color: var(--pc-s); background: color-mix(in srgb, var(--pc-s) 14%, transparent) }\n#palette button[data-g=sw], #palfly button[data-add=sw] { border-color: var(--sw-s); background: color-mix(in srgb, var(--sw-s) 14%, transparent) }\n#palette button[data-g=rt], #palfly button[data-add=rt] { border-color: var(--rt-s); background: color-mix(in srgb, var(--rt-s) 14%, transparent) }\n#palette button[data-g=sv], #palfly button[data-add=sv] { border-color: var(--sv-s); background: color-mix(in srgb, var(--sv-s) 14%, transparent) }\n#palette > #cable { cursor: pointer; border-color: var(--line); margin-bottom: 4px }\n#palette > #cable svg { width: 24px; height: 24px }\n#palette > #cable.on { background: var(--acc); border-color: var(--acc); color: var(--panel) }\n/* a small arrow: this button opens a list */\n#palette button[aria-haspopup] { position: relative }\n#palette button[aria-haspopup]::after { content: ''; position: absolute; top: 50%; inset-inline-end: 3px; margin-top: -4px; border: 4px solid transparent; border-inline-start-color: var(--muted); border-inline-end-width: 0 }\n#palette button[aria-expanded=true] { outline: 2px solid var(--acc); outline-offset: -1px }\n#palfly { position: absolute; z-index: 20; display: grid; grid-template-columns: repeat(auto-fit, 84px); width: max-content; max-width: min(286px, 70vw); gap: 6px; padding: 8px; background: var(--side); border: 1px solid var(--line); border-radius: 11px; box-shadow: 0 6px 24px rgba(0, 0, 0, .35) }\n#palfly[hidden], #palfly button[hidden] { display: none }\nhtml[lang=en] #hint { left: 104px }\n#palfly.gone { opacity: 0; pointer-events: none }\n#palfly .pfh { grid-column: 1 / -1; font-size: 11px; color: var(--muted) }\n#palette .pt button#palsize { display: grid; place-items: center; padding: 2px }\n#palsize svg { width: 13px; height: 13px; display: block; background: none; transform: scaleX(-1) }\n[dir=rtl] #palsize svg { transform: none }\n#palette.small #palsize svg { transform: none }\n[dir=rtl] #palette.small #palsize svg { transform: scaleX(-1) }\n#palette.small { width: 50px; padding: 6px 4px }\n#palette.small .pt { flex-direction: column-reverse; gap: 2px }\n#palette.small .pt span, #palette.small > button span, #palette.small > button small { display: none }\n#palette.small > button { padding: 5px 0 }\n#palette.small > button svg { width: 32px; height: 20px }\n#palette.small > #cable svg { width: 20px; height: 20px }\n#palette.small button[aria-haspopup]::after { inset-inline-end: 1px; border-width: 3px; border-inline-end-width: 0 }\n#ghost { position: fixed; z-index: 50; pointer-events: none; opacity: .8; transform: translate(-50%, -50%) }\n@media (max-width: 700px) { #palette { width: 70px } #palette > button small, #palfly button small { display: none } }\n\n/* canvas */\nsvg#net { background: radial-gradient(color-mix(in srgb, var(--ink) 13%, transparent) 1px, transparent 1px) 0 0/22px 22px }\n.vz text { font-size: 11px; text-anchor: start; stroke: none !important }\n\n/* minimap (top-left corner of the canvas) */\n#mini { position: absolute; bottom: 10px; left: 10px; width: 130px; height: 84px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; z-index: 4; cursor: pointer; opacity: .92; direction: ltr }\n#mini[hidden] { display: none }\n#mini svg { width: 100%; height: 100%; display: block; background: none }\n\n/* side panel and terminal */\naside { background: var(--side) }\n#term { background: var(--term) !important; border: 1px solid var(--line); line-height: 1.55 }\n#term .tp { color: var(--t-prompt) }\n#term .tok { color: var(--t-ok) }\n#term .terr { color: var(--t-err) }\n#term .tdim { color: var(--t-dim) }\n#ports { display: flex; flex-direction: column; gap: 2px; font-size: 12px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel) }\n#ports .r { display: flex; justify-content: space-between; gap: 8px; direction: ltr }\n#ports .r span:first-child { color: var(--muted) }\n#ports i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 6px }\n@media (max-width: 700px) { #top { gap: 4px; padding: 4px 6px } #top header { flex: 1 1 100%; justify-content: center } #undo, #demo, #arr { margin-inline-start: 4px } header button[id] { min-width: 34px; height: 34px } header button[id]::before { display: none } }\n@media (max-width: 700px) { #mini { width: 96px; height: 62px } }\n#tabs .tabpen { padding: 4px 6px; color: var(--muted); font-size: 13px }\n#tabs .tabpen:hover { color: var(--acc) }\n#tabs input { width: 130px; padding: 3px 8px; direction: rtl }\n/* customize toolbar: buttons keep their icon and word; a red − (hide) or green + (show) badge in the corner */\nheader button[id].off:not(#arr) { display: none }\nheader.arr button[id]:not(#arr) { outline: 1px dashed var(--line); outline-offset: -1px; cursor: move;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, radial-gradient(circle at 9px 9px, #d12f2f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id].off:not(#arr) { display: inline-flex; opacity: .5;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, linear-gradient(#fff, #fff) 8px 5px / 2px 8px no-repeat, radial-gradient(circle at 9px 9px, #23834f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id]:not(#arr)::before { content: attr(data-lb); display: block; width: auto; height: auto; line-height: 1.1; margin: 0; border-radius: 0; background: none; color: var(--muted); font-weight: 400; font-size: 11px }\n\n/* drop-down lists: the same look in Safari as in Chrome (Safari draws small grey ones by default) */\nselect { -webkit-appearance: none; appearance: none; background: var(--bg) url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' fill='none' stroke='%237f93a3' stroke-width='1.6'/></svg>\") no-repeat right 9px center !important; color: var(--ink); border: 1px solid var(--line); border-radius: 7px; font: inherit; padding: 5px 9px; padding-right: 26px !important; min-height: 28px }\n[dir=rtl] select:not([dir=ltr]) { background-position: left 9px center !important; padding-right: 9px !important; padding-left: 26px !important }\nhtml[lang=en] select { background-position: right 9px center !important; padding-left: 9px !important; padding-right: 26px !important }</style>");
 /* ===== New design: top bar with icons, equipment bar, device colors, VLAN zones, minimap, color terminal ===== */
 
 /* --- top bar: brand + lab tabs + tool buttons in one row --- */
@@ -18795,8 +18838,8 @@ const ICONS = {
   theme: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',
   settings: 'M10.3 4.3c.4-1.8 2.9-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.6c1.8.4 1.8 2.9 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.8 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-2.9 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.8-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-2.9 0-3.4a1.7 1.7 0 0 0 1-2.6c-.9-1.5.8-3.3 2.4-2.4c1 .6 2.3.1 2.6-1.1M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0'
 };
-const TIPS = { feedback: __t('דיווח על באג או הצעת רעיון', 2212), share: __t('שיתוף מעבדה בקישור / פתיחה מקישור', 2213), learn: __t('למידה: תרגילים, מצא את התקלה, Subnetting', 2214), undo: __t('ביטול (Ctrl+Z)', 2215), del: __t('מחיקה', 2216), cable: __t('כבלים', 2217), pdub: __t('פינג מהיר', 2218), simb: __t('סימולציה', 2219), audit: __t('בדיקת מעבדה', 70), write: __t('כתיבה (N)', 2220), demo: __t('רשת לדוגמה', 2221), open: __t('פתיחת קובץ pkt', 2222), imp: __t('ייבוא', 2223), exp: __t('ייצוא', 2224), reset: __t('איפוס מעבדה', 40), arr: __t('התאמת סרגל: סידור והסתרה של כפתורים', 2225), theme: __t('מצב כהה / בהיר', 2226), settings: __t('הגדרות', 2227) };
-const LABELS = { feedback: __t('משוב', 2228), share: __t('שיתוף', 2229), learn: __t('למידה', 2230), undo: LANG == 'en' ? 'Undo' : __t('ביטול', 30), del: __t('מחיקה', 2216), cable: __t('כבלים', 2217), pdub: __t('פינג', 2231), simb: __t('סימולציה', 2219), audit: __t('בדיקה', 2232), write: __t('כתיבה', 86), demo: __t('רשת לדוגמה', 2221), open: __t('פתיחה', 2233), imp: __t('ייבוא', 2223), exp: __t('ייצוא', 2224), reset: __t('איפוס', 106), arr: __t('התאמת סרגל', 2234), theme: __t('כהה / בהיר', 2235), settings: __t('הגדרות', 2227) };
+const TIPS = { feedback: __t('דיווח על באג או הצעת רעיון', 2213), share: __t('שיתוף מעבדה בקישור / פתיחה מקישור', 2214), learn: __t('למידה: תרגילים, מצא את התקלה, Subnetting', 2215), undo: __t('ביטול (Ctrl+Z)', 2216), del: __t('מחיקה', 2217), cable: __t('כבלים', 2218), pdub: __t('פינג מהיר', 2219), simb: __t('סימולציה', 2220), audit: __t('בדיקת מעבדה', 70), write: __t('כתיבה (N)', 2221), demo: __t('רשת לדוגמה', 2222), open: __t('פתיחת קובץ pkt', 2223), imp: __t('ייבוא', 2224), exp: __t('ייצוא', 2225), reset: __t('איפוס מעבדה', 40), arr: __t('התאמת סרגל: סידור והסתרה של כפתורים', 2226), theme: __t('מצב כהה / בהיר', 2227), settings: __t('הגדרות', 2228) };
+const LABELS = { feedback: __t('משוב', 2229), share: __t('שיתוף', 2230), learn: __t('למידה', 2231), undo: LANG == 'en' ? 'Undo' : __t('ביטול', 30), del: __t('מחיקה', 2217), cable: __t('כבלים', 2218), pdub: __t('פינג', 2232), simb: __t('סימולציה', 2220), audit: __t('בדיקה', 2233), write: __t('כתיבה', 86), demo: __t('רשת לדוגמה', 2222), open: __t('פתיחה', 2234), imp: __t('ייבוא', 2224), exp: __t('ייצוא', 2225), reset: __t('איפוס', 106), arr: __t('התאמת סרגל', 2235), theme: __t('כהה / בהיר', 2236), settings: __t('הגדרות', 2228) };
 const iconUrl = d => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='${d}'/></svg>`)}")`;
 
 function designTopBar() {
@@ -18810,7 +18853,7 @@ function designTopBar() {
   /* The saved order is applied here, when every button exists. 08-toolbar-buttons.js runs before most
      buttons are created, so alone it moved only the early ones and the rest jumped to other places.
      A button the saved order does not know (new in an update) goes next to its default neighbour. */
-  const DEF = ['undo', 'del', 'cable', 'pdub', 'simb', 'learn', 'audit', 'write', 'demo', 'open', 'imp', 'exp', 'share', 'feedback', 'reset', 'arr', 'theme', 'settings'];
+  const DEF = ['undo', 'del', 'pdub', 'simb', 'learn', 'audit', 'write', 'demo', 'open', 'imp', 'exp', 'share', 'feedback', 'reset', 'arr', 'theme', 'settings'];
   let saved = [];
   try { saved = JSON.parse(localStorage.getItem('netlab-order')) || [] } catch (e) {}
   const order = saved.filter(k => typeof k == 'string');
@@ -18837,49 +18880,116 @@ function designTopBar() {
 }
 
 /* --- equipment bar: big colored device buttons, click or drag onto the canvas --- */
-const PAL = { pc: [__t('מחשב', 2236), 'PC'], sv: [__t('שרת', 2237), 'Server'], sw: [__t("סוויץ'", 857), ''], rt: [__t('נתב', 856), ''] };
+const PAL = { pc: [__t('מחשב', 2237), 'PC'], sv: [__t('שרת', 2238), 'Server'], sw: [__t("סוויץ'", 857), ''], rt: [__t('נתב', 856), ''] };
+
+/* the bar shows one button per type; a click opens the list of kinds beside it (left in Hebrew, right in English) */
+const PALINFO = { pclap: [__t('מחשב נייד', 2239), 'Laptop'], pcprn: [__t('מדפסת', 2240), 'Printer'], pc: [__t('מחשב', 2237), 'PC'], sw2960: ['2960', 'L2'], sw3560: ['3560', 'L3 + ISL'], sw3650: ['3650', 'L3'],
+  rt1941: ['1941', '2 × g0/N'], rt2901: ['2901', '2 × g0/N'], rt2911: ['2911', '3 × g0/N'], rt4321: ['4321', '2 × g0/0/N'], rt4331: ['4331', '3 × g0/0/N'], sv: [__t('שרת', 2238), 'Server'] };
+const PALHEAD = { pc: __t('ציוד קצה', 2241), sw: __t("סוגי סוויצ'ים", 2242), rt: __t('סוגי נתבים', 2243) };
+const palPic = (t, k) => `<svg viewBox="-44 -26 88 52"><g fill="var(--${t}-f)" stroke="var(--${t}-s)" stroke-width="2.5">${ICON[k] || ICON[t]}</g></svg>`;
 
 function designPalette() {
-  const stage = document.createElement('div'), pal = document.createElement('div');
+  const stage = document.createElement('div'), pal = document.createElement('div'), fly = document.createElement('div');
   stage.id = 'stage';
   pal.id = 'palette';
-  pal.innerHTML = __t('<div class="pt">ציוד <button id="paledit" title="הוספה או הסרה של ציוד בסרגל" aria-label="עריכת סרגל הציוד">✎</button></div>', 2238);
+  fly.id = 'palfly';
+  fly.hidden = true;
+  pal.innerHTML = __t('<div class="pt"><span>ציוד</span><button id="paledit" title="הוספה או הסרה של ציוד בסרגל" aria-label="עריכת סרגל הציוד">✎</button><button id="palsize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 6l6 6-6 6M5 6l6 6-6 6"/></svg></button></div>', 2244);
   svg.before(stage);
-  stage.append(pal, svg);
-  stage.insertAdjacentHTML('beforeend', __t('<div id="mini" hidden title="מפה: לחצו או גררו כדי לזוז"><svg></svg></div>', 2239));
-  const order = ['pc', 'sw', 'rt', 'sv'];
-  [...document.querySelectorAll('[data-add]')].sort((a, b) => order.indexOf(a.dataset.add) - order.indexOf(b.dataset.add)).forEach(b => {
-    const t = b.dataset.add, m = b.dataset.model || '';
+  stage.append(pal, svg, fly);
+  stage.insertAdjacentHTML('beforeend', __t('<div id="mini" hidden title="מפה: לחצו או גררו כדי לזוז"><svg></svg></div>', 2245));
+  /* cables: the first button of the bar */
+  const cb = $('#cable');
+  cb.classList.remove('off');
+  cb.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS.cable}"/></svg><span>${LABELS.cable}</span>`;
+  cb.title = TIPS.cable;
+  cb.setAttribute('aria-label', TIPS.cable);
+  delete ICONS.cable;
+  pal.append(cb);
+  const pkey = b => b.dataset.add + (b.dataset.model || b.dataset.kind || ''), PH = 'netlab-pal-hidden', PL = 'netlab-pal-last', PS = 'netlab-pal-small';
+  const get = (k, v) => { try { return JSON.parse(localStorage.getItem(k)) || v } catch (e) { return v } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} };
+  const all = [...document.querySelectorAll('[data-add]')], of = t => all.filter(b => b.dataset.add == t), last = get(PL, {});
+  /* the kind that a drag of the main button adds: the last one used */
+  const def = t => of(t).find(b => pkey(b) == last[t]) || of(t).find(b => pkey(b) == { rt: 'rt2911' }[t]) || of(t)[0];
+  const paint = t => {
+    const g = pal.querySelector(`[data-g=${t}]`), k = pkey(def(t)), i = PALINFO[k];
+    g.innerHTML = palPic(t, def(t).dataset.kind) + `<span>${t == 'pc' ? i[0] : PAL[t][0]}</span><small>${t == 'sw' || t == 'rt' ? i[0] : i[1]}</small>`;
+    g.setAttribute('aria-label', PAL[t][0])
+  };
+  const close = () => { fly.hidden = true; fly.classList.remove('gone'); pal.querySelectorAll('[aria-expanded=true]').forEach(b => b.setAttribute('aria-expanded', 'false')) };
+  const open = g => {
+    const t = g.dataset.g;
+    close();
+    fly.dataset.t = t;
+    fly.querySelectorAll('[data-add]').forEach(b => b.hidden = b.dataset.add != t);
+    fly.firstChild.textContent = PALHEAD[t] || '';
+    fly.hidden = false;
+    g.setAttribute('aria-expanded', 'true');
+    fly.style.insetInlineStart = pal.offsetWidth + 4 + 'px';
+    fly.style.top = Math.max(4, Math.min(g.offsetTop - pal.scrollTop - 24, stage.clientHeight - fly.offsetHeight - 6)) + 'px'
+  };
+  fly.innerHTML = '<div class="pfh"></div>';
+  all.forEach(b => {
+    const t = b.dataset.add, k = pkey(b);
     b.classList.remove('off');
-    b.title = __t('לחצו או גררו אל המסך', 2240);
-    b.innerHTML = `<svg viewBox="-44 -26 88 52"><g fill="var(--${t}-f)" stroke="var(--${t}-s)" stroke-width="2.5">${ICON[t]}</g></svg>${PAL[t][0]}<small>${m == '3650' ? '3650 · L3' : m || PAL[t][1]}</small>`;
-    pal.append(b)
+    b.title = __t('לחצו או גררו אל המסך', 2246);
+    b.innerHTML = palPic(t, b.dataset.kind) + `<span>${PALINFO[k][0]}</span><small dir="ltr">${PALINFO[k][1]}</small>`;
+    b.addEventListener('click', () => { last[t] = k; put(PL, last); paint(t) });
+    fly.append(b)
   });
+  /* what was hidden before the list existed: a type is hidden only if all its models were */
+  let hid = get(PH, []);
+  const OLD = { pc: ['pc'], sw: ['sw2960', 'sw3650'], rt: ['rt2911', 'rt1941', 'rt4321'], sv: ['sv'] };
+  ['pc', 'sw', 'rt', 'sv'].forEach(t => {
+    const g = document.createElement('button');
+    g.dataset.g = t;
+    g.title = of(t).length > 1 ? __t('לחצו לבחירת סוג, או גררו אל המסך', 2247) : __t('לחצו או גררו אל המסך', 2246);
+    if (of(t).length > 1) { g.setAttribute('aria-haspopup', 'true'); g.setAttribute('aria-expanded', 'false') }
+    g.classList.toggle('off', hid.includes('g:' + t) || OLD[t].every(k => hid.includes(k)));
+    pal.append(g);
+    paint(t);
+    g.onclick = () => {
+      if (of(t).length < 2) { close(); def(t).click() }
+      else if (g.getAttribute('aria-expanded') == 'true') close();
+      else open(g)
+    }
+  });
+  addEventListener('pointerdown', e => { if (!fly.hidden && !e.target.closest?.('#palfly, #palette [data-g]')) close() }, true);
+  addEventListener('keydown', e => { if (e.key == 'Escape' && !fly.hidden) close() });
+  addEventListener('resize', close);
+  pal.addEventListener('scroll', close);
+  /* small bar: icons only */
+  const small = on => {
+    pal.classList.toggle('small', on);
+    const b = $('#palsize'), s = on ? __t('הגדלת סרגל הציוד', 2248) : __t('הקטנת סרגל הציוד', 2249);
+    b.title = s;
+    b.setAttribute('aria-label', s);
+    close()
+  };
+  small(get(PS, 0) == 1);
+  $('#palsize').onclick = () => { const on = !pal.classList.contains('small'); small(on); put(PS, on ? 1 : 0); draw() };
   /* hide / show equipment: ✎ next to "ציוד", or "התאמת סרגל" */
-  const pkey = b => b.dataset.add + (b.dataset.model || ''), PH = 'netlab-pal-hidden';
-  let hid = [];
-  try { hid = JSON.parse(localStorage.getItem(PH)) || [] } catch (e) {}
-  pal.querySelectorAll('[data-add]').forEach(b => b.classList.toggle('off', hid.includes(pkey(b))));
   const palEdit = on => {
     pal.classList.toggle('edit', on);
+    close();
     const pe = $('#paledit');
-    pe.textContent = on ? __t('סיום', 2075) : '✎'
+    pe.textContent = on ? pal.classList.contains('small') ? '✓' : __t('סיום', 2075) : '✎'
   };
   $('#paledit').onclick = () => palEdit(!pal.classList.contains('edit'));
   $('#arr')?.addEventListener('click', () => setTimeout(() => palEdit(arranging)));
   pal.addEventListener('click', e => {
-    const b = e.target.closest('[data-add]');
+    const b = e.target.closest('[data-g]');
     if (!b || !pal.classList.contains('edit')) return;
     e.stopImmediatePropagation();
     e.preventDefault();
     b.classList.toggle('off');
-    try { localStorage.setItem(PH, JSON.stringify([...pal.querySelectorAll('[data-add].off')].map(pkey))) } catch (x) {}
+    put(PH, [...pal.querySelectorAll('[data-g].off')].map(b => 'g:' + b.dataset.g))
   }, true);
   let dragB = null, start = null, ghost = null;
-  pal.addEventListener('pointerdown', e => {
-    const b = e.target.closest('[data-add]');
+  stage.addEventListener('pointerdown', e => {
+    const b = e.target.closest('[data-add], [data-g]');
     if (!b || e.button || pal.classList.contains('edit')) return;
-    dragB = b;
+    dragB = b.dataset.g ? def(b.dataset.g) : b;
     start = [e.clientX, e.clientY]
   });
   addEventListener('pointermove', e => {
@@ -18889,7 +18999,8 @@ function designPalette() {
       ghost.id = 'ghost';
       ghost.style.width = '80px';
       ghost.style.height = '48px';
-      document.body.append(ghost)
+      document.body.append(ghost);
+      fly.classList.add('gone') /* the list must not cover the place of the drop */
     }
     if (ghost) {
       ghost.style.left = e.clientX + 'px';
@@ -18902,6 +19013,7 @@ function designPalette() {
     if (!ghost) return;
     ghost.remove();
     ghost = null;
+    close();
     if (!document.elementFromPoint(e.clientX, e.clientY)?.closest('#net')) return;
     const n = S.d.length, prev = [...sel];
     b.click();
@@ -18998,7 +19110,7 @@ function dhcpAsk(d) {
   d.gw = '';
   d.dns = '';
   save();
-  return 'DHCP failed. APIPA is being used: ' + f.ip + __t('\nרמז: אף שרת לא נתן כתובת. בדקו שהכבל מחובר ושבנתב מוגדר pool לרשת של המחשב:\n  ip dhcp pool LAN\n   network 192.168.1.0 255.255.255.0\n   default-router 192.168.1.254', 2241)
+  return 'DHCP failed. APIPA is being used: ' + f.ip + __t('\nרמז: אף שרת לא נתן כתובת. בדקו שהכבל מחובר ושבנתב מוגדר pool לרשת של המחשב:\n  ip dhcp pool LAN\n   network 192.168.1.0 255.255.255.0\n   default-router 192.168.1.254', 2250)
 }
 /* DHCP mode and still no real address: ask again (a cable or a pool may have been added since) */
 function dhcpRetry(d) {
@@ -19011,12 +19123,12 @@ function ipModeUI(d) {
   const ipIn = $('#side input[data-k="ip"]'), dh = $('#dh');
   if (dh) dh.hidden = true;
   if (!ipIn) return;
-  ipIn.closest('label').insertAdjacentHTML('beforebegin', __T(2243)`<div id="ipmode" role="radiogroup" aria-label="הגדרת כתובת IP"><span>הגדרת IP</span>
+  ipIn.closest('label').insertAdjacentHTML('beforebegin', __T(2252)`<div id="ipmode" role="radiogroup" aria-label="הגדרת כתובת IP"><span>הגדרת IP</span>
     <label><input type="radio" name="ipm" value="static" ${d.dhcpOn ? '' : 'checked'}> ידני (Static)</label>
-    <label><input type="radio" name="ipm" value="dhcp" ${d.dhcpOn ? 'checked' : ''}> DHCP</label>${d.dhcpOn ? __t('<button id="renew" title="לבקש כתובת מחדש מהשרת">חידוש</button>', 2242) : ''}</div>`);
+    <label><input type="radio" name="ipm" value="dhcp" ${d.dhcpOn ? 'checked' : ''}> DHCP</label>${d.dhcpOn ? __t('<button id="renew" title="לבקש כתובת מחדש מהשרת">חידוש</button>', 2251) : ''}</div>`);
   if (d.dhcpOn) ['ip', 'mask', 'gw', 'dns'].forEach(k => {
     const i = $('#side input[data-k="' + k + '"]');
-    if (i) { i.readOnly = true; i.classList.add('auto'); i.title = __t('הכתובת מגיעה מ-DHCP', 2244) }
+    if (i) { i.readOnly = true; i.classList.add('auto'); i.title = __t('הכתובת מגיעה מ-DHCP', 2253) }
   })
 }
 $('#side').addEventListener('change', e => {
@@ -19105,7 +19217,7 @@ function portSummary(d) {
     if (d.t == 'sw' && !up) continue;
     const c = !up ? 'var(--muted)' : off ? 'var(--bad)' : 'var(--t-ok)';
     const ip = d.t == 'rt' ? d.if[p]?.ip : d.sw?.[p]?.mode == 'trunk' ? 'trunk' : 'vlan ' + (d.sw?.[p]?.vlan || 1);
-    rows.push(`<div class="r"><span>${pname(d, p)}</span><span><i style="background:${c}"></i>${esc(off ? __t('כבוי', 1025) : !up ? __t('לא מחובר', 2245) : ip || __t('ללא IP', 2246))}</span></div>`)
+    rows.push(`<div class="r"><span>${pname(d, p)}</span><span><i style="background:${c}"></i>${esc(off ? __t('כבוי', 1025) : !up ? __t('לא מחובר', 2254) : ip || __t('ללא IP', 2255))}</span></div>`)
   }
   return rows.length ? `<div id="ports">${rows.join('')}</div>` : ''
 }
@@ -19172,8 +19284,8 @@ tabs = function() {
     const pen = document.createElement('button');
     pen.className = 'tabpen';
     pen.textContent = '✎';
-    pen.title = __t('שינוי שם המעבדה', 2247);
-    pen.setAttribute('aria-label', __t('שינוי שם המעבדה', 2247));
+    pen.title = __t('שינוי שם המעבדה', 2256);
+    pen.setAttribute('aria-label', __t('שינוי שם המעבדה', 2256));
     pen.onclick = renameTab;
     on.after(pen)
   }
@@ -19202,6 +19314,7 @@ function layers(core, outerFirst) {
 
 /* extra: commands that change state or print output, by topic */
 var extra = layers(cmdCore, [
+  cmdHardware,
   cmdHost,
   cmdTable,
   cmdTableDrop,
@@ -19238,6 +19351,7 @@ var extra = layers(cmdCore, [
 
 /* config: running-config lines */
 var config = layers(cfgCore, [
+  cfgHardware,
   cfgTable,
   cfgCcnaMore,
   cfgOspf,
@@ -19327,16 +19441,16 @@ portSummary = function(d) {
   for (let p = 0; p < ports(d); p++) {
     const up = linked(d, p), off = portOff(d, p);
     if (d.t == 'sw' && !up) continue;
-    const info = d.t == 'rt' ? d.if[p]?.ip || __t('ללא IP', 2246) : d.sw?.[p]?.mode == 'trunk' ? 'trunk' : 'vlan ' + (d.sw?.[p]?.vlan || 1);
+    const info = d.t == 'rt' ? d.if[p]?.ip || __t('ללא IP', 2255) : d.sw?.[p]?.mode == 'trunk' ? 'trunk' : 'vlan ' + (d.sw?.[p]?.vlan || 1);
     let c, s, x = '';
-    if (!up) c = 'var(--muted)', s = __t('לא מחובר', 2245), x = info;
+    if (!up) c = 'var(--muted)', s = __t('לא מחובר', 2254), x = info;
     else if (off) c = 'var(--bad)', s = __t('כבוי', 1025);
     else {
       const L = portLight(d, p) || {};
-      if (L.fill == LIGHT.on) c = 'var(--t-ok)', s = __t('דלוק', 2248), x = info;
-      else if (L.fill == LIGHT.stp) c = LIGHT.stp, s = __t('חסום (STP)', 2249), x = info;
-      else if (L.peerOff) c = 'var(--bad)', s = __t('למטה (הצד השני כבוי)', 2250);
-      else c = 'var(--bad)', s = __t('מתחבר...', 2251);
+      if (L.fill == LIGHT.on) c = 'var(--t-ok)', s = __t('דלוק', 2257), x = info;
+      else if (L.fill == LIGHT.stp) c = LIGHT.stp, s = __t('חסום (STP)', 2258), x = info;
+      else if (L.peerOff) c = 'var(--bad)', s = __t('למטה (הצד השני כבוי)', 2259);
+      else c = 'var(--bad)', s = __t('מתחבר...', 2260);
     }
     rows.push(`<div class="r"><span>${pname(d, p)}</span><span><i style="background:${c}"></i>${esc(s)}${x ? ` · <bdi dir="ltr">${esc(x)}</bdi>` : ''}</span></div>`)
   }

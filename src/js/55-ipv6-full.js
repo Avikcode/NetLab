@@ -196,7 +196,7 @@ function cmdIpv6Full(d, c, m, say, next) {
     }
     return next(d, c, m, say)
   }
-  if (!isRtr(d) && !(d.t == 'sw' && d.model == '3650')) return next(d, c, m, say);
+  if (!isRtr(d) && !(d.t == 'sw' && isL3m(d))) return next(d, c, m, say);
   /* router mode of OSPFv3 */
   if (m.m == 'r' && m.proto == 'ospf3') {
     if ((r = t.match(/^router-id (\S+)$/i))) {

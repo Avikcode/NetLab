@@ -140,7 +140,7 @@ function cmdIpv6(d, c, m, say, next) {
     say('No router advertisement');
     return true
   }
-  if (!isRtr(d) && !(d.t == 'sw' && d.model == '3650')) return next(d, c, m, say);
+  if (!isRtr(d) && !(d.t == 'sw' && isL3m(d))) return next(d, c, m, say);
   if (/^ipv6\s+unicast-routing$/i.test(c) && cfg) {
     d.uni = true;
     return done()

@@ -13,6 +13,7 @@ function layers(core, outerFirst) {
 
 /* extra: commands that change state or print output, by topic */
 var extra = layers(cmdCore, [
+  cmdHardware,
   cmdHost,
   cmdTable,
   cmdTableDrop,
@@ -49,6 +50,7 @@ var extra = layers(cmdCore, [
 
 /* config: running-config lines */
 var config = layers(cfgCore, [
+  cfgHardware,
   cfgTable,
   cfgCcnaMore,
   cfgOspf,

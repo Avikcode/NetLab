@@ -50,7 +50,7 @@ function cPush(p, mode, dev) {
   if (!CMODES.has(j)) CMODES.set(j, []);
   CMODES.get(j).push([mode, dev])
 }
-const cDevOK = (dev, d) => dev == 'A' || dev.includes(d.t == 'rt' ? 'R' : d.model == '3650' ? '3' : '2') || dev == 'S' && d.t == 'sw' || dev == 'L' && (d.t == 'rt' || d.model == '3650');
+const cDevOK = (dev, d) => dev == 'A' || dev.includes(d.t == 'rt' ? 'R' : isL3m(d) ? '3' : '2') || dev == 'S' && d.t == 'sw' || dev == 'L' && (d.t == 'rt' || isL3m(d));
 function cTable(text) {
   let mode = 'c', dev = 'A';
   text.split('\n').forEach(line => {
@@ -220,7 +220,7 @@ function cmdTable(d, c, m, say, next) {
     if (f.bad == null && f.sp.fl != '.') { ['range', 's', 'svi', 'lo', 'proto', 'line2'].forEach(k => delete m[k]); m.m = 'c' }
   }
   /* a 3650 before "ip routing" */
-  if (m.m == 'c' && d.model == '3650' && !d.l3 && !no && (/^rou/i.test(w[0]) && /^(rip|eig)/i.test(w[1] || '') || w[0].toLowerCase() == 'ip' && w[1]?.toLowerCase() == 'route')) return say('IP routing not enabled\nרמז: קודם מפעילים ניתוב בסוויץ\' עם הפקודה ip routing.'), true;
+  if (m.m == 'c' && isL3m(d) && !d.l3 && !no && (/^rou/i.test(w[0]) && /^(rip|eig)/i.test(w[1] || '') || w[0].toLowerCase() == 'ip' && w[1]?.toLowerCase() == 'route')) return say('IP routing not enabled\nרמז: קודם מפעילים ניתוב בסוויץ\' עם הפקודה ip routing.'), true;
   if (!f) return next(d, c, m, say);
   if (f.bad != null) {
     /* a word of a command that the older layers know (show ip interface brief) */

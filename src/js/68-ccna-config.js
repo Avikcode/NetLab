@@ -1116,7 +1116,7 @@ CX.noIf = X => {
     if (d.t == 'rt' && /^Vlan/.test(n)) return X.bad(1);
     if (/^Port/.test(n)) return CX.po({ ...X, w: ['interface', 'port-channel', n.slice(12)] });
     if (/^(Tun|Null|Dial)/.test(n)) {
-      if (d.t == 'sw' && (d.model != '3650' || /^Dial/.test(n))) return X.bad(1);
+      if (d.t == 'sw' && (!isL3m(d) || /^Dial/.test(n))) return X.bad(1);
       const l = 'interface ' + n; snap();
       if (!/^Null/.test(n)) xcAdd(d, '', l, l);
       xEnter(m, 'vif', l);
@@ -1414,7 +1414,7 @@ const cSw = X => { snap(); const d = X.d; d.sw = d.sw || {}; return (X.m.range |
 CX.swNo = X => { if (!X.no) return X.say('% Incomplete command.'), true; cSw(X).forEach(c => { delete c.mode; delete c.dtp }); return X.ok() };
 CX.nonego = X => { const bad = cSwPorts(X).some(p => X.d.sw?.[p]?.dtp || !X.d.sw?.[p]?.mode); if (!X.no && bad) return X.say('Command rejected: Conflict between \'nonegotiate\' and \'dynamic\' status on this interface: ' + shP(X.d, X.m.p)), true; cSw(X).forEach(c => { if (X.no) delete c.nonego; else c.nonego = true }); cPaths(X.d, X.m).forEach(p => { xcDel(X.d, p, X.line); if (!X.no) xcAdd(X.d, p, X.line, X.line) }); return X.ok() };
 const cSwPorts = X => X.m.range || [X.m.p];
-CX.encap = X => { if (X.w[3] == 'isl') return X.bad(3); if (X.d.model != '3650') return cIfErr(X, 'רמז: 2960 תומך רק ב-802.1Q, לכן אין בו את הפקודה הזאת (ב-3650 היא קיימת).') };
+CX.encap = X => { if (X.w[3] == 'isl' && X.d.model != '3560') return X.bad(3); if (!isL3m(X.d)) return cIfErr(X, 'רמז: 2960 תומך רק ב-802.1Q, לכן אין בו את הפקודה הזאת (ב-3650 היא קיימת).') };
 CX.swHost = X => { X.say('switchport mode will be set to access\nspanning-tree portfast will be enabled\nchannel group will be disabled'); cSw(X).forEach(c => { c.mode = 'access'; delete c.dtp; c.pf = true; delete c.ch }); return X.ok() };
 CX.psMax = X => { if (X.no) { cSw(X).forEach(c => { if (c.ps) c.ps.max = 1 }); return X.ok() } if (X.w.length == 4) return X.go(X.c) || true };
 /* a fixed secure address: only this MAC (and the learned ones up to the maximum) may use the port */

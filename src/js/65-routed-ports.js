@@ -19,12 +19,12 @@ function cmdRoutedPort(d, c, m, say, next) {
   if (d.t != 'sw' || m.ask) return next(d, c, m, say);
   const t = check(c).t || c.trim(), ok = () => { save(); draw(); return true }, bad = h => { say("% Invalid input detected at '^' marker." + (h ? '\n' + h : '')); return true };
   let r;
-  if (m.m == 'c' && t == 'no ip routing' && d.model == '3650' && !d.l3) return ok();
+  if (m.m == 'c' && t == 'no ip routing' && isL3m(d) && !d.l3) return ok();
   if (m.m == 'c' && t == 'no ip routing' && d.l3) { snap(); delete d.l3; oDrop(d); return ok() }
   if (m.m != 'i' || m.svi || m.lo != null) return next(d, c, m, say);
   const ps = m.range || [m.p], all = f => { snap(); d.sw = d.sw || {}; ps.forEach(p => { d.sw[p] = d.sw[p] || {}; f(p, d.sw[p]) }); return ok() };
   if (t == 'no switchport') {
-    if (d.model != '3650') return bad('רמז: פורט מנותב (no switchport) קיים רק בסוויץ\' L3, למשל 3650.');
+    if (!isL3m(d)) return bad('רמז: פורט מנותב (no switchport) קיים רק בסוויץ\' L3, למשל 3650.');
     return all((p, x) => { x.routed = true; ['mode', 'vlan', 'dtp', 'allowed', 'native', 'ps', 'voice'].forEach(k => delete x[k]) })
   }
   if (t == 'switchport') return all((p, x) => { delete x.routed; if (d.if[p]) d.if[p] = null });

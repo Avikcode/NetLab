@@ -18,7 +18,7 @@
 
 | | |
 |---|---|
-| 🖥️ **Lab** | PCs, servers, 2960 switches, a 3650 L3 switch, 1941 / 2911 / 4321 routers. Drag them in, connect cables, and start configuring. |
+| 🖥️ **Lab** | PCs, laptops, printers, servers, 2960 switches, 3560 / 3650 L3 switches, 1941 / 2901 / 2911 / 4321 / 4331 routers. Drag them in, connect cables, and start configuring. |
 | ⌨️ **Cisco-like CLI** | `>` `#` `(config)` modes, abbreviations (`sh ip int br`), Tab completion, `?` help, real IOS error messages, `show run`, `copy run start`. |
 | 📦 **Simulation** | Watch a packet cross the network: ARP, a new MAC at every router, TTL, and the VLAN tag on a trunk. |
 | 🎓 **Learning** | 29 lessons by topic, 35 exercises with automatic checking and a score, a big summary lab, 16 "Find the fault" scenarios (plus a two-fault hard mode), a timed practice exam with 135 questions, a readiness map for the 6 CCNA domains, spaced-repetition flashcards, and a Subnetting calculator and quiz. |

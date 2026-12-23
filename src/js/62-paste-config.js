@@ -41,7 +41,7 @@ function cfgKind(p) {
   const t = p.lines.map(x => x.trim()).join('\n');
   /* Packet Tracer routers print "spanning-tree mode pvst" and Vlan1 too, so those prove nothing */
   const sw = /^(switchport|spanning-tree portfast|channel-group|ip default-gateway|vlan \d)/m.test(t) || !/^(interface \w+?\d\S*\.\d|interface serial|router |ip nat|encapsulation)/mi.test(t) && /^interface (range )?\w+?(0\/|1\/0\/)([4-9]|\d\d)\b/mi.test(t);
-  if (sw) return { t: 'sw', model: /^(ip routing|no switchport)$/m.test(t) ? '3650' : '2960' };
+  if (sw) return { t: 'sw', model: /^(ip routing|no switchport)$/m.test(t) ? (/^switchport trunk encapsulation/m.test(t) ? '3560' : '3650') : /^switchport trunk encapsulation/m.test(t) ? '3560' : '2960' };
   return { t: 'rt', model: /^int\w* g\D*0\/0\/\d/mi.test(t) ? '4321' : '2911' }
 }
 /* header + indented lines; text that lost its indentation is grouped by the known headers */

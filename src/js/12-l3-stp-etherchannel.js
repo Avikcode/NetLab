@@ -109,7 +109,7 @@ function cmdL3StpEtherchannel(d, c, m, say, next) {
     return true
   }
   if (true) {
-    if (/^ip\s+routing$/i.test(c) && cfg && d.model == '3650') {
+    if (/^ip\s+routing$/i.test(c) && cfg && isL3m(d)) {
       snap();
       d.l3 = true;
       return done()

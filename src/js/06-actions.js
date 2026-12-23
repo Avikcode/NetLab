@@ -52,7 +52,7 @@ function paste() {
     S.d.push({
       ...o,
       id,
-      name: nextName(o.t),
+      name: nextName(o.t, o.kind),
       x: o.x + 40,
       y: o.y + 40
     })
@@ -82,6 +82,7 @@ document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
   d.x += V().x;
   d.y += V().y;
   if (b.dataset.model) d.model = b.dataset.model;
+  if (b.dataset.kind) { d.kind = b.dataset.kind; d.name = nextName(d.t, d.kind) }
   if (d.t == 'rt') d.down = {
     0: 1,
     1: 1,
@@ -345,10 +346,11 @@ addEventListener('keydown', e => {
   }
 });
 
-function nextName(t) {
+function nextName(t, kind) {
+  const n = { lap: 'Laptop', prn: 'Printer' }[kind] || NS[t];
   let i = 1;
-  while (S.d.some(x => x.name == NS[t] + i)) i++;
-  return NS[t] + i
+  while (S.d.some(x => x.name == n + i)) i++;
+  return n + i
 }
 if (!S.v2) {
   const c = {};
@@ -391,10 +393,11 @@ function load(doc) {
       t = type.includes('router') ? 'rt' : /switch|hub/.test(type) ? 'sw' : type.includes('server') ? 'sv' : /pc|laptop/.test(type) ? 'pc' : null;
     if (!t) return null;
     const d = make(t, +txt(e, 'LOGICAL > X') || 100, +txt(e, 'LOGICAL > Y') || 100);
+    if (type.includes('laptop')) d.kind = 'lap';
     d.name = txt(e, 'ENGINE > NAME') || nextName(t);
     if (t == 'rt') {
       const m = e.querySelector('ENGINE > TYPE').getAttribute('model') || '';
-      d.model = ['1941', '4321'].find(x => m.includes(x)) || '2911'
+      d.model = ['1941', '2901', '4321', '4331'].find(x => m.includes(x)) || '2911'
     }
     if (t == 'pc' || t == 'sv') {
       Object.assign(iface(d, 0), {

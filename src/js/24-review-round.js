@@ -29,7 +29,7 @@ function failMsg(d, ip) {
   return 'Request timed out.'
 }
 CMDS.push(['reload'], ['erase', 'startup-config'], ['write', 'erase'], ['show', 'startup-config']);
-const SKIPK = ['id', 't', 'x', 'y', 'model', 'startup', 'hist', 'binds', 'log'];
+const SKIPK = ['id', 't', 'x', 'y', 'model', 'kind', 'startup', 'hist', 'binds', 'log'];
 const cfgSnap = d => {
   const o = {};
   for (const k in d)
@@ -144,7 +144,7 @@ function runReviewRound(d, line, next) {
       d.routes = [];
       if (d.startup) Object.assign(d, JSON.parse(d.startup));
       else {
-        d.name = nextName(d.t);
+        d.name = nextName(d.t, d.kind);
         if (d.t == 'rt') {
           d.down = {};
           for (let p = 0; p < ports(d); p++) d.down[p] = 1
