@@ -37,8 +37,19 @@ with sync_playwright() as p:
     pg.click('[data-p=sw3650]'); ck('pinned kind adds at once', J("S.d.at(-1).model") == '3650')
     w = box('#palette')['width']; pg.click('#palsize'); ck('small bar shows the model', box('#palette')['width'] <= 52 < w and pg.locator('[data-p=sw3650] small').is_visible())
     pg.reload(); ck('kept after reopening', box('#palette')['width'] <= 52 and vis() == ['pc', 'sw2960', 'sw3650', 'rt2911', 'rt4321'], vis()); pg.click('#palsize'); ck('large again', box('#palette')['width'] == w)
+    # order
+    pg.click('#paledit'); n = J("S.d.length"); q = box('[data-p=pc]'); drag('[data-p=rt4321]', q['x'] + 20, q['y'] + 3)
+    ck('drag to the top', vis() == ['rt4321', 'pc', 'sw2960', 'sw3650', 'rt2911'], vis())
+    q = box('[data-p=rt2911]'); drag('[data-p=pc]', q['x'] + 20, q['y'] + q['height'] - 3); ck('drag to the bottom', vis() == ['rt4321', 'sw2960', 'sw3650', 'rt2911', 'pc'], vis())
+    pg.focus('[data-p=pc]'); pg.keyboard.press('ArrowUp'); ck('arrow key', vis() == ['rt4321', 'sw2960', 'sw3650', 'pc', 'rt2911'], vis())
+    pg.click('#palfly [data-model="3560"]'); ck('new kind next to its type', vis() == ['rt4321', 'sw2960', 'sw3650', 'sw3560', 'pc', 'rt2911'], vis())
+    pg.click('[data-p=sw3560]'); ck('a click still removes', vis() == ['rt4321', 'sw2960', 'sw3650', 'pc', 'rt2911'], vis())
+    if os.environ.get('SHOT'):
+        q = box('[data-p=pc]'); pg.mouse.move(q['x'] + 30, q['y'] + 20); pg.mouse.down(); pg.mouse.move(q['x'] + 30, q['y'] - 40, steps=6); pg.screenshot(path=os.environ['SHOT']); pg.mouse.move(q['x'] + 30, q['y'] + 20, steps=6); pg.mouse.up()
+    pg.click('#paledit'); ck('no device added', J("S.d.length") == n); pg.reload(); ck('order kept', vis() == ['rt4321', 'sw2960', 'sw3650', 'pc', 'rt2911'], vis())
+    J("()=>{localStorage.removeItem('netlab-pal-order');localStorage.setItem('netlab-pal-pins','[\"pc\",\"rt2911\",\"sw3650\",\"sw2960\"]')}"); pg.reload(); ck('bar of the last version', vis() == ['pc', 'sw2960', 'sw3650', 'rt2911'], vis())
     for h, want in ((['sw3650', 'rt1941', 'rt4321'], ['pc', 'sw2960', 'rt2911', 'sv']), (['g:sv'], ['pc', 'sw2960', 'rt2911']), (['rt2911', 'rt1941'], ['pc', 'sw2960', 'sw3650', 'rt4321', 'sv'])):
-        J("h=>{localStorage.removeItem('netlab-pal-pins');localStorage.setItem('netlab-pal-hidden',JSON.stringify(h))}", h); pg.reload(); ck('older layout ' + h[0], vis() == want, vis())
+        J("h=>{localStorage.removeItem('netlab-pal-pins');localStorage.removeItem('netlab-pal-order');localStorage.setItem('netlab-pal-hidden',JSON.stringify(h))}", h); pg.reload(); ck('older layout ' + h[0], vis() == want, vis())
     J("()=>{localStorage.setItem('netlab-hidden',JSON.stringify(['cable']))}"); pg.reload(); ck('cable never lost', pg.locator('#cable').is_visible())
     r = J("""()=>{S={d:[],l:[],n:1,t:[]};S.odr={};logs={};modes={};const mk=(t,m)=>{const d=make(t,300,300);d.model=m;R(d,'en');return d},R=(d,a)=>a.split(';').forEach(c=>run(d,c)),say=(d,c)=>{logs[d.id]='';run(d,c);return logs[d.id]},o=[];
       const T=(n,ok,i)=>{if(!ok)o.push([n,i])},s=mk('sw','3560'),q=mk('rt','2901'),x=mk('rt','4331'),z=mk('sw','3650');

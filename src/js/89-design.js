@@ -90,17 +90,20 @@ function designPalette() {
   cb.setAttribute('aria-label', TIPS.cable);
   delete ICONS.cable;
   pal.append(cb);
-  const pkey = b => b.dataset.add + (b.dataset.model || b.dataset.kind || ''), PP = 'netlab-pal-pins', PS = 'netlab-pal-small';
+  const pkey = b => b.dataset.add + (b.dataset.model || b.dataset.kind || ''), PP = 'netlab-pal-pins', PO = 'netlab-pal-order', PS = 'netlab-pal-small';
   const get = (k, v) => { try { return JSON.parse(localStorage.getItem(k)) || v } catch (e) { return v } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} };
   const group = t => t == 'sv' ? 'pc' : t, all = [...document.querySelectorAll('[data-add]')].sort((a, b) => 'pcswrt'.indexOf(group(a.dataset.add)) - 'pcswrt'.indexOf(group(b.dataset.add)));
   /* order in the bar: PC, laptop, printer, switches, routers, server */
   const ORD = all.filter(b => b.dataset.add != 'sv').concat(all.filter(b => b.dataset.add == 'sv')).map(pkey), master = k => all.find(b => pkey(b) == k);
-  let pins = get(PP, null);
+  /* pins = the kinds in the bar, in the order of the bar (PO: saved since the order can be changed) */
+  let pins = get(PO, null) || get(PP, null)?.sort?.((a, b) => ORD.indexOf(a) - ORD.indexOf(b));
   if (!Array.isArray(pins)) {
     /* what an older version hid */
     const hid = get('netlab-pal-hidden', []), old = ['pc', 'sw2960', 'sw3650', 'rt2911', 'rt1941', 'rt4321', 'sv'];
     pins = hid.some(k => old.includes(k)) ? old.filter(k => !hid.includes(k)) : ['pc', 'sw2960', 'rt2911', 'sv'].filter(k => !hid.includes('g:' + k.slice(0, 2)))
   }
+  pins = pins.filter((k, i) => master(k) && pins.indexOf(k) == i);
+  let moved = false;
   const more = document.createElement('button');
   more.id = 'palmore';
   more.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg><span>עוד ציוד</span>';
@@ -112,21 +115,26 @@ function designPalette() {
   const editing = () => pal.classList.contains('edit');
   const paint = () => {
     pal.querySelectorAll('[data-p]').forEach(b => b.remove());
-    ORD.filter(k => pins.includes(k)).forEach(k => {
+    pins.forEach(k => {
       const m = master(k), t = m.dataset.add, i = PALINFO[k], g = document.createElement('button'), model = t == 'sw' || t == 'rt';
       g.dataset.p = k;
       g.dataset.g = t;
-      g.title = editing() ? 'הסרה מהסרגל' : 'לחצו או גררו אל המסך';
+      g.title = editing() ? 'גררו כדי להזיז, לחצו כדי להסיר' : 'לחצו או גררו אל המסך';
       g.innerHTML = palPic(t, m.dataset.kind) + `<span>${model ? PAL[t][0] : i[0]}</span><small${model ? ' class="mdl"' : ''}>${model ? i[0] : i[1]}</small>`;
       g.setAttribute('aria-label', model ? PAL[t][0] + ' ' + i[0] : i[0]);
-      g.onclick = () => editing() ? pin(k) : (close(), m.click());
+      g.onclick = () => moved ? 0 : editing() ? pin(k) : (close(), m.click());
       more.before(g)
     });
     all.forEach(b => { b.classList.toggle('pinned', pins.includes(pkey(b))); b.title = !editing() ? 'לחצו או גררו אל המסך' : pins.includes(pkey(b)) ? 'הסרה מהסרגל' : 'הוספה לסרגל' })
   };
   const pin = k => {
-    pins = pins.includes(k) ? pins.filter(x => x != k) : [...pins, k];
-    put(PP, pins);
+    if (pins.includes(k)) pins = pins.filter(x => x != k);
+    else {
+      /* a new kind goes after the last one of its type, else to the end */
+      const i = pins.findLastIndex(x => master(x).dataset.add == master(k).dataset.add);
+      pins.splice(i < 0 ? pins.length : i + 1, 0, k)
+    }
+    put(PO, pins);
     paint();
     place()
   };
@@ -150,7 +158,7 @@ function designPalette() {
     b.innerHTML = palPic(t, b.dataset.kind) + `<span>${PALINFO[k][0]}</span><small dir="ltr">${PALINFO[k][1]}</small>`;
     fly.append(b)
   });
-  fly.insertAdjacentHTML('afterbegin', '<div class="pfe">לחצו על סוג כדי להוסיף אותו לסרגל או להסיר אותו. בסיום לוחצים "סיום".</div>');
+  fly.insertAdjacentHTML('afterbegin', '<div class="pfe">לחצו על סוג כדי להוסיף אותו לסרגל או להסיר אותו. כדי לשנות את הסדר, גררו את הציוד בסרגל למעלה או למטה. בסיום לוחצים "סיום".</div>');
   fly.addEventListener('click', e => {
     const b = e.target.closest('[data-add]');
     if (!b || !editing()) return;
@@ -186,6 +194,47 @@ function designPalette() {
   $('#palsize').onclick = () => { const on = !pal.classList.contains('small'); small(on); put(PS, on ? 1 : 0); draw(); place() };
   $('#paledit').onclick = () => palEdit(!editing());
   $('#arr')?.addEventListener('click', () => setTimeout(() => palEdit(arranging)));
+  /* editing: drag a button up or down (or the arrow keys) to change the order */
+  let mv = null;
+  const order = () => { pins = [...pal.querySelectorAll('[data-p]')].map(b => b.dataset.p); put(PO, pins) };
+  pal.addEventListener('pointerdown', e => {
+    const b = e.target.closest('[data-p]');
+    moved = false;
+    if (b && !e.button && editing()) mv = { b, y: e.clientY, off: e.clientY - b.getBoundingClientRect().top }
+  });
+  addEventListener('pointermove', e => {
+    if (!mv || !moved && Math.abs(e.clientY - mv.y) < 6) return;
+    const { b, off } = mv, y = e.clientY - off + b.offsetHeight / 2, P = pal.getBoundingClientRect();
+    moved = true;
+    b.classList.add('mv');
+    if (e.clientY < P.top + 40) pal.scrollTop -= 12;
+    else if (e.clientY > P.bottom - more.offsetHeight - 30) pal.scrollTop += 12;
+    const rest = [...pal.querySelectorAll('[data-p]')].filter(x => x != b), next = rest.find(x => { const r = x.getBoundingClientRect(); return y < r.top + r.height / 2 }) || more;
+    if (b.nextElementSibling != next) next.before(b);
+    b.style.transform = '';
+    b.style.transform = `translateY(${e.clientY - off - b.getBoundingClientRect().top}px)`
+  });
+  const drop = () => {
+    if (!mv) return;
+    mv.b.classList.remove('mv');
+    mv.b.style.transform = '';
+    mv = null;
+    if (moved) order();
+    setTimeout(() => moved = false) /* the click that ends the drag must not remove the kind */
+  };
+  addEventListener('pointerup', drop);
+  addEventListener('pointercancel', drop);
+  pal.addEventListener('keydown', e => {
+    const b = e.target.closest('[data-p]'), up = e.key == 'ArrowUp';
+    if (!b || !editing() || !up && e.key != 'ArrowDown') return;
+    e.preventDefault();
+    e.stopPropagation();
+    const o = up ? b.previousElementSibling : b.nextElementSibling;
+    if (!o?.dataset.p) return;
+    up ? o.before(b) : o.after(b);
+    b.focus();
+    order()
+  });
   let dragB = null, start = null, ghost = null;
   stage.addEventListener('pointerdown', e => {
     const b = e.target.closest('[data-add], [data-p]');

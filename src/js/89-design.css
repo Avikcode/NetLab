@@ -56,6 +56,8 @@ header button[id][data-ok]::after, #arr.on::after, header button[id][data-ok]::b
 /* choosing what is in the bar: red − takes a kind out, green + puts it in */
 #palette.edit [data-p], #palfly.edit [data-add] { cursor: pointer; outline: 1px dashed var(--line); outline-offset: -1px; position: relative }
 #palette.edit [data-p]::before, #palfly.edit [data-add]::before { content: '−'; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; line-height: 15px; border-radius: 50%; background: #d12f2f; color: #fff; font-weight: 700; font-size: 13px }
+#palette.edit [data-p] { cursor: grab }
+#palette [data-p].mv { cursor: grabbing; z-index: 2; background-color: var(--side); box-shadow: 0 4px 14px rgba(0, 0, 0, .45); outline: 2px solid var(--acc) }
 #palfly.edit [data-add]:not(.pinned)::before { content: '+'; background: #23834f }
 #palfly.edit [data-add]:not(.pinned) { opacity: .7 }
 #palfly .pfe { display: none; grid-column: 1 / -1; font-size: 12px; max-width: 430px }

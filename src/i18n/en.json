@@ -2301,5 +2301,6 @@
  "כל סוגי הציוד": "All kinds of devices",
  "הסרה מהסרגל": "Remove from the bar",
  "הוספה לסרגל": "Add to the bar",
- "<div class=\"pfe\">לחצו על סוג כדי להוסיף אותו לסרגל או להסיר אותו. בסיום לוחצים \"סיום\".</div>": "<div class=\"pfe\">Click a kind to add it to the bar or remove it. When you finish, click \"Done\".</div>"
+ "<div class=\"pfe\">לחצו על סוג כדי להוסיף אותו לסרגל או להסיר אותו. כדי לשנות את הסדר, גררו את הציוד בסרגל למעלה או למטה. בסיום לוחצים \"סיום\".</div>": "<div class=\"pfe\">Click a kind to add it to the bar or remove it. To change the order, drag the devices in the bar up or down. When you finish, click \"Done\".</div>",
+ "גררו כדי להזיז, לחצו כדי להסיר": "Drag to move, click to remove"
 }
