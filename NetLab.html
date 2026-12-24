@@ -15243,7 +15243,7 @@ document.head.insertAdjacentHTML('beforeend', "<style>#nlnew{position:fixed;top:
  * and name the release tag vX.Y.Z. At start (at most every 12 hours) NetLab asks GitHub for the latest release;
  * if it is newer, a bar offers the right file: the Mac or Windows zip in the app; a downloaded NetLab.html gets the online link (always the newest).
  * Settings shows the version and a "check for updates" button. Nothing about the user is sent. */
-const NETLAB_VERSION = '1.5.0', NETLAB_REPO = 'Avikcode/NetLab';
+const NETLAB_VERSION = '1.6.0', NETLAB_REPO = 'Avikcode/NetLab';
 const verNum = v => String(v || '').replace(/^v/i, '').split('.').map(n => parseInt(n) || 0);
 function verNewer(a, b) {
   const x = verNum(a), y = verNum(b);
