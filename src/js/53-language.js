@@ -14,6 +14,12 @@ $('#settings').onclick = function (e) {
     try { save() } catch (x) {}
     setLang(b.dataset.lang)
   })
+  const hs = document.createElement('label');
+  hs.id = 'hintset';
+  hs.innerHTML = '<input type="checkbox"><span>הצגת חלון ההסבר "איך מתחילים"</span>';
+  hs.firstChild.checked = !hintOff();
+  hs.firstChild.onchange = e => hintSet(e.target.checked);
+  m.querySelector('#langset').after(hs);
   const nb = document.createElement('div');
   nb.id = 'nlnote';
   nb.textContent = 'NetLab הוא פרויקט לימודי עצמאי ולא מסחרי, ואין לו קשר לחברת Cisco. ‏Cisco, ‏CCNA, ‏IOS ו-Packet Tracer הם סימנים מסחריים של Cisco Systems, Inc.';
