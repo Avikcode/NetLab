@@ -253,11 +253,8 @@ function cmdVlan(d, c, m, say, next) {
   if (d.t == 'rt' && !m.ask && m.m == 'i' && m.s) {
     let r;
     if ((r = c.match(/^enc\w*\s+dot1q\s+(\d+)\s+native$/i))) {
-      /* adding "native" to a sub-interface that is already set keeps its address and its number */
-      const old = (d.sub || []).find(s => s.p == m.p && s.v == +r[1]);
-      d.sub = (d.sub || []).filter(s => s.p != m.p || s.v != +r[1]);
-      d.sub.push({ p: m.p, v: +r[1], ...(m.s != +r[1] && { n: m.s }), ip: '', mask: '', ...old, nat: true });
-      m.v = +r[1];
+      const bad = setEncap(d, m, +r[1], true);
+      if (bad) return say(bad), true;
       save();
       draw();
       return true
@@ -284,7 +281,7 @@ function cfgVlan(d, next) {
     }
   }
   if (d.t == 'rt')(d.sub || []).filter(x => x.nat).forEach(x => {
-    t = t.replace(' encapsulation dot1q ' + x.v, ' encapsulation dot1q ' + x.v + ' native')
+    t = t.replace('interface ' + pname(d, x.p) + '.' + (x.n ?? x.v) + '\n encapsulation dot1q ' + x.v, l => l + ' native')
   });
   return t
 }

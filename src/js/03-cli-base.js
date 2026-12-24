@@ -60,19 +60,12 @@ function cmdCore(d, c, m, say) {
     m.p = +r[1];
     m.s = r[2] ? +r[2].slice(1) : 0;
     /* the VLAN of this sub-interface (not of the one that was open before) */
-    m.v = m.s ? (d.sub || []).find(s => s.p == m.p && (s.n ?? s.v) == m.s)?.v ?? m.s : undefined;
+    m.v = m.s ? subBy(d, m.p, m.s)?.v ?? ((d.sub || []).some(s => s.p == m.p && s.v == m.s) ? -m.s : m.s) : undefined;
     return true
   }
   if ((r = c.match(/^enc\w*\s+dot1q\s+(\d+)$/i)) && m.m == 'i' && m.s) {
-    d.sub = (d.sub || []).filter(s => s.p != m.p || s.v != +r[1]);
-    d.sub.push({
-      p: m.p,
-      v: +r[1],
-      ...(m.s != +r[1] && { n: m.s }),
-      ip: '',
-      mask: ''
-    });
-    m.v = +r[1];
+    const bad = setEncap(d, m, +r[1]);
+    if (bad) return say(bad), true;
     return done()
   }
   if ((r = c.match(/^ip\s+add\w*\s+(\S+)\s+(\S+)$/i)) && m.m == 'i' && m.s) {

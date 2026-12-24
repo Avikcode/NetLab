@@ -1130,7 +1130,7 @@ CX.noIf = X => {
   const [b, v] = n.split('.');
   if (!v) return say('% Removal of physical interfaces is not permitted'), true;
   const p = ifIdx(d, b);
-  snap(); d.sub = (d.sub || []).filter(s => !(s.p == p && s.v == +v)); xcDrop(d, 'interface ' + n);
+  snap(); d.sub = (d.sub || []).filter(s => !(s.p == p && (s.n ?? s.v) == +v)); xcDrop(d, 'interface ' + n);
   return X.ok()
 };
 CX.sviNo = X => X.no ? CX.noIf({ ...X, w: ['interface', 'Vlan' + X.w[2]] }) : X.go(X.c) || true;
@@ -1443,7 +1443,7 @@ function cfgCcnaMore(d, next) {
   let L = next(d).split('\n');
   const sec = (h, o) => (o?.sec || []).length && blockEdit(L, h, b => { const i = b.findIndex(l => /^ ip address /.test(l)) + 1; return b.slice(0, i).concat(o.sec.map(s => ' ip address ' + s.ip + ' ' + s.mask + ' secondary'), b.slice(i)) });
   d.if.forEach((f, p) => f && sec('interface ' + pname(d, p), f));
-  (d.sub || []).forEach(s => sec('interface ' + pname(d, s.p) + '.' + s.v, s));
+  (d.sub || []).forEach(s => sec('interface ' + pname(d, s.p) + '.' + (s.n ?? s.v), s));
   for (const v in d.svi || {}) sec('interface Vlan' + v, d.svi[v]);
   for (const n in d.lo || {}) sec('interface ' + loName(n), d.lo[n]);
   const ph = /^\d+(in|out)$/, N = aclNm(d);

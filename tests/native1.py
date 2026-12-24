@@ -17,5 +17,16 @@ def body(pg,errs):
     x=pg.evaluate(B,['int g0/0.1;encapsulation dot1q 1 native'+A+';int g0/0.1;shutdown','']); ck('shutdown sub-interface',not x['a'],x)
     x=pg.evaluate(B,['int g0/0.1;encapsulation dot1q 1'+A,';switchport trunk native vlan 99']); ck('native VLAN is 99: VLAN 1 is tagged',x['a'],x)
     x=pg.evaluate(B,['int g0/0'+A,'']); ck('address on the port itself',x['a'] and x['b'],x)
+    # the number of a sub-interface and its VLAN may differ; another VLAN replaces the old one
+    r=pg.evaluate("""()=>{S={d:[],l:[],n:1,t:[],v2:1};S.odr={};logs={};modes={};const r=make('rt',200,1),z=make('sw',200,200);r.model='2911';connect(z,r);R(z,'en;conf t;int f0/1;switchport mode trunk;end');
+      R(r,'en;conf t;access-list 1 permit any;int g0/0;no shutdown;int g0/0.10;encapsulation dot1q 1;ip address 10.1.0.254 255.255.255.0;ip access-group 1 in;description LAN');const o={};
+      R(r,'int g0/0.10;encapsulation dot1q 10');o.one=r.sub.length;o.ip=r.sub[0].ip;o.acg=JSON.stringify(r.acg);
+      R(r,'encapsulation dot1q 7');logs[r.id]='';R(r,'end;show run;show ip int brief;show ip route;show run int g0/0.10');o.out=logs[r.id];
+      logs[r.id]='';R(r,'conf t;int g0/0.7;ip address 9.9.9.9 255.0.0.0;encapsulation dot1q 7');o.dup=logs[r.id];o.same=r.sub.length+r.sub[0].ip;
+      R(r,'no int g0/0.10');o.gone=r.sub.length;R(r,'int g0/0.7;encapsulation dot1q 7;ip address 9.9.9.9 255.0.0.0');o.after=r.sub.length+r.sub[0].ip;return o}""")
+    ck('another VLAN replaces the old one, address and ACL stay',r['one']==1 and r['ip']=='10.1.0.254' and r['acg']=='{"0.10in":"1"}',r)
+    o=r['out']; ck('shown by the number that was typed','interface g0/0.10\n encapsulation dot1q 7\n' in o and 'GigabitEthernet0/0.10  10.1.0.254' in o and 'g0/0.7' not in o and '0/0.7' not in o and o.count('ip access-group 1 in')==2 and o.count('description LAN')==2 and 'directly connected, GigabitEthernet0/0.10' in o,o)
+    ck('the same VLAN twice: refused as in IOS','same VID (7) is not permitted' in r['dup'] and '0/0.10' in r['dup'] and r['same']=='110.1.0.254',r)
+    ck('no interface, by the number',r['gone']==0 and r['after']=='19.9.9.9',r)
     print('native1 bad',len(bad)+len(errs),errs)
 session(body)

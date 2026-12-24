@@ -8,7 +8,7 @@ function noIpAddress(d, m) {
   snap();
   const drop = x => { if (x) { x.ip = ''; x.mask = ''; delete x.dhcp } };
   if (m.svi) drop(d.svi?.[m.svi]);
-  else if (m.s) drop((d.sub || []).find(s => s.p == m.p && s.v == m.s));
+  else if (m.s) drop((d.sub || []).find(s => s.p == m.p && s.v == (m.v ?? m.s)));
   else if (d.t == 'rt') (m.range || [m.p]).forEach(p => drop(d.if[p]));
   save();
   draw();

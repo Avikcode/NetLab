@@ -109,6 +109,36 @@ const sub1 = (x, p) => { const s = x.sub?.find(s => s.p == p && s.v == 1 && (s.n
 const ifc = (x, p, t) => typeof p == 'string' ? (x.svi?.[p.slice(1)]?.off ? undefined : x.svi?.[p.slice(1)]) : x.down?.[p] || x.t == 'sw' && x.sw?.[p]?.off ? undefined : t == 1 ? sub1(x, p) : x.sub?.find(s => s.p == p && s.v == t && !s.off);
 /* the interface owns address a (primary or secondary) */
 const ifHas = (x, p, t, a) => { const f = ifc(x, p, t); return !!f && (f.ip == a || !!f.sec?.some(s => s.ip == a)) };
+/* a sub-interface has a number (g0/0.10) and a VLAN (dot1q 1), and they may differ. Keys inside the lab use the VLAN ('0.1'),
+   everything the user reads or types uses the number: subNo = VLAN -> number, subV = number -> VLAN */
+const subBy = (d, p, no) => (d.sub || []).find(s => s.p == p && (s.n ?? s.v) == no);
+const subNo = (d, p, v) => { const s = (d.sub || []).find(s => s.p == p && s.v == v); return s ? s.n ?? s.v : Math.abs(v) };
+const subV = (d, p, no) => subBy(d, p, no)?.v ?? +no;
+/* encapsulation dot1q <v> [native] on sub-interface m.s. Returns an error text or '' */
+function setEncap(d, m, v, nat) {
+  const L = d.sub = d.sub || [], me = subBy(d, m.p, m.s), other = L.find(s => s.p == m.p && s.v == v && s != me);
+  if (other) {
+    const nm = '.' + (other.n ?? other.v);
+    return '%Configuration of multiple subinterfaces of the same main\ninterface with the same VID (' + v + ') is not permitted.\nThis VID is already configured on ' + ifLong(d, m.p) + nm + '.\n' +
+      'רמז: ה-VLAN הזה כבר מוגדר על תת-ממשק אחר. עורכים אותו, או מוחקים אותו עם: no interface ' + pname(d, m.p) + nm
+  }
+  const was = me ? me.v : m.v, s = { ...me, p: m.p, v, ip: me?.ip || '', mask: me?.mask || '' };
+  delete s.n; delete s.nat;
+  if (m.s != v) s.n = m.s;
+  if (nat) s.nat = true;
+  if (me) L[L.indexOf(me)] = s; else L.push(s);
+  /* what was already set on this sub-interface (ACL, NAT, OSPF, HSRP...) goes with it to the new VLAN */
+  if (was != null && was != v) {
+    const from = m.p + '.' + was, to = m.p + '.' + v;
+    for (const k in d) {
+      const o = d[k];
+      if (Array.isArray(o)) { if (k != 'sub') o.forEach((x, i) => { if (x === from) o[i] = to }) }
+      else if (o && typeof o == 'object') ['', 'in', 'out'].forEach(e => { if (from + e in o) { o[to + e] = o[from + e]; delete o[from + e] } })
+    }
+  }
+  m.v = v;
+  return ''
+}
 /* key of an interface: 0, '0.10' (sub-interface), 'v10' (SVI) */
 const subK = (d, p, v) => typeof p == 'number' && (d.sub || []).some(s => s.p == p && s.v == v) ? p + '.' + v : p;
 const ips = d => d.if.flatMap((f, p) => f ? [{

@@ -2383,5 +2383,6 @@
  "באיזה מצב אתם, ומה אפשר לכתוב כאן": "Which mode you are in, and what you can type here",
  ", בתת-הממשק ": ", on sub-interface ",
  ", חסרה המילה native. הסוויץ' שולח את VLAN ": ", the word native is missing. The switch sends VLAN ",
- " בלי תג, ולכן כותבים: encapsulation dot1q ": " without a tag, so type: encapsulation dot1q "
+ " בלי תג, ולכן כותבים: encapsulation dot1q ": " without a tag, so type: encapsulation dot1q ",
+ "רמז: ה-VLAN הזה כבר מוגדר על תת-ממשק אחר. עורכים אותו, או מוחקים אותו עם: no interface ": "Hint: this VLAN is already set on another sub-interface. Edit that one, or delete it with: no interface "
 }

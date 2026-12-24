@@ -11,7 +11,7 @@ WORDS.push('area', 'router-id', 'passive-interface', 'neighbor', 'authentication
 /* devices that route: routers, and L3 switches after "ip routing" */
 function isRtr(d) { return d.t == 'rt' || d.t == 'sw' && !!d.l3 }
 /* the interfaces the CLI is configuring now, as keys */
-function ifKeys(m) { return m.lo != null ? ['lo' + m.lo] : m.svi ? ['v' + m.svi] : m.s ? [m.p + '.' + m.s] : m.range || [m.p] }
+function ifKeys(m) { return m.lo != null ? ['lo' + m.lo] : m.svi ? ['v' + m.svi] : m.s ? [m.p + '.' + (m.v ?? m.s)] : m.range || [m.p] }
 function oKey(r, f) { return typeof f.p == 'number' && isSub(r, f) ? f.p + '.' + f.v : f.p }
 const oArg = a => a.sub != null ? a.p + '.' + a.sub : a.p;
 function oKeyName(d, k) {
@@ -19,9 +19,9 @@ function oKeyName(d, k) {
   if (isLo(k)) return loName(k.slice(2));
   if (k[0] == 'v') return 'Vlan' + k.slice(1);
   const [p, s] = k.split('.');
-  return pname(d, +p) + (s ? '.' + s : '')
+  return pname(d, +p) + (s ? '.' + subNo(d, p, s) : '')
 }
-const oKeyLong = (d, k) => { k = String(k); const [p, s] = k.split('.'); return ifLong(d, /^\d/.test(k) ? +p : k) + (s ? '.' + s : '') };
+const oKeyLong = (d, k) => { k = String(k); const [p, s] = k.split('.'); return ifLong(d, /^\d/.test(k) ? +p : k) + (s ? '.' + subNo(d, p, s) : '') };
 const oKeyShort = (d, k) => oKeyLong(d, k).replace(/^GigabitEthernet/, 'Gi').replace(/^FastEthernet/, 'Fa').replace(/^Vlan/, 'Vl').replace(/^Loopback/, 'Lo');
 const oWild = w => [24, 16, 8, 0].map(s => w >>> s & 255).join('.');
 /* "0.0.0.1" and "1" are the same area; null = not an area */

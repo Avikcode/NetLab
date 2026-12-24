@@ -370,7 +370,7 @@ function fhShow(d, kind, only, grp) {
 
 /* ---------- routers only ---------- */
 cShows('R', {
-  'show vlans [dot1q]': d => (d.sub || []).map(s => 'Virtual LAN ID:  ' + s.v + ' (IEEE 802.1Q Encapsulation)\n\n   vLAN Trunk Interface:   ' + ifLong(d, s.p) + '.' + s.v + '\n\n   Protocols Configured:   Address:              Received:        Transmitted:\n           IP              ' + P(s.ip || '', 22) + P(0, 17) + '0').join('\n\n') || 'No Virtual LANs configured.',
+  'show vlans [dot1q]': d => (d.sub || []).map(s => 'Virtual LAN ID:  ' + s.v + ' (IEEE 802.1Q Encapsulation)\n\n   vLAN Trunk Interface:   ' + ifLong(d, s.p) + '.' + (s.n ?? s.v) + '\n\n   Protocols Configured:   Address:              Received:        Transmitted:\n           IP              ' + P(s.ip || '', 22) + P(0, 17) + '0').join('\n\n') || 'No Virtual LANs configured.',
   'show ip nat translations verbose': d => showNat(d).split('\n').map((l, i) => i && l ? l + '\n    create 00:00:10, use 00:00:05 timeout:60000, left 00:00:54, Map-Id(In): 1,\n    flags: ' + (/^---/.test(l) ? 'static' : 'extended') + ', use_count: 0, entry-id: ' + i + ', lc_entries: 0' : l).join('\n'),
   'show ppp {all|multilink|interface IF}': (d, w) => w[2] == 'all' ? 'Interface/ID OPEN+ Nego* Fail-     Stage    Peer Address    Peer Name\n------------ --------------------- -------- --------------- --------------------' : null, 'show pppoe {session|summary}': () => null, 'show frame-relay {map|pvc|lmi}': () => null,
   'show crypto isakmp sa [detail]': () => 'IPv4 Crypto ISAKMP SA\ndst             src             state          conn-id status\n\nIPv6 Crypto ISAKMP SA',

@@ -23,7 +23,7 @@ const ifIdx = (d, t) => {
   return q
 };
 const isSub = (d, f) => (d.sub || []).some(x => x.p === f.p && x.v === f.v && x.ip === f.ip);
-const ifName = (d, f) => typeof f.p == 'string' ? ifLong(d, f.p) : ifLong(d, f.p) + (isSub(d, f) ? '.' + f.v : '');
+const ifName = (d, f) => typeof f.p == 'string' ? ifLong(d, f.p) : ifLong(d, f.p) + (isSub(d, f) ? '.' + subNo(d, f.p, f.v) : '');
 
 function bestRoute(d, dst) {
   let best = null;

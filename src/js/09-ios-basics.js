@@ -26,7 +26,7 @@ function cfgCore(d) {
     for (const k of ['in', 'out'])
       if (d.acg?.[p + k]) o.push(' ip access-group ' + (aclNm(d)[d.acg[p + k]] || d.acg[p + k]) + ' ' + k);
     o.push(d.down?.[p] ? ' shutdown' : ' no shutdown');
-    (d.sub || []).filter(s => s.p == p).forEach(s => o.push('interface ' + pname(d, p) + '.' + s.v, ' encapsulation dot1q ' + s.v, ' ip address ' + s.ip + ' ' + s.mask, ...(s.off ? [' shutdown'] : [])))
+    (d.sub || []).filter(s => s.p == p).forEach(s => o.push('interface ' + pname(d, p) + '.' + (s.n ?? s.v), ' encapsulation dot1q ' + s.v, ' ip address ' + s.ip + ' ' + s.mask, ...(s.off ? [' shutdown'] : [])))
   }
   d.routes.forEach(r => o.push('ip route ' + r.net + ' ' + r.mask + ' ' + r.nh));
   o.push(...cfgAcls(d));

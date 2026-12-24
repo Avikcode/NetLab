@@ -117,7 +117,7 @@ function cIfName(d, s) {
   return p == null ? null : pname(d, p) + (v ? '.' + v : '')
 }
 /* name <-> key of an interface: 'g0/0.10' <-> '0.10', 'Vlan10' <-> 'v10', 'Loopback0' <-> 'lo0' */
-const keyNm = (d, k) => { k = String(k); return k[0] == 'v' ? 'Vlan' + k.slice(1) : k.startsWith('lo') ? loName(k.slice(2)) : k.includes('.') ? pname(d, parseInt(k)) + k.slice(k.indexOf('.')) : pname(d, +k) };
+const keyNm = (d, k) => { k = String(k); return k[0] == 'v' ? 'Vlan' + k.slice(1) : k.startsWith('lo') ? loName(k.slice(2)) : k.includes('.') ? pname(d, parseInt(k)) + '.' + subNo(d, parseInt(k), k.split('.')[1]) : pname(d, +k) };
 function keyOfNm(d, s) {
   const n = cIfName(d, s);
   if (!n) return null;
@@ -125,7 +125,7 @@ function keyOfNm(d, s) {
   if (/^Loop/.test(n)) return 'lo' + n.slice(8);
   if (/^[A-Z]/.test(n)) return n;
   const [b, v] = n.split('.'), p = ifIdx(d, b);
-  return v ? p + '.' + v : p
+  return v ? p + '.' + subV(d, p, v) : p
 }
 
 /* ---------- stored lines ---------- */
@@ -156,7 +156,7 @@ function cPaths(d, m) {
   if (m.m == 'i') {
     if (m.svi) return ['interface Vlan' + m.svi];
     if (m.lo != null) return ['interface ' + loName(m.lo)];
-    if (m.s) return ['interface ' + pname(d, m.p) + '.' + (m.v ?? m.s)];
+    if (m.s) return ['interface ' + pname(d, m.p) + '.' + m.s];
     return (m.range || [m.p]).map(p => 'interface ' + pname(d, p))
   }
   if (m.m == 'l') return ['line ' + m.line];

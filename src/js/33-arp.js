@@ -3,7 +3,7 @@ const portN = p => isLo(p) ? 300 + (+p.slice(2)) : typeof p == 'string' ? 200 + 
   macOf = (x, p) => mac(x, portN(p));
 
 function ifLong(d, p) {
-  if (typeof p == 'string' && /^\d+\./.test(p)) return ifLong(d, parseInt(p)) + p.slice(p.indexOf('.'));
+  if (typeof p == 'string' && /^\d+\./.test(p)) return ifLong(d, parseInt(p)) + '.' + subNo(d, parseInt(p), p.split('.')[1]);
   return isLo(p) ? 'Loopback' + p.slice(2) : typeof p == 'string' ? 'Vlan' + p.slice(1) : d.t == 'rt' ? pname(d, p).replace(/^g/, 'GigabitEthernet') : 'FastEthernet0/' + (p + 1)
 }
 

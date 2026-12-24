@@ -1,7 +1,7 @@
 /* ---------- the map: every router address next to its own port ----------
    A port with a cable: the address is written beside the port name. Sub-interfaces: one line each (.10 192.168.10.254).
    A port with no cable has no place on the map, so its address stays under the device name, with the port name. */
-const portIps = (d, p) => [d.if[p]?.ip, ...(d.sub || []).filter(s => s.p == p && s.ip).map(s => '.' + s.v + ' ' + s.ip)].filter(Boolean);
+const portIps = (d, p) => [d.if[p]?.ip, ...(d.sub || []).filter(s => s.p == p && s.ip).map(s => '.' + (s.n ?? s.v) + ' ' + s.ip)].filter(Boolean);
 function nameIp(d) {
   if (d.t != 'rt' && d.t != 'sw') return d.if[0]?.ip || '';
   const L = [];

@@ -76,7 +76,7 @@ function ifArg(d, s) {
   if ((r = s.match(/^(?:vl|vlan)(\d+)$/))) return d.t == 'sw' ? { p: 'v' + r[1] } : null;
   const [base, sub] = s.split('.'), p = ifIdx(d, base);
   if (p == null) return null;
-  return sub != null ? (d.sub || []).some(x => x.p == p && x.v == +sub) ? { p, sub: +sub } : null : { p }
+  return sub != null ? subBy(d, p, +sub) ? { p, sub: subV(d, p, sub) } : null : { p }
 }
 function stOf(d, p) {
   if (isLo(p)) return d.lo?.[p.slice(2)]?.off ? ['administratively down', 'down'] : ['up', 'up'];
@@ -95,7 +95,7 @@ function addrOf(d, p, sub) {
   if (sub != null) return (d.sub || []).find(x => x.p == p && x.v == sub);
   return d.t == 'rt' || d.sw?.[p]?.routed ? d.if[p] : null
 }
-const ifLabel = (d, p, sub) => ifLong(d, p) + (sub != null ? '.' + sub : '');
+const ifLabel = (d, p, sub) => ifLong(d, p) + (sub != null ? '.' + subNo(d, p, sub) : '');
 function allIfs(d) {
   const o = [];
   for (let p = 0; p < ports(d); p++) {
@@ -295,7 +295,7 @@ function cmdCcnaExtras(d, c, m, say, next) {
     if ((r = t.match(/^show running-config interface (\S+)$/))) {
       const a = ifArg(d, r[1]);
       if (!a) return bad();
-      const short = isLo(a.p) ? 'interface ' + loName(a.p.slice(2)) : 'interface ' + pname(d, a.p) + (a.sub != null ? '.' + a.sub : ''),
+      const short = isLo(a.p) ? 'interface ' + loName(a.p.slice(2)) : 'interface ' + pname(d, a.p) + (a.sub != null ? '.' + subNo(d, a.p, a.sub) : ''),
         L = config(d).split('\n'), body = [];
       L.forEach((l, i) => {
         if (l.toLowerCase() != short.toLowerCase()) return;
