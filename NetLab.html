@@ -2258,14 +2258,13 @@ I18N_EN = [
 "managing the device from a browser (stored and shown only in this lab, no effect)",
 "a blocked port comes back by itself after a set time",
 "\n\nHint: type nslookup and then the name, for example nslookup www.lab.com",
+"First type enable, and then: ",
 "Two problems: one letter is wrong, and the command does not work in configuration mode",
 "The command does not work in configuration mode",
 ". Leave with end, or type: do ",
-"First type enable, and then: ",
 "One letter is wrong. Type: ",
-"This is an interface command. First enter the interface, for example: interface g0/0",
-"This is a configuration command. First type enable and conf t, and then: ",
-"This is a configuration command. First type conf t, and then: ",
+"A standard ACL checks only the source address. For a protocol, destination and port you need: ip access-list extended NAME",
+"In an extended ACL you write protocol, source and destination, for example: permit ip any any",
 "Hint: on the 3560 first type: switchport trunk encapsulation dot1q",
 "The address ",
 " cannot be given to an end device: ",
@@ -2277,6 +2276,81 @@ I18N_EN = [
 " to ",
 "Hint: this is the address of the network itself, an interface cannot have it",
 "Hint: this is the broadcast address of the network, an interface cannot have it",
+"User mode",
+"Privileged mode",
+"Global configuration",
+"Interface configuration",
+"Line configuration (console / vty)",
+"VLAN configuration",
+"DHCP pool",
+"Access list (ACL)",
+"OSPF routing",
+"RIP routing",
+"EIGRP routing",
+"OSPFv3 routing (IPv6)",
+"BGP routing",
+"BGP: address family",
+"IS-IS / OSPFv3 routing",
+"Named EIGRP",
+"EIGRP: address family",
+"RIPng routing (IPv6)",
+"EIGRP routing for IPv6",
+"Logical interface (Tunnel / Port-channel)",
+"IPv6 access list",
+"MAC access list",
+"ARP access list",
+"DHCPv6 pool",
+"MST configuration",
+"QoS: class inside a policy-map",
+"Time range",
+"Tracking (track)",
+"IP SLA: the probe itself",
+"key chain: key",
+"VRF: address family",
+"RADIUS server",
+"TACACS+ server",
+"AAA server group",
+"CLI view (parser view)",
+"Configuration archive",
+"Archive: change logging",
+"kron: command list",
+"kron: schedule",
+"VPN: ISAKMP policy",
+"VPN: client group",
+"VPN: ISAKMP profile",
+"VPN: IPsec profile",
+"Certificates (trustpoint)",
+"Firewall: zone",
+"Firewall: zone-pair",
+"Address group (object-group)",
+"Service group (object-group)",
+"VLAN settings (vlan configuration)",
+"Telephony (CME)",
+"Telephony: number",
+"Telephony: phone",
+"Telephony: dial-peer",
+"Telephony: voice port",
+"Telephony: SIP",
+"Telephony: gateway",
+"L3 switch (3650)",
+"2960 switch",
+"This command does not exist on this device. It exists on: ",
+"This is a configuration command. First type enable and conf t, and then: ",
+"This is a configuration command. First type conf t, and then: ",
+"The command belongs to: ",
+". Enter with: ",
+"The command belongs to several modes: ",
+"<div class=\"lbox\" role=\"dialog\" aria-label=\"Modes and commands\"><div class=\"lhead\"><b>Modes and commands</b><input id=\"mq\" type=\"search\" placeholder=\"Search a command in all modes\" spellcheck=\"false\" autocapitalize=\"off\"><button id=\"mclose\" title=\"Close\" aria-label=\"Close\">✕</button></div>\n<div class=\"mcols\"><nav></nav><div class=\"mbody\"></div></div></div>",
+"<i>You are here</i>",
+"<p>How to enter: <code dir=\"ltr\">{}</code></p>",
+"Leave with exit.",
+"Go back to user mode with disable.",
+"exit goes one step back, and end (or Ctrl+Z) goes back to privileged mode.",
+"<h4>Common commands</h4>",
+"<h4>All commands in this mode <small>{}</small></h4>",
+"<p>No such command on this device.</p>",
+"<p>There are more results. Type more letters.</p>",
+"Which mode you are in, and what you can type here",
 "Report a bug or suggest an idea",
 "Share a lab by link / open from a link",
 "Learning: exercises, find the fault, Subnetting",
@@ -2918,12 +2992,12 @@ function runCore(d, line) {
     '>': '>',
     '#': '#',
     'c': '(config)#',
-    'i': '(config-if)#',
+    'i': echoed(d) ? ECHO.i : ifPr(d),
     d: '(dhcp-config)#',
     r: (echoed(d) ? ECHO.o3 : m.proto == 'ospf3') ? '(config-rtr)#' : '(config-router)#',
     l: '(config-line)#',
     v: '(config-vlan)#',
-    a: '(config-nacl)#'
+    a: echoed(d) ? ECHO.a : aclPr(d)
   })[echoed(d) ? ECHO.mode : m.m] : 'C:\\>') + ' ' + (m.ask ? '****' : echoed(d) ? ECHO.line : c));
   if (!c) return;
   if (extraTry(d, c, m, say)) return;
@@ -4953,7 +5027,9 @@ function runEcho(d, line, next) {
     line: line.trim(),
     mode: m.m,
     pr: m.m == 'x' ? promptText(d) : null,
-    o3: m.proto == 'ospf3'
+    o3: m.proto == 'ospf3',
+    i: ifPr(d),
+    a: aclPr(d)
   };
   try {
     return next(d, line)
@@ -4964,6 +5040,9 @@ function runEcho(d, line, next) {
 /* terminal bar: language, live prompt, fast forward */
 let lang = 'EN';
 
+/* the prompt of an interface, as in IOS: subinterface and range have their own */
+const ifPr = d => { const m = modes[d.id] || {}; return m.range ? '(config-if-range)#' : m.s && d.t == 'rt' ? '(config-subif)#' : '(config-if)#' };
+const aclPr = d => { const id = (modes[d.id] || {}).aid; return '(config-' + (id != null && isExt(id) ? 'ext' : 'std') + '-nacl)#' };
 function promptCore(d) {
   const m = modes[d.id] || {
     m: '>',
@@ -4980,7 +5059,7 @@ function promptCore(d) {
     d: '(dhcp-config)#',
     r: m.proto == 'ospf3' ? '(config-rtr)#' : '(config-router)#',
     l: '(config-line)#',
-    a: '(config-nacl)#',
+    a: aclPr(d),
     v: '(config-vlan)#'
   })[m.m]
 }
@@ -15948,6 +16027,7 @@ function cPush(p, mode, dev) {
   CMODES.get(j).push([mode, dev])
 }
 const cDevOK = (dev, d) => dev == 'A' || dev.includes(d.t == 'rt' ? 'R' : isL3m(d) ? '3' : '2') || dev == 'S' && d.t == 'sw' || dev == 'L' && (d.t == 'rt' || isL3m(d));
+const CTL = []; /* the lines as written: [mode, devices, line] (76-cli-modes.js) */
 function cTable(text) {
   let mode = 'c', dev = 'A';
   text.split('\n').forEach(line => {
@@ -15955,6 +16035,7 @@ function cTable(text) {
     if (!line) return;
     let r;
     if ((r = line.match(/^@(\S+) (\S+)$/))) { mode = r[1]; dev = r[2]; return }
+    CTL.push([mode, dev, line]);
     let fl = '', fn = null, sub = null;
     if (/^[~&^.]/.test(line)) { fl = line[0]; line = line.slice(1) }
     if ((r = line.match(/^(.*?) => (\w+)$/))) { line = r[1]; fn = r[2] }
@@ -16070,7 +16151,7 @@ function xEnter(m, kind, path, up) {
 }
 const CARET = "% Invalid input detected at '^' marker.";
 /* the prompt as the terminal shows it */
-const cPrompt = (d, m) => echoed(d) && ECHO.pr ? ECHO.pr : d.name + ({ '>': '>', '#': '#', c: '(config)#', i: '(config-if)#', d: '(dhcp-config)#', r: '(config-router)#', l: '(config-line)#', v: '(config-vlan)#', a: '(config-nacl)#' }[echoed(d) ? ECHO.mode : m.m] || '#');
+const cPrompt = (d, m) => echoed(d) && ECHO.pr ? ECHO.pr : d.name + ({ '>': '>', '#': '#', c: '(config)#', i: echoed(d) ? ECHO.i : ifPr(d), d: '(dhcp-config)#', r: '(config-router)#', l: '(config-line)#', v: '(config-vlan)#', a: echoed(d) ? ECHO.a : aclPr(d) }[echoed(d) ? ECHO.mode : m.m] || '#');
 function cCaret(d, m, say, i) {
   const line = echoed(d) ? ECHO.line : '', tk = [...line.matchAll(/\S+/g)], pr = cPrompt(d, m);
   const at = tk[i + (/^do\s/i.test(line) ? 1 : 0)]?.index ?? 0;
@@ -18795,22 +18876,25 @@ function cmdHint(d, line) {
   if (ex) {
     if (/^show\s+(current|pending)\b/i.test(c) && m?.x?.k == 'mst') return '';
     const here = !cfg || dw, run = cfg ? '#' : md;
+    if (md == '>' && !dw && !cWhere(d, c).includes('>') && cWhere(d, c).includes('#')) return __t('קודם כותבים enable, ואז: ', 2207) + c;
     if (here && hintValid(d, c, run)) return '';
     const good = hintValid(d, c, '#') ? c : hintSpell(d, c, '#');
     if (!good) return '';
     const typo = good != c;
-    if (cfg && !dw) return (typo ? __t('שתי בעיות: יש טעות באות אחת, והפקודה לא עובדת במצב הגדרות', 2207) : __t('הפקודה לא עובדת במצב הגדרות', 2208)) + __t('. צאו עם end, או כתבו: do ', 2209) + good;
-    if (md == '>' && !hintValid(d, good, '>')) return __t('קודם כותבים enable, ואז: ', 2210) + good;
+    if (cfg && !dw) return (typo ? __t('שתי בעיות: יש טעות באות אחת, והפקודה לא עובדת במצב הגדרות', 2208) : __t('הפקודה לא עובדת במצב הגדרות', 2209)) + __t('. צאו עם end, או כתבו: do ', 2210) + good;
+    if (md == '>' && !hintValid(d, good, '>')) return __t('קודם כותבים enable, ואז: ', 2207) + good;
     return typo ? __t('טעות באות אחת. כותבים: ', 2211) + pre + good : ''
   }
-  const t = check(c, d, md).t || check(c, d, 'c').t, hm = t && helpModes(t) || [];
-  /* other commands of > and # that helpModes does not know */
-  if (/^(ssh|telnet|more|verify|disconnect|resume|test|release|renew|license|login|logout|terminal|where|who|lock|send|setup|connect|mkdir|rmdir|rename|cd|pwd|archive|calendar|squeeze|format|help|enable|disable)\b/.test(t || '')) return '';
-  if (!hm.length || hm.includes(md) || md == 'x' || cfg && md != 'c') return '';
-  if (hm.includes('#')) return md == '>' ? __t('קודם כותבים enable, ואז: ', 2210) + c : '';
-  if (md == 'c') return hm.includes('i') && /^(no )?(shutdown|ip address|duplex|speed|switchport|encapsulation|description|channel-group|standby)/.test(t) ? __t('זו פקודה של ממשק. קודם נכנסים לממשק, למשל: interface g0/0', 2212) : '';
-  if (!hm.includes('c')) return '';
-  return (md == '>' ? __t('זו פקודת הגדרה. קודם כותבים enable ואז conf t, ואז: ', 2213) : __t('זו פקודת הגדרה. קודם כותבים conf t, ואז: ', 2214)) + c
+  /* a configuration command: does it belong to another mode? (76-cli-modes.js) */
+  if (dw) return '';
+  if (md == '>' && !cWhere(d, c).includes('>') && cWhere(d, c).includes('#')) return __t('קודם כותבים enable, ואז: ', 2207) + c;
+  if (md == 'a') {
+    const ext = isExt(m.aid);
+    if (!ext && /^(\d+\s+)?(permit|deny)\s+(ip|tcp|udp|icmp|ospf|eigrp|gre|esp)\s/i.test(c)) return __t('ACL רגיל (standard) בודק רק את כתובת המקור. לפרוטוקול, יעד ופורט צריך: ip access-list extended NAME', 2212);
+    if (ext && /^(\d+\s+)?(permit|deny)\s+(any|host\s+\S+|\d+\.\S+(\s+\d+\.\S+)?)$/i.test(c)) return __t('ב-ACL מורחב (extended) כותבים פרוטוקול, מקור ויעד, למשל: permit ip any any', 2213)
+  }
+  const W = modeWrong(d, c);
+  return W ? modeHint(d, c, W) : ''
 }
 /* layer of run() - priority order: 90-layers.js */
 function runHints(d, line, next) {
@@ -18825,11 +18909,23 @@ function runHints(d, line, next) {
       return prompt_()
     }
   }
+  /* a command of another mode is refused, with the name of its mode */
+  if (m && md && md != '>' && md != '#') {
+    const W = modeWrong(d, c), h = W && modeHint(d, c, W);
+    if (h) {
+      const pr = md == 'x' ? promptText(d) : cPrompt(d, m);
+      out(d, pr + ' ' + c + '\n' + ' '.repeat(pr.length + 1) + '^\n' + CARET + '\n' + __t('רמז: ', 55) + h + '\n');
+      return prompt_()
+    }
+  }
+  const was = m && JSON.stringify(m), leave = m && !m.ask && !m.q && !m.rem && !m.rs && modeLeaves(d, c, mKey(d));
   const n = (logs[d.id] || '').length, r = next(d, line);
-  if (modes[d.id]?.m === md && /% Invalid input/.test((logs[d.id] || '').slice(n).split('\n').slice(-3).join('\n'))) {
+  if ((modes[d.id]?.m || '>') === (md || '>') && /% Invalid input/.test((logs[d.id] || '').slice(n).split('\n').slice(-3).join('\n'))) {
     const h = cmdHint(d, line);
     if (h) out(d, __t('רמז: ', 55) + h + '\n')
   }
+  /* as in IOS: a global command typed in a sub-mode also goes back to global configuration */
+  if (leave && modes[d.id] && JSON.stringify(modes[d.id]) == was && !/^% |\n% /.test((logs[d.id] || '').slice(n))) { modes[d.id] = { m: 'c', p: 0 }; prompt_() }
   return r
 }
 const explainHint0 = explain;
@@ -18843,7 +18939,7 @@ function cmdHardware(d, c, m, say, next) {
     const bad = (m.range || [m.p]).filter(p => typeof p == 'number' && !/ (dot1q|isl)$/.test(xcHas(d, 'interface ' + pname(d, p), 'switchport trunk encapsulation') || ''));
     if (bad.length) {
       bad.forEach(() => say('Command rejected: An interface whose trunk encapsulation is "Auto" can not be configured to "trunk" mode.'));
-      say(__t('רמז: בסוויץ\' 3560 כותבים קודם: switchport trunk encapsulation dot1q', 2215));
+      say(__t('רמז: בסוויץ\' 3560 כותבים קודם: switchport trunk encapsulation dot1q', 2214));
       return true
     }
   }
@@ -18871,10 +18967,10 @@ function ipKind(ip, mask) {
 function hostIpErr(ip, mask) {
   const k = ipKind(ip, mask);
   if (!k) return '';
-  const head = __t('לא ניתן לתת את הכתובת ', 2216) + ip + __t(' לציוד קצה: ', 2217);
-  if (k == 'class') return head + __t('היא שמורה לשימוש מיוחד.', 2218);
+  const head = __t('לא ניתן לתת את הכתובת ', 2215) + ip + __t(' לציוד קצה: ', 2216);
+  if (k == 'class') return head + __t('היא שמורה לשימוש מיוחד.', 2217);
   const net = (num(ip) & num(mask)) >>> 0, bc = (net | ~num(mask)) >>> 0;
-  return head + (k == 'net' ? __t('זו כתובת הרשת עצמה.', 2219) : __t('זו כתובת ה-broadcast של הרשת.', 2220)) + __t(' במסכה ', 2221) + mask + __t(' אפשר מ-', 2222) + ipText(net + 1) + __t(' עד ', 2223) + ipText(bc - 1) + '.'
+  return head + (k == 'net' ? __t('זו כתובת הרשת עצמה.', 2218) : __t('זו כתובת ה-broadcast של הרשת.', 2219)) + __t(' במסכה ', 2220) + mask + __t(' אפשר מ-', 2221) + ipText(net + 1) + __t(' עד ', 2222) + ipText(bc - 1) + '.'
 }
 /* runs before the handler that saves the field (06-actions.js) */
 $('#side').addEventListener('change', e => {
@@ -18900,11 +18996,288 @@ function cmdBadAddress(d, c, m, say, next) {
   if (r && ipKind(r[1], r[2])) {
     const k = ipKind(r[1], r[2]);
     say(k == 'class' ? 'Not a valid host address - ' + r[1] : 'Bad mask /' + maskLen(r[2]) + ' for address ' + r[1]);
-    if (k != 'class') say(k == 'net' ? __t('רמז: זו כתובת הרשת עצמה, אי אפשר לתת אותה לממשק', 2224) : __t('רמז: זו כתובת ה-broadcast של הרשת, אי אפשר לתת אותה לממשק', 2225));
+    if (k != 'class') say(k == 'net' ? __t('רמז: זו כתובת הרשת עצמה, אי אפשר לתת אותה לממשק', 2223) : __t('רמז: זו כתובת ה-broadcast של הרשת, אי אפשר לתת אותה לממשק', 2224));
     return true
   }
   return next(d, c, m, say)
 }
+document.head.insertAdjacentHTML('beforeend', "<style>#modeb { font-size: 11px; padding: 1px 8px; margin-inline-start: 8px; border-radius: 9px; color: var(--acc); background: none; border: 1px solid var(--line); vertical-align: middle }\n#modeb:hover { border-color: var(--acc) }\n#modebox { position: fixed; inset: 0; z-index: 41; background: #0009; display: flex; align-items: center; justify-content: center }\n#modebox .lbox { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; width: min(920px, 95vw); height: min(680px, 90vh); display: flex; flex-direction: column; box-shadow: 0 18px 50px #0007; overflow: hidden }\n#modebox .lhead { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line) }\n#modebox .lhead > b { font-size: 16px; white-space: nowrap }\n#modebox #mq { flex: 1; min-width: 0; padding: 6px 10px; font-size: 13px }\n#modebox .mcols { flex: 1; display: flex; min-height: 0 }\n#modebox nav { width: 232px; flex: none; overflow: auto; border-inline-end: 1px solid var(--line); padding: 6px }\n#modebox nav button { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; text-align: start; border: 1px solid transparent; background: none; border-radius: 8px; padding: 5px 8px; font-size: 13px }\n#modebox nav button:hover { border-color: var(--line) }\n#modebox nav button.on { color: var(--ink); border-color: var(--acc); background: color-mix(in srgb, var(--acc) 14%, transparent) }\n#modebox code { font-family: ui-monospace, Menlo, Consolas, monospace; unicode-bidi: isolate }\n#modebox nav code { font-size: 11px; color: var(--muted) }\n#modebox .mbody { flex: 1; min-width: 0; overflow: auto; padding: 8px 14px 16px }\n#modebox h3 { margin: 4px 0; font-size: 16px }\n#modebox h3 i { font: 600 11px system-ui; color: var(--panel); background: var(--acc); padding: 2px 8px; border-radius: 8px; vertical-align: middle }\n#modebox p { margin: 4px 0; font-size: 13px; color: var(--muted) }\n#modebox p code { color: var(--ink); font-size: 12px }\n#modebox h4 { margin: 14px 0 4px; font-size: 13px; color: var(--muted) }\n#modebox .mr { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; width: 100%; text-align: start; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding: 6px 4px; font-size: 12px }\n#modebox .mr:hover { background: color-mix(in srgb, var(--acc) 10%, transparent) }\n#modebox .mr code { font-size: 12.5px; overflow-wrap: anywhere; text-align: left }\n#modebox .mr span { color: var(--muted) }\n@media (max-width: 700px) { #modebox nav { width: 128px } }</style>");
+/* ===== Every CLI mode and the commands that belong to it =====
+   mKey(d) = the mode of a device as written after @ in the command table: '>' '#' 'c' 'i' 'l' 'r:ospf' 'x:cmap' ...
+   mPool(d, key) = the commands of a mode on this device.   cWhere(d, line) = every mode where the line is valid.
+   mPath(d, key) = the commands that lead to a mode.        MNAME = the name of each mode.
+   Used by: ? (helpPool), the hints (cmdHint in 73), refusing a command of another mode (cmdModeBad), the "commands here" window. */
+const MNAME = {
+  '>': __t('מצב משתמש', 2225), '#': __t('מצב מנהל (privileged)', 2226), c: __t('הגדרות כלליות', 2227), i: __t('הגדרת ממשק', 2228), l: __t('הגדרת קו (console / vty)', 2229), v: __t('הגדרת VLAN', 2230), d: __t('מאגר כתובות DHCP', 2231), a: __t('רשימת גישה (ACL)', 2232),
+  'r:ospf': __t('ניתוב OSPF', 2233), 'r:rip': __t('ניתוב RIP', 2234), 'r:eigrp': __t('ניתוב EIGRP', 2235), 'r:ospf3': __t('ניתוב OSPFv3 (IPv6)', 2236), 'x:bgp': __t('ניתוב BGP', 2237), 'x:bgpaf': __t('BGP: משפחת כתובות', 2238), 'x:isis': __t('ניתוב IS-IS / OSPFv3', 2239),
+  'x:eign': __t('EIGRP עם שם', 2240), 'x:eigaf': __t('EIGRP: משפחת כתובות', 2241), 'x:rip6': __t('ניתוב RIPng (IPv6)', 2242), 'x:eig6': __t('ניתוב EIGRP ל-IPv6', 2243), 'x:vif': __t('ממשק לוגי (Tunnel / Port-channel)', 2244),
+  'x:acl6': __t('רשימת גישה IPv6', 2245), 'x:macacl': __t('רשימת גישה לפי MAC', 2246), 'x:arpacl': __t('רשימת גישה ARP', 2247), 'x:vmap': 'VLAN access-map', 'x:dhcp6': __t('מאגר DHCPv6', 2248), 'x:mst': __t('הגדרת MST', 2249), 'x:rmap': 'route-map',
+  'x:cmap': 'QoS: class-map', 'x:pmap': 'QoS: policy-map', 'x:pmapc': __t('QoS: class בתוך policy-map', 2250), 'x:pmt': 'parameter-map', 'x:trange': __t('טווח זמן', 2251), 'x:track': __t('מעקב (track)', 2252), 'x:sla': 'IP SLA', 'x:slae': __t('IP SLA: הבדיקה עצמה', 2253),
+  'x:keych': 'key chain', 'x:key': __t('key chain: מפתח', 2254), 'x:vrf': 'VRF', 'x:vrfaf': __t('VRF: משפחת כתובות', 2255), 'x:radius': __t('שרת RADIUS', 2256), 'x:tacacs': __t('שרת TACACS+', 2257), 'x:aaag': __t('קבוצת שרתי AAA', 2258), 'x:view': __t('תצוגת CLI (parser view)', 2259),
+  'x:archive': __t('ארכיון הגדרות', 2260), 'x:archlog': __t('ארכיון: רישום שינויים', 2261), 'x:eem': 'EEM applet', 'x:kronp': __t('kron: רשימת פקודות', 2262), 'x:krono': __t('kron: תזמון', 2263), 'x:flowe': 'NetFlow: exporter', 'x:flowr': 'NetFlow: record', 'x:flowm': 'NetFlow: monitor',
+  'x:isakmp': __t('VPN: מדיניות ISAKMP', 2264), 'x:isag': __t('VPN: קבוצת לקוחות', 2265), 'x:isapr': __t('VPN: פרופיל ISAKMP', 2266), 'x:ckr': 'VPN: keyring', 'x:tset': 'VPN: transform-set', 'x:cmapx': 'VPN: crypto map', 'x:cdyn': 'VPN: dynamic-map', 'x:ipsecp': __t('VPN: פרופיל IPsec', 2267),
+  'x:ik2p': 'IKEv2: proposal', 'x:ik2pol': 'IKEv2: policy', 'x:ik2key': 'IKEv2: keyring', 'x:ik2prof': 'IKEv2: profile', 'x:ptp': __t('תעודות (trustpoint)', 2268), 'x:zone': __t('חומת אש: zone', 2269), 'x:zpair': __t('חומת אש: zone-pair', 2270),
+  'x:ognet': __t('קבוצת כתובות (object-group)', 2271), 'x:ogsvc': __t('קבוצת שירותים (object-group)', 2272), 'x:rag': 'RA Guard', 'x:dtrk': 'device-tracking', 'x:vconf': __t('הגדרות VLAN (vlan configuration)', 2273), 'x:npol': 'network-policy',
+  'x:tsvc': __t('טלפוניה (CME)', 2274), 'x:edn': __t('טלפוניה: מספר', 2275), 'x:eph': __t('טלפוניה: מכשיר', 2276), 'x:dpeer': __t('טלפוניה: dial-peer', 2277), 'x:vport': __t('טלפוניה: יציאת קול', 2278), 'x:sip': __t('טלפוניה: SIP', 2279), 'x:gw': __t('טלפוניה: gateway', 2280),
+  'x:ctl': 'controller', 'x:srvi': 'service instance', 'x:ccfg': 'call-home', 'x:red': 'redundancy', 'x:bfdt': 'BFD template'
+};
+/* the prompt between ( ) */
+const MPROMPT = { c: 'config', i: 'config-if', l: 'config-line', v: 'config-vlan', d: 'dhcp-config', a: 'config-ext-nacl', 'r:ospf': 'config-router', 'r:rip': 'config-router', 'r:eigrp': 'config-router', 'r:ospf3': 'config-rtr' };
+const mPrompt = k => k == '>' || k == '#' ? k : '(' + (MPROMPT[k] || CMODE[k.slice(2)] || 'config') + ')#';
+const mKey = d => { const m = modes[d.id]; return m && m.m ? cMode(d, m) : '>' };
+const MKEYS = Object.keys(MNAME), MORDER = k => { const i = MKEYS.indexOf(k); return i < 0 ? 99 : i };
+/* the routing commands from before the table: which protocol has them */
+const rOld = (j, pr) => {
+  const t = j.replace(/^no /, '');
+  if (/^(redistribute|passive-interface)/.test(t)) return true;
+  if (/^network/.test(t)) return /area/.test(t) ? pr == 'ospf' : pr == 'eigrp' || pr == 'rip' && !/\* \*/.test(t);
+  if (/^version/.test(t)) return pr == 'rip';
+  if (/^auto-summary/.test(t)) return pr == 'rip' || pr == 'eigrp';
+  if (/^default-information/.test(t)) return pr != 'eigrp';
+  if (/^eigrp/.test(t)) return pr == 'eigrp';
+  return pr == 'ospf' || pr == 'ospf3' && !/^(neighbor|distance ospf|compatible|capability|ignore|ispf|prefix-suppression|ttl-security)/.test(t)
+};
+/* what helpModes says about the older commands, corrected */
+const mOldModes = j => /^(telnet|ssh)( |$)/.test(j) ? ['>', '#'] : /^(no )?spanning-tree portfast.* default$/.test(j) ? ['c'] : /^no (network|version|auto-summary)/.test(j) ? ['r'] : helpModes(j);
+const MPOOL = new Map();
+const mDev = d => d.t == 'rt' ? 'R' : isL3m(d) ? '3' : '2';
+function mPool(d, key) {
+  const id = mDev(d) + (d.model || '') + !!d.l3 + key + CMDS.length;
+  if (MPOOL.has(id)) return MPOOL.get(id);
+  /* an L3 switch has the routing commands also before "ip routing" */
+  const L = key[0], exec = L == '>' || L == '#', out = [], seen = new Set(), dx = isL3m(d) && !d.l3 ? { ...d, l3: 1 } : d;
+  for (const p of CMDS) {
+    const j = p.join(' '), h = CMODES.get(j);
+    if (seen.has(j)) continue;
+    const same = h ? h.filter(([q]) => exec ? q == 'e' || q == L : q[0] == L && (L != 'x' || q == key)) : [];
+    const ok = same.some(([q, dv]) => (exec || q == key) && cDevOK(dv, d)) ||
+      L != 'x' && (!h || cOld.has(j)) && mOldModes(j).includes(L) && helpOK(j, dx) && (L != 'r' || !same.some(([q]) => q == key) && rOld(j, key.slice(2)));
+    /* also an OSPF command (49-ospf.js), the table has it only for EIGRP */
+    if (ok || key == 'r:ospf' && j == 'traffic-share min across-interfaces' && d.t != 'sw') { seen.add(j); out.push(p) }
+  }
+  /* sorted by the first letter, to look only at what can match */
+  const by = {};
+  out.forEach(p => { const w = p[0] == 'no' && p[1] ? 'no ' + p[1][0] : p[0][0]; (by[w] = by[w] || []).push(p) });
+  const r = { all: out, by };
+  MPOOL.set(id, r);
+  return r
+}
+/* modes that this kind of device cannot enter */
+const mNever = (d, k) => d.t == 'rt' ? k == 'v' : k == 'x:vif' || !isL3m(d) && /^r:|^x:(eig|rip6|bgp|isis)/.test(k);
+const mHave = d => MKEYS.filter(k => !mNever(d, k) && mPool(d, k).all.some(p => !/^(exit|end|do|interface)$/.test(p[0])));
+/* is the line valid in this mode of this device? returns the full words, or '' */
+function mValid(d, key, line) {
+  const w = line.trim().split(/\s+/), no = /^no$/i.test(w[0]), a = (no ? w[1] : w[0]) || '', by = mPool(d, key).by, f = a[0]?.toLowerCase();
+  if (!f) return '';
+  const pool = (no ? [...(by['no ' + f] || []), ...(by['no *'] || [])] : [...(by[f] || []), ...(by['*'] || [])]);
+  if (!pool.length) return '';
+  const r = checkIn(line, pool);
+  if (!r.t || key != 'r:ospf' && /^(no )?network .* area/.test(r.t) || key[0] == 'r' && /^(no )?neighbor \S+ (remote-as|update-source|next-hop-self|activate|ebgp-multihop|route-reflector-client)/.test(r.t)) return '';
+  const T = r.t.split(' '), full = w.length == T.length ? T.map((x, i) => x == '*' ? w[i] : x) : T, b = no ? full.slice(1) : full;
+  const list = (CIDX.get((key == '>' || key == '#' ? 'e' : key) + ' ' + b[0].toLowerCase()) || []).concat(CIDX.get(key + ' *') || []);
+  /* the values must fit too: "10 permit ..." is not "name SALES" */
+  if (list.length && !cFind(d, key, b, no)?.sp && !pool.some(p => p[no ? 1 : 0] != '*' && (cOld.has(p.join(' ')) || !CMODES.has(p.join(' '))) && checkIn(line, [p]).t)) return '';
+  return full.join(' ')
+}
+let cwLast = ['', []];
+function cWhere(d, line) {
+  const id = [d.id, d.t, d.model, line, CMDS.length].join('|');
+  if (cwLast[0] != id) cwLast = [id, mHave(d).filter(k => { try { return mValid(d, k, line) } catch (e) { return false } })];
+  return cwLast[1]
+}
+/* the kinds of device (other than this one) that have the command */
+function cOther(d, line) {
+  return [['rt', '2911', __t('נתב', 858)], ['sw', '3650', __t("סוויץ' L3 (3650)", 2281)], ['sw', '2960', __t("סוויץ' 2960", 2282)]].filter(([t, md]) => {
+    const f = { id: -1, t, model: md, name: 'X', if: [], sw: {}, routes: [], vlans: {} };
+    return mDev(f) != mDev(d) && mHave(f).some(k => { try { return mValid(f, k, line) } catch (e) { return false } })
+  }).map(x => x[2])
+}
+
+/* ---------- how to get to a mode ---------- */
+const CLINES = CTL; /* [mode, devices, line] of the table, filled by cTable */
+const mPort = d => { const r = pname(d, 0).match(/^([A-Za-z])[A-Za-z]*([\d/]+)$/); return r ? r[1].toLowerCase() + r[2] : 'g0/0' };
+function mSample(d, line) {
+  const w = cExpand(line.replace(/!/g, ' '))[0].filter(x => x != 'LINE');
+  return w.map((x, i) => {
+    const r = x.match(/^<(\d+)-(\d+)>$/);
+    if (r) return String(+r[1] <= 10 && +r[2] >= 10 && w[i - 1] != 'sla' && w[0] != 'track' ? 10 : +r[1] || 1);
+    return ({ 'A.B.C.D': '10.0.0.1', 'X:X::X': '2001:db8::1', 'X:X::X/P': '2001:db8::/64', MAC: '0011.2233.4455', VLANS: '10', WORD: 'NAME', IF: mPort(d) })[x] || x
+  }).join(' ')
+}
+const MENTER = {
+  i: d => 'interface ' + mPort(d), l: () => 'line vty 0 4', v: () => 'vlan 10', d: () => 'ip dhcp pool LAN', a: () => 'ip access-list extended NAME', 'r:ospf': () => 'router ospf 1', 'r:rip': () => 'router rip', 'r:eigrp': () => 'router eigrp 1',
+  'r:ospf3': () => 'ipv6 router ospf 1', 'x:eign': () => 'router eigrp NAME', 'x:acl6': () => 'ipv6 access-list NAME', 'x:vif': d => d.t == 'rt' ? 'interface tunnel 0' : 'interface port-channel 1', 'x:rmap': () => 'route-map NAME permit 10',
+  'x:cmap': () => 'class-map match-any NAME', 'x:track': d => 'track 1 interface ' + mPort(d) + ' line-protocol', 'x:trange': () => 'time-range NAME', 'x:isis': () => 'router isis', 'x:ctl': () => 'controller t1 0/0/0', 'x:tset': () => 'crypto ipsec transform-set NAME esp-aes esp-sha-hmac',
+  'x:krono': () => 'kron occurrence NAME at 23:00 recurring', 'x:vport': () => 'voice-port 0/0/0', 'x:vmap': () => 'vlan access-map NAME 10', 'x:red': () => 'redundancy', 'x:key': () => 'key 1', 'x:isakmp': () => 'crypto isakmp policy 10', 'x:pmapc': () => 'class class-default'
+};
+/* [commands from the user prompt to the mode] */
+function mPath(d, key, deep = 0) {
+  if (key == '>') return [];
+  if (key == '#') return ['enable'];
+  if (key == 'c') return ['enable', 'configure terminal'];
+  const k = key.slice(2), L = key[0] == 'x' ? CLINES.filter(([, dv, l]) => new RegExp('> ' + k + '$').test(l) && cDevOK(dv, d)) : [], top = L.find(x => x[0] == 'c') || (MENTER[key] && !L.length ? null : L[0]);
+  const up = !top || top[0] == 'c' || deep > 3 ? 'c' : top[0], own = MENTER[key]?.(d) || (top ? mSample(d, top[2].replace(/^[~&^.]/, '').replace(/ > \w+$/, '')) : '');
+  /* routing on an L3 switch needs "ip routing" first */
+  const pre = isL3m(d) && !d.l3 && /^(ipv6 )?router /.test(own) ? ['ip routing'] : [];
+  return [...mPath(d, up, deep + 1), ...pre, ...(own ? [own] : [])]
+}
+/* from where the device is now to the mode: "end" is not needed, a global command works from any configuration mode */
+const mSteps = (d, key, md) => { const p = mPath(d, key); return md == '>' ? p : md == '#' ? p.slice(1) : p.slice(2) };
+
+/* ---------- hints: which mode does the command belong to ---------- */
+function modeHint(d, line, W) {
+  const cur = mKey(d), md = cur[0];
+  if (!W.length) {
+    const o = cOther(d, line);
+    return o.length ? __t('הפקודה הזו לא קיימת בציוד הזה. היא קיימת ב: ', 2283) + o.join(', ') : ''
+  }
+  let L = W.filter(k => k != '>' && k != '#').sort((a, b) => MORDER(a) - MORDER(b));
+  if (!L.length) return '';
+  if (L.includes('c')) return (md == '>' ? __t('זו פקודת הגדרה. קודם כותבים enable ואז conf t, ואז: ', 2284) : __t('זו פקודת הגדרה. קודם כותבים conf t, ואז: ', 2285)) + line.trim();
+  if (L.includes('i')) L = ['i'];
+  /* the usual modes first; the rare ones only when nothing else has the command */
+  if (L.some(k => MORDER(k) <= MORDER('x:cmap'))) L = L.filter(k => MORDER(k) <= MORDER('x:cmap'));
+  const one = k => MNAME[k] + ' \u200e' + mPrompt(k) + '\u200e', go = k => mSteps(d, k, md).join(' → ');
+  if (L.length == 1) return __t('הפקודה שייכת למצב: ', 2286) + one(L[0]) + __t('. נכנסים עם: ', 2287) + go(L[0]);
+  return __t('הפקודה שייכת לכמה מצבים: ', 2288) + L.slice(0, 3).map(k => MNAME[k] + ' (' + go(k) + ')').join(', ') + (L.length > 3 ? '…' : '')
+}
+/* the modes that open this one: IOS takes their commands here too ("class B" inside class A) */
+const mUp = k => k[0] != 'x' ? [] : CLINES.filter(([q, , l]) => q != 'c' && q != 'i' && l.endsWith('> ' + k.slice(2))).map(x => x[0]);
+/* a command that exists only in other modes (or only on other devices) */
+function modeWrong(d, line) {
+  const m = modes[d.id], cur = mKey(d);
+  if (d.t != 'rt' && d.t != 'sw' || m && (m.ask || m.xp || m.q || m.rem || m.rs) || /[?|;]/.test(line) || /^(do|exit|end|\S+:$)( |$)/i.test(line)) return null;
+  if (check(line.trim(), d).err == 'amb') return null;
+  const W = cWhere(d, line);
+  /* "no speed 100", "no log config": a command that is right here (or one mode up) is right with "no" too */
+  const up = mUp(cur), pos = line.trim().replace(/^no\s+/i, '');
+  if (up.some(k => W.includes(k)) || pos != line.trim() && [cur, ...up].some(k => cWhere(d, pos).includes(k))) return null;
+  /* the beginning of a command of this mode or of global configuration: "% Incomplete command.", not another mode */
+  if (cur != '>' && cur != '#' && [cur, ...(W.includes('i') ? [] : ['c'])].some(k => checkIn(line, mPool(d, k).all).err == 'inc')) return null;
+  if (W.includes(cur) || cur != '>' && cur != '#' && (W.includes('c') || W.includes('#') || W.includes('>')) || cur == 'x:vif' && W.includes('i')) return null;
+  if (cur == '>' && W.includes('#')) return null;
+  return W.length || cOther(d, line).length ? W : null
+}
+/* commands that IOS runs from every configuration mode and that leave the sub-mode */
+const GLOBAL_OLD = /^(no )?(hostname|enable secret|ip route|ip nat (pool|inside source)|ip domain-name|ip host|ip ssh|ipv6 (route|unicast-routing)|spanning-tree (vlan|mode)|cdp run|lldp run|vtp|service|banner|clock timezone|errdisable|login block-for|security passwords)( |$)/;
+function modeLeaves(d, line, cur) {
+  if (cur == 'c' || cur == '#' || cur == '>') return false;
+  const W = cWhere(d, line), t = W.includes('c') && !W.includes(cur) && !(cur == 'x:vif' && W.includes('i')) && mValid(d, 'c', line);
+  if (!t) return false;
+  const j = checkIn(line, mPool(d, 'c').all).t || '';
+  return GLOBAL_OLD.test(j) || (CMODES.get(j) || []).some(([q]) => q == 'c') && !cOld.has(j)
+}
+
+/* ---------- ? : exactly the commands of the current mode ---------- */
+const helpPoolM = helpPool;
+helpPool = function(d, m0) {
+  const m = modes[d.id] || {}, md = m0 || m.m || '>';
+  if (md == '>' || md == '#' || d.t != 'rt' && d.t != 'sw' || md != (m.m || '>')) return helpPoolM(d, m0);
+  return mPool(d, cMode(d, m)).all.concat([['do'], ['exit'], ['end']])
+};
+
+/* ---------- window: where am I, and what can I type here ---------- */
+const MTOP = {
+  '>': ['enable', 'show version', 'show ip interface brief', 'ping A.B.C.D', 'traceroute A.B.C.D'],
+  '#': ['configure terminal', 'show running-config', 'show ip interface brief', 'show ip route', 'show vlan brief', 'show interfaces trunk', 'show ip ospf neighbor', 'copy running-config startup-config', 'ping A.B.C.D', 'reload', 'disable'],
+  c: ['hostname WORD', 'interface IF', 'interface range IF', 'vlan <1-4094>', 'ip route A.B.C.D A.B.C.D A.B.C.D', 'router ospf <1-65535>', 'ip dhcp pool WORD', 'ip dhcp excluded-address A.B.C.D A.B.C.D', 'ip access-list extended WORD', 'line vty 0 4', 'enable secret LINE', 'username WORD secret LINE', 'ip routing', 'spanning-tree vlan 1 root primary'],
+  i: ['ip address A.B.C.D A.B.C.D', 'no shutdown', 'description LINE', 'encapsulation dot1q <1-4094>', 'switchport mode access', 'switchport access vlan <1-4094>', 'switchport mode trunk', 'switchport trunk allowed vlan VLANS', 'channel-group <1-48> mode active', 'spanning-tree portfast', 'switchport port-security', 'ip nat inside', 'ip nat outside', 'ip access-group WORD in', 'ip helper-address A.B.C.D', 'ip ospf <1-65535> area <0-255>'],
+  l: ['password LINE', 'login', 'login local', 'transport input ssh', 'exec-timeout 5 0', 'logging synchronous', 'access-class WORD in'],
+  v: ['name WORD', 'state active'], d: ['network A.B.C.D A.B.C.D', 'default-router A.B.C.D', 'dns-server A.B.C.D', 'domain-name WORD', 'lease 1'],
+  a: ['permit tcp any any eq 80', 'permit ip any any', 'deny ip host A.B.C.D any', 'remark LINE'],
+  'r:ospf': ['network A.B.C.D A.B.C.D area <0-255>', 'router-id A.B.C.D', 'passive-interface IF', 'default-information originate'], 'r:rip': ['version 2', 'network A.B.C.D', 'no auto-summary', 'passive-interface IF'],
+  'r:eigrp': ['network A.B.C.D A.B.C.D', 'no auto-summary', 'passive-interface IF', 'eigrp router-id A.B.C.D'], 'r:ospf3': ['router-id A.B.C.D', 'passive-interface IF']
+};
+const mNice = s => s.replace(/^[~&^.]/, '').replace(/ (=>|>) \w+$/, '').replace(/!/g, '').replace(/\s+/g, ' ').trim();
+/* rows of a mode: the lines of the table, and the older commands that the table does not have */
+function mRows(d, key) {
+  const exec = key == '>' || key == '#', rows = new Set();
+  CLINES.forEach(([q, dv, l]) => { if ((exec ? q == 'e' || q == key : q == key) && cDevOK(dv, d)) rows.add(mNice(l)) });
+  const J = exec ? helpPoolM(d, key).map(p => p.join(' ')) : mPool(d, key).all.map(p => p.join(' '));
+  J.forEach(j => {
+    if (CMODES.has(j) && CMODES.get(j).some(([q]) => exec ? q == 'e' || q == key : q == key) || /^(no|do) /.test(j) || j == 'do' || /^banner motd \* \*/.test(j)) return;
+    let n = 0;
+    rows.add(j.split(' ').map((x, i, a) => x != '*' ? x : (n++, (ARGHELP[a.slice(0, i).join(' ')] || ['WORD'])[0].trim().split(/\s/)[0])).join(' '))
+  });
+  return [...rows].sort((a, b) => a.replace(/^[^a-z]+/i, '~') < b.replace(/^[^a-z]+/i, '~') ? -1 : 1)
+}
+function mExpl(row, key) {
+  const t = cExpand(row)[0].join(' ').toLowerCase(), hit = EXPL.find(([md, re]) => (!md || md == key[0]) && re.test(t.replace(/^no (?!shutdown|switchport|ip domain-lookup|auto-summary)/, '')));
+  return hit ? hit[2] : ''
+}
+function modesOpen(d, key0) {
+  document.getElementById('modebox')?.remove();
+  const box = document.createElement('div'), here = mKey(d);
+  box.id = 'modebox';
+  box.innerHTML = __T(2289)`<div class="lbox" role="dialog" aria-label="מצבים ופקודות"><div class="lhead"><b>מצבים ופקודות</b><input id="mq" type="search" placeholder="חיפוש פקודה בכל המצבים" spellcheck="false" autocapitalize="off"><button id="mclose" title="סגירה" aria-label="סגירה">✕</button></div>
+<div class="mcols"><nav></nav><div class="mbody"></div></div></div>`;
+  document.body.append(box);
+  const nav = box.querySelector('nav'), body = box.querySelector('.mbody'), q = box.querySelector('#mq'), keys = mHave(d);
+  let key = key0 || here;
+  const row = (r, k) => `<button class="mr" data-k="${k}" data-r="${esc(r)}"><code dir="ltr">${esc(r)}</code><span>${esc(mExpl(r, k))}</span></button>`;
+  const show = k => {
+    key = k;
+    const path = mPath(d, k), R = mRows(d, k), top = (MTOP[k] || []).filter(t => mValid(d, k, mSample(d, t.replace('LINE', 'text'))));
+    nav.innerHTML = keys.map(x => `<button data-m="${x}" class="${x == k ? 'on' : ''}"><span>${x == here ? '📍 ' : ''}${esc(MNAME[x])}</span><code dir="ltr">${esc(mPrompt(x))}</code></button>`).join('');
+    body.innerHTML = `<h3>${esc(MNAME[k])} ${k == here ? __t('<i>אתם כאן</i>', 2290) : ''}</h3><p><code dir="ltr">${esc(k == here ? promptText(d).trim() : d.name + mPrompt(k))}</code></p>` +
+      (path.length ? __T(2291)`<p>איך נכנסים: <code dir="ltr">${path.map(esc).join(' → ')}</code></p>` : '') +
+      `<p>${k == '>' ? __t('יוצאים עם exit.', 2292) : k == '#' ? __t('חוזרים למצב משתמש עם disable.', 2293) : __t('exit חוזר צעד אחד אחורה, ו-end (או Ctrl+Z) חוזר למצב מנהל.', 2294)}</p>` +
+      (top.length ? __t('<h4>הנפוצות</h4>', 2295) + top.map(r => row(r, k)).join('') : '') + __T(2296)`<h4>כל הפקודות במצב הזה <small>${R.length}</small></h4>` + R.map(r => row(r, k)).join('');
+    body.scrollTop = 0;
+    nav.querySelector('.on')?.scrollIntoView({ block: 'nearest' })
+  };
+  let all = null;
+  const find = () => {
+    const t = q.value.trim().toLowerCase().split(/\s+/);
+    if (!t[0]) return show(key);
+    all = all || keys.flatMap(k => mRows(d, k).map(r => [k, r, r.toLowerCase().split(/[\s{}|[\]]+/), mExpl(r, k)]));
+    const L = all.filter(([, r, w, x]) => { let i = 0; return t.every(z => { const n = w.findIndex((y, j) => j >= i && y.startsWith(z)); if (n < 0) return false; i = n + 1; return true }) || x.includes(q.value.trim()) });
+    /* commands that begin with the words come first, and the current mode before the others */
+    const rank = x => (x[1].toLowerCase().replace(/^no /, '').startsWith(t[0]) ? 0 : 2) + (x[0] == here ? 0 : 1);
+    L.sort((a, b) => rank(a) - rank(b) || MORDER(a[0]) - MORDER(b[0]));
+    let last = '';
+    body.innerHTML = (L.length ? '' : __t('<p>לא נמצאה פקודה כזו בציוד הזה.</p>', 2297)) + L.slice(0, 150).map(([k, r]) => (k != last ? `<h4>${esc(MNAME[last = k])} <code dir="ltr">${esc(mPrompt(k))}</code></h4>` : '') + row(r, k)).join('') + (L.length > 150 ? __t('<p>יש עוד תוצאות. כתבו עוד אותיות.</p>', 2298) : '')
+  };
+  const close = () => { box.remove(); $('#cmd')?.focus() };
+  q.oninput = find;
+  nav.onclick = e => { const b = e.target.closest('[data-m]'); if (b) { q.value = ''; show(b.dataset.m) } };
+  body.onclick = e => {
+    const b = e.target.closest('[data-r]');
+    if (!b) return;
+    box.remove();
+    const i = $('#cmd');
+    if (!i || cur()?.id != d.id) return;
+    /* the part that has to be filled in is left out */
+    const w = cExpand(b.dataset.r)[0], n = w.findIndex(cIsVal);
+    i.value = (n < 0 ? w : w.slice(0, n)).join(' ') + (n < 0 ? '' : ' ');
+    i.focus();
+    i.dispatchEvent(new Event('input'))
+  };
+  box.querySelector('#mclose').onclick = close;
+  box.onpointerdown = e => { if (e.target == box) close() };
+  box.addEventListener('keydown', e => { e.stopPropagation(); if (e.key == 'Escape') close() });
+  show(key);
+  q.focus()
+}
+/* the button beside the prompt: the name of the mode */
+const promptM = prompt_;
+prompt_ = function() {
+  promptM();
+  const d = cur(), e = $('#prm');
+  if (!d || !e) return;
+  let b = $('#modeb');
+  if (d.t != 'rt' && d.t != 'sw') return b?.remove();
+  if (!b) {
+    b = document.createElement('button');
+    b.id = 'modeb';
+    b.title = __t('באיזה מצב אתם, ומה אפשר לכתוב כאן', 2299);
+    b.onclick = () => { const x = cur(); if (x) modesOpen(x) };
+    e.after(b)
+  }
+  const m = modes[d.id];
+  b.hidden = !!(m && (m.ask || m.q || m.xp || m.rem || m.rs));
+  b.innerHTML = '<bdi>' + esc(MNAME[mKey(d)] || '') + '</bdi> · ' + __t('פקודות', 2017)
+};
 document.head.insertAdjacentHTML('beforeend', "<style>/* ===== New design: colors, top bar, equipment bar, minimap, color terminal ===== */\n\n/* theme colors (dark is the default, set on <html> in index.html) */\n:root[data-theme=dark] {\n  --bg: #0f1720; --panel: #141f2b; --ink: #d7e3ec; --line: #26384a; --acc: #3cc4a0;\n  --cab: #3d5468; --bad: #f07a7a; --muted: #8aa0b2; --term: #0a1118; --side: #121c27;\n  --pc-f: #0c447c; --pc-s: #4a9be6; --sw-f: #27500a; --sw-s: #74b02e;\n  --rt-f: #633806; --rt-s: #ef9f27; --cb-s: #f4dc3c; --sv-f: #3c3489; --sv-s: #8f88e6;\n  --t-prompt: #5dcaa5; --t-ok: #97c459; --t-err: #f09595; --t-dim: #8aa0b2;\n}\n:root[data-theme=light], :root:not([data-theme]) {\n  --bg: #eef2f5; --panel: #fff; --ink: #16242e; --line: #cfd9e0; --acc: #0f7c68;\n  --cab: #8ea3b3; --bad: #c73a3a; --muted: #5d7180; --term: #f7f9fb; --side: #f6f8fa;\n  --pc-f: #e6f1fb; --pc-s: #185fa5; --sw-f: #eaf3de; --sw-s: #3b6d11;\n  --rt-f: #faeeda; --rt-s: #a8650d; --cb-s: #8a7400; --sv-f: #eeedfe; --sv-s: #534ab7;\n  --t-prompt: #0f6e56; --t-ok: #3b6d11; --t-err: #b32d2d; --t-dim: #5d7180;\n}\n\n/* top bar: brand, lab tabs, tool buttons */\n#top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none }\n/* a drawing layer of its own: Safari could leave an old dark patch over the buttons when the bar grew to two rows */\n#top { will-change: transform }\n#brand { font-weight: 600; font-size: 16px; color: var(--acc); padding-inline-end: 4px }\n#top #tabs { flex: 1 1 auto; padding: 0 !important; min-width: 120px; overflow-x: auto; scrollbar-width: thin }\n#tabs > * { flex: 0 0 auto }\n#tabs button { border: 0; background: transparent; color: var(--muted); padding: 4px 10px }\n#tabs button.on { background: var(--line); color: var(--ink) }\n#top header { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; padding: 0; background: none; border: 0; gap: 2px; align-items: center }\n#top #pv, #top #sim { flex: 0 0 100% }\nheader button[id] { font-size: 0; min-width: 46px; height: 46px; padding: 3px 4px 2px; border: 0; background: transparent; color: var(--ink); border-radius: 8px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px }\nheader button[id]:hover { background: var(--line) }\nheader button[id].on { background: var(--acc); color: var(--panel) }\n/* icon on top, a small word under it */\nheader button[id]::after { content: ''; order: -1; width: 20px; height: 20px; flex: none; background: currentColor; -webkit-mask: var(--ic) center/contain no-repeat; mask: var(--ic) center/contain no-repeat }\nheader button[id]::before { content: attr(data-lb); font-size: 11px; line-height: 1.1; white-space: nowrap; color: var(--muted) }\nheader button[id].on::before { color: inherit }\n/* show the full words while arranging buttons, or while a button asks to confirm */\nheader button[id][data-ok], #arr.on { font-size: 13px; flex-direction: row; height: 34px; padding: 4px 10px }\nheader button[id][data-ok]::after, #arr.on::after, header button[id][data-ok]::before, #arr.on::before { display: none }\n#undo, #demo, #arr { margin-inline-start: 12px }\n#settings { font-size: 0 !important; position: relative !important; inset: auto !important; bottom: auto !important; right: auto !important; width: auto !important; height: 46px !important; border-radius: 7px !important; box-shadow: none !important; z-index: auto !important }\n\n/* equipment bar on the side of the canvas */\n#stage { flex: 1; display: flex; min-width: 0; min-height: 0; position: relative }\n#palette { flex: none; scrollbar-width: thin; width: 92px; background: var(--side); border-inline-start: 1px solid var(--line); padding: 8px 6px; display: flex; flex-direction: column; gap: 6px; overflow: auto }\n#ipmode { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; margin: 2px 0 }\n#ipmode > span { color: var(--muted); min-width: 70px }\n#ipmode label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; margin: 0 }\n#ipmode input { accent-color: var(--acc); width: 15px; height: 15px; margin: 0 }\n#ipmode button { padding: 2px 10px; font-size: 12px }\n#side input.auto { opacity: .65; cursor: default }\n#palette .pt { font-size: 11px; color: var(--muted); text-align: center; display: flex; align-items: center; justify-content: center; gap: 4px }\n#palette .pt button { all: unset; cursor: pointer; font-size: 12px; padding: 1px 5px; border-radius: 5px; color: var(--muted) }\n#palette .pt button:hover { color: var(--acc) }\n#palette.edit .pt button { background: var(--acc); color: var(--panel); font-size: 11px }\n/* choosing what is in the bar: red − takes a kind out, green + puts it in */\n#palette.edit [data-p], #palfly.edit [data-add] { cursor: pointer; outline: 1px dashed var(--line); outline-offset: -1px; position: relative }\n#palette.edit [data-p]::before, #palfly.edit [data-add]::before { content: '−'; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; line-height: 15px; border-radius: 50%; background: #d12f2f; color: #fff; font-weight: 700; font-size: 13px }\n#palette.edit [data-p] { cursor: grab }\n#palette [data-p].mv { cursor: grabbing; z-index: 2; background-color: var(--side); box-shadow: 0 4px 14px rgba(0, 0, 0, .45); outline: 2px solid var(--acc) }\n#palfly.edit [data-add]:not(.pinned)::before { content: '+'; background: #23834f }\n#palfly.edit [data-add]:not(.pinned) { opacity: .7 }\n#palfly .pfe { display: none; grid-column: 1 / -1; font-size: 12px; max-width: 430px }\n#palfly.edit .pfe { display: block }\n#palette > button, #palfly button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 9px; font-size: 12px; line-height: 1.2; touch-action: none; cursor: grab }\n#palette > button svg, #palfly button svg { width: 46px; height: 26px; flex: none; background: none; pointer-events: none }\n#palette > button small, #palfly button small { color: var(--muted); font-size: 10px }\n#palette button[data-g=pc], #palfly button[data-add=pc] { border-color: var(--pc-s); background: color-mix(in srgb, var(--pc-s) 14%, transparent) }\n#palette button[data-g=sw], #palfly button[data-add=sw] { border-color: var(--sw-s); background: color-mix(in srgb, var(--sw-s) 14%, transparent) }\n#palette button[data-g=rt], #palfly button[data-add=rt] { border-color: var(--rt-s); background: color-mix(in srgb, var(--rt-s) 14%, transparent) }\n#palette button[data-g=sv], #palfly button[data-add=sv] { border-color: var(--sv-s); background: color-mix(in srgb, var(--sv-s) 14%, transparent) }\n/* cables: yellow, like a real patch cable. The cables on the map stay grey: their lights carry the colors */\n#palette > #cable { cursor: pointer; border-color: var(--cb-s); background: color-mix(in srgb, var(--cb-s) 16%, transparent); margin-bottom: 4px }\n#palette > #cable svg { width: 24px; height: 24px } \n#palette > #cable svg { color: var(--cb-s) }\n#palette > #palmore { cursor: pointer; position: sticky; bottom: -8px; flex: none; background: var(--side); z-index: 1; border-style: dashed; color: var(--muted) }\n#palette > #palmore svg { width: 22px; height: 14px }\n#palette > #palmore:hover { color: var(--acc); border-color: var(--acc) }\n#palette > #cable.on { background: #f4dc3c; border-color: var(--cb-s); color: #2b2600 }\n#palette > #cable.on svg { color: #2b2600 }\n#palette button[aria-expanded=true] { outline: 2px solid var(--acc); outline-offset: -1px }\n#palfly { position: absolute; z-index: 20; display: grid; grid-template-columns: repeat(5, 84px); width: max-content; max-width: calc(100% - 100px); overflow: auto; box-sizing: border-box; gap: 6px; padding: 8px; background: var(--side); border: 1px solid var(--line); border-radius: 11px; box-shadow: 0 6px 24px rgba(0, 0, 0, .35) }\n#palfly[hidden], #palfly button[hidden] { display: none }\nhtml[lang=en] #hint { left: 104px }\n#palfly.gone { opacity: 0; pointer-events: none }\n#palfly .pfh { grid-column: 1 / -1; font-size: 11px; color: var(--muted) }\n#palette .pt button#palsize { display: grid; place-items: center; padding: 2px }\n#palsize svg { width: 13px; height: 13px; display: block; background: none; transform: scaleX(-1) }\n[dir=rtl] #palsize svg { transform: none }\n#palette.small #palsize svg { transform: none }\n[dir=rtl] #palette.small #palsize svg { transform: scaleX(-1) }\n#palette.edit .pt button#palsize { display: none }\n#palfly .pfh::first-letter { text-transform: uppercase }\n#palette > button { flex: none }\n#palette.small { width: 50px; padding: 6px 4px }\n#palette.small .pt { flex-direction: column-reverse; gap: 2px }\n#palette.small .pt span, #palette.small > button span, #palette.small > button small:not(.mdl) { display: none }\n#palette.small > button small.mdl { font-size: 9px; line-height: 1 }\n#palette.small > button { padding: 5px 0 }\n#palette.small > button svg { width: 32px; height: 20px }\n#palette.small > #cable svg { width: 20px; height: 20px }\n#ghost { position: fixed; z-index: 50; pointer-events: none; opacity: .8; transform: translate(-50%, -50%) }\n@media (max-width: 700px) { #palette { width: 70px } #palette > button small:not(.mdl), #palfly button small { display: none } #palfly { grid-template-columns: repeat(3, 84px) } }\n\n/* canvas */\nsvg#net { background: radial-gradient(color-mix(in srgb, var(--ink) 13%, transparent) 1px, transparent 1px) 0 0/22px 22px }\n.vz text { font-size: 11px; text-anchor: start; stroke: none !important }\n\n/* minimap (top-left corner of the canvas) */\n#mini { position: absolute; bottom: 10px; left: 10px; width: 130px; height: 84px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; z-index: 4; cursor: pointer; opacity: .92; direction: ltr }\n#mini[hidden] { display: none }\n#mini svg { width: 100%; height: 100%; display: block; background: none }\n\n/* side panel and terminal */\naside { background: var(--side) }\n#term { background: var(--term) !important; border: 1px solid var(--line); line-height: 1.55 }\n#term .tp { color: var(--t-prompt) }\n#term .tok { color: var(--t-ok) }\n#term .terr { color: var(--t-err) }\n#term .tdim { color: var(--t-dim) }\n#ports { display: flex; flex-direction: column; gap: 2px; font-size: 12px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel) }\n#ports .r { display: flex; justify-content: space-between; gap: 8px; direction: ltr }\n#ports .r span:first-child { color: var(--muted) }\n#ports i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 6px }\n@media (max-width: 700px) { #top { gap: 4px; padding: 4px 6px } #top header { flex: 1 1 100%; justify-content: center } #undo, #demo, #arr { margin-inline-start: 4px } header button[id] { min-width: 34px; height: 34px } header button[id]::before { display: none } }\n@media (max-width: 700px) { #mini { width: 96px; height: 62px } }\n#tabs .tabpen { padding: 4px 6px; color: var(--muted); font-size: 13px }\n#tabs .tabpen:hover { color: var(--acc) }\n#tabs input { width: 130px; padding: 3px 8px; direction: rtl }\n/* customize toolbar: buttons keep their icon and word; a red − (hide) or green + (show) badge in the corner */\nheader button[id].off:not(#arr) { display: none }\nheader.arr button[id]:not(#arr) { outline: 1px dashed var(--line); outline-offset: -1px; cursor: move;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, radial-gradient(circle at 9px 9px, #d12f2f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id].off:not(#arr) { display: inline-flex; opacity: .5;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, linear-gradient(#fff, #fff) 8px 5px / 2px 8px no-repeat, radial-gradient(circle at 9px 9px, #23834f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id]:not(#arr)::before { content: attr(data-lb); display: block; width: auto; height: auto; line-height: 1.1; margin: 0; border-radius: 0; background: none; color: var(--muted); font-weight: 400; font-size: 11px }\n\n/* drop-down lists: the same look in Safari as in Chrome (Safari draws small grey ones by default) */\nselect { -webkit-appearance: none; appearance: none; background: var(--bg) url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' fill='none' stroke='%237f93a3' stroke-width='1.6'/></svg>\") no-repeat right 9px center !important; color: var(--ink); border: 1px solid var(--line); border-radius: 7px; font: inherit; padding: 5px 9px; padding-right: 26px !important; min-height: 28px }\n[dir=rtl] select:not([dir=ltr]) { background-position: left 9px center !important; padding-right: 9px !important; padding-left: 26px !important }\nhtml[lang=en] select { background-position: right 9px center !important; padding-left: 9px !important; padding-right: 26px !important }</style>");
 /* ===== New design: top bar with icons, equipment bar, device colors, VLAN zones, minimap, color terminal ===== */
 
@@ -18929,8 +19302,8 @@ const ICONS = {
   theme: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',
   settings: 'M10.3 4.3c.4-1.8 2.9-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.6c1.8.4 1.8 2.9 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.8 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-2.9 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.8-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-2.9 0-3.4a1.7 1.7 0 0 0 1-2.6c-.9-1.5.8-3.3 2.4-2.4c1 .6 2.3.1 2.6-1.1M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0'
 };
-const TIPS = { feedback: __t('דיווח על באג או הצעת רעיון', 2226), share: __t('שיתוף מעבדה בקישור / פתיחה מקישור', 2227), learn: __t('למידה: תרגילים, מצא את התקלה, Subnetting', 2228), undo: __t('ביטול (Ctrl+Z)', 2229), del: __t('מחיקה', 2230), cable: __t('כבלים', 2231), pdub: __t('פינג מהיר', 2232), simb: __t('סימולציה', 2233), audit: __t('בדיקת מעבדה', 70), write: __t('כתיבה (N)', 2234), demo: __t('רשת לדוגמה', 2235), open: __t('פתיחת קובץ pkt', 2236), imp: __t('ייבוא', 2237), exp: __t('ייצוא', 2238), reset: __t('איפוס מעבדה', 40), arr: __t('התאמת סרגל: סידור והסתרה של כפתורים', 2239), theme: __t('מצב כהה / בהיר', 2240), settings: __t('הגדרות', 2241) };
-const LABELS = { feedback: __t('משוב', 2242), share: __t('שיתוף', 2243), learn: __t('למידה', 2244), undo: LANG == 'en' ? 'Undo' : __t('ביטול', 30), del: __t('מחיקה', 2230), cable: __t('כבלים', 2231), pdub: __t('פינג', 2245), simb: __t('סימולציה', 2233), audit: __t('בדיקה', 2246), write: __t('כתיבה', 86), demo: __t('רשת לדוגמה', 2235), open: __t('פתיחה', 2247), imp: __t('ייבוא', 2237), exp: __t('ייצוא', 2238), reset: __t('איפוס', 108), arr: __t('התאמת סרגל', 2248), theme: __t('כהה / בהיר', 2249), settings: __t('הגדרות', 2241) };
+const TIPS = { feedback: __t('דיווח על באג או הצעת רעיון', 2300), share: __t('שיתוף מעבדה בקישור / פתיחה מקישור', 2301), learn: __t('למידה: תרגילים, מצא את התקלה, Subnetting', 2302), undo: __t('ביטול (Ctrl+Z)', 2303), del: __t('מחיקה', 2304), cable: __t('כבלים', 2305), pdub: __t('פינג מהיר', 2306), simb: __t('סימולציה', 2307), audit: __t('בדיקת מעבדה', 70), write: __t('כתיבה (N)', 2308), demo: __t('רשת לדוגמה', 2309), open: __t('פתיחת קובץ pkt', 2310), imp: __t('ייבוא', 2311), exp: __t('ייצוא', 2312), reset: __t('איפוס מעבדה', 40), arr: __t('התאמת סרגל: סידור והסתרה של כפתורים', 2313), theme: __t('מצב כהה / בהיר', 2314), settings: __t('הגדרות', 2315) };
+const LABELS = { feedback: __t('משוב', 2316), share: __t('שיתוף', 2317), learn: __t('למידה', 2318), undo: LANG == 'en' ? 'Undo' : __t('ביטול', 30), del: __t('מחיקה', 2304), cable: __t('כבלים', 2305), pdub: __t('פינג', 2319), simb: __t('סימולציה', 2307), audit: __t('בדיקה', 2320), write: __t('כתיבה', 86), demo: __t('רשת לדוגמה', 2309), open: __t('פתיחה', 2321), imp: __t('ייבוא', 2311), exp: __t('ייצוא', 2312), reset: __t('איפוס', 108), arr: __t('התאמת סרגל', 2322), theme: __t('כהה / בהיר', 2323), settings: __t('הגדרות', 2315) };
 const iconUrl = d => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='${d}'/></svg>`)}")`;
 
 function designTopBar() {
@@ -18971,13 +19344,13 @@ function designTopBar() {
 }
 
 /* --- equipment bar: big colored device buttons, click or drag onto the canvas --- */
-const PAL = { pc: [__t('מחשב', 2250), 'PC'], sv: [__t('שרת', 2251), 'Server'], sw: [__t("סוויץ'", 859), ''], rt: [__t('נתב', 858), ''] };
+const PAL = { pc: [__t('מחשב', 2324), 'PC'], sv: [__t('שרת', 2325), 'Server'], sw: [__t("סוויץ'", 859), ''], rt: [__t('נתב', 858), ''] };
 
 /* the bar holds the kinds the user works with (a click adds the device at once);
    "עוד" opens the list of all kinds beside it (left in Hebrew, right in English); ✎ chooses which kinds are in the bar */
-const PALINFO = { pclap: [__t('מחשב נייד', 2252), 'Laptop'], pcprn: [__t('מדפסת', 2253), 'Printer'], pc: [__t('מחשב', 2250), 'PC'], sw2960: ['2960', 'L2'], sw3560: ['3560', 'L3 + ISL'], sw3650: ['3650', 'L3'],
-  rt1941: ['1941', '2 × g0/N'], rt2901: ['2901', '2 × g0/N'], rt2911: ['2911', '3 × g0/N'], rt4321: ['4321', '2 × g0/0/N'], rt4331: ['4331', '3 × g0/0/N'], sv: [__t('שרת', 2251), 'Server'] };
-const PALHEAD = { pc: __t('ציוד קצה', 2254), sw: __t("סוויצ'ים", 410), rt: __t('נתבים', 411) };
+const PALINFO = { pclap: [__t('מחשב נייד', 2326), 'Laptop'], pcprn: [__t('מדפסת', 2327), 'Printer'], pc: [__t('מחשב', 2324), 'PC'], sw2960: ['2960', 'L2'], sw3560: ['3560', 'L3 + ISL'], sw3650: ['3650', 'L3'],
+  rt1941: ['1941', '2 × g0/N'], rt2901: ['2901', '2 × g0/N'], rt2911: ['2911', '3 × g0/N'], rt4321: ['4321', '2 × g0/0/N'], rt4331: ['4331', '3 × g0/0/N'], sv: [__t('שרת', 2325), 'Server'] };
+const PALHEAD = { pc: __t('ציוד קצה', 2328), sw: __t("סוויצ'ים", 410), rt: __t('נתבים', 411) };
 const palPic = (t, k) => `<svg viewBox="-44 -26 88 52"><g fill="var(--${t}-f)" stroke="var(--${t}-s)" stroke-width="2.5">${ICON[k] || ICON[t]}</g></svg>`;
 
 function designPalette() {
@@ -18986,10 +19359,10 @@ function designPalette() {
   pal.id = 'palette';
   fly.id = 'palfly';
   fly.hidden = true;
-  pal.innerHTML = __t('<div class="pt"><span>ציוד</span><button id="paledit" title="הוספה או הסרה של ציוד בסרגל" aria-label="עריכת סרגל הציוד">✎</button><button id="palsize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 6l6 6-6 6M5 6l6 6-6 6"/></svg></button></div>', 2255);
+  pal.innerHTML = __t('<div class="pt"><span>ציוד</span><button id="paledit" title="הוספה או הסרה של ציוד בסרגל" aria-label="עריכת סרגל הציוד">✎</button><button id="palsize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 6l6 6-6 6M5 6l6 6-6 6"/></svg></button></div>', 2329);
   svg.before(stage);
   stage.append(pal, svg, fly);
-  stage.insertAdjacentHTML('beforeend', __t('<div id="mini" hidden title="מפה: לחצו או גררו כדי לזוז"><svg></svg></div>', 2256));
+  stage.insertAdjacentHTML('beforeend', __t('<div id="mini" hidden title="מפה: לחצו או גררו כדי לזוז"><svg></svg></div>', 2330));
   /* cables: the first button of the bar */
   const cb = $('#cable');
   cb.classList.remove('off');
@@ -19014,9 +19387,9 @@ function designPalette() {
   let moved = false;
   const more = document.createElement('button');
   more.id = 'palmore';
-  more.innerHTML = __t('<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg><span>עוד ציוד</span>', 2257);
-  more.title = __t('כל סוגי הציוד', 2258);
-  more.setAttribute('aria-label', __t('כל סוגי הציוד', 2258));
+  more.innerHTML = __t('<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg><span>עוד ציוד</span>', 2331);
+  more.title = __t('כל סוגי הציוד', 2332);
+  more.setAttribute('aria-label', __t('כל סוגי הציוד', 2332));
   more.setAttribute('aria-haspopup', 'true');
   more.setAttribute('aria-expanded', 'false');
   pal.append(more);
@@ -19027,13 +19400,13 @@ function designPalette() {
       const m = master(k), t = m.dataset.add, i = PALINFO[k], g = document.createElement('button'), model = t == 'sw' || t == 'rt';
       g.dataset.p = k;
       g.dataset.g = t;
-      g.title = editing() ? __t('גררו כדי להזיז, לחצו כדי להסיר', 2259) : __t('לחצו או גררו אל המסך', 2260);
+      g.title = editing() ? __t('גררו כדי להזיז, לחצו כדי להסיר', 2333) : __t('לחצו או גררו אל המסך', 2334);
       g.innerHTML = palPic(t, m.dataset.kind) + `<span>${model ? PAL[t][0] : i[0]}</span><small${model ? ' class="mdl"' : ''}>${model ? i[0] : i[1]}</small>`;
       g.setAttribute('aria-label', model ? PAL[t][0] + ' ' + i[0] : i[0]);
       g.onclick = () => moved ? 0 : editing() ? pin(k) : (close(), m.click());
       more.before(g)
     });
-    all.forEach(b => { b.classList.toggle('pinned', pins.includes(pkey(b))); b.title = !editing() ? __t('לחצו או גררו אל המסך', 2260) : pins.includes(pkey(b)) ? __t('הסרה מהסרגל', 2261) : __t('הוספה לסרגל', 2262) })
+    all.forEach(b => { b.classList.toggle('pinned', pins.includes(pkey(b))); b.title = !editing() ? __t('לחצו או גררו אל המסך', 2334) : pins.includes(pkey(b)) ? __t('הסרה מהסרגל', 2335) : __t('הוספה לסרגל', 2336) })
   };
   const pin = k => {
     if (pins.includes(k)) pins = pins.filter(x => x != k);
@@ -19066,7 +19439,7 @@ function designPalette() {
     b.innerHTML = palPic(t, b.dataset.kind) + `<span>${PALINFO[k][0]}</span><small dir="ltr">${PALINFO[k][1]}</small>`;
     fly.append(b)
   });
-  fly.insertAdjacentHTML('afterbegin', __t('<div class="pfe">לחצו על סוג כדי להוסיף אותו לסרגל או להסיר אותו. כדי לשנות את הסדר, גררו את הציוד בסרגל למעלה או למטה. בסיום לוחצים "סיום".</div>', 2263));
+  fly.insertAdjacentHTML('afterbegin', __t('<div class="pfe">לחצו על סוג כדי להוסיף אותו לסרגל או להסיר אותו. כדי לשנות את הסדר, גררו את הציוד בסרגל למעלה או למטה. בסיום לוחצים "סיום".</div>', 2337));
   fly.addEventListener('click', e => {
     const b = e.target.closest('[data-add]');
     if (!b || !editing()) return;
@@ -19082,7 +19455,7 @@ function designPalette() {
   /* small bar: icons only */
   const small = on => {
     pal.classList.toggle('small', on);
-    const b = $('#palsize'), s = on ? __t('הגדלת סרגל הציוד', 2264) : __t('הקטנת סרגל הציוד', 2265);
+    const b = $('#palsize'), s = on ? __t('הגדלת סרגל הציוד', 2338) : __t('הקטנת סרגל הציוד', 2339);
     b.title = s;
     b.setAttribute('aria-label', s);
     editLabel();
@@ -19268,7 +19641,7 @@ function dhcpAsk(d) {
   d.gw = '';
   d.dns = '';
   save();
-  return 'DHCP failed. APIPA is being used: ' + f.ip + __t('\nרמז: אף שרת לא נתן כתובת. בדקו שהכבל מחובר ושבנתב מוגדר pool לרשת של המחשב:\n  ip dhcp pool LAN\n   network 192.168.1.0 255.255.255.0\n   default-router 192.168.1.254', 2266)
+  return 'DHCP failed. APIPA is being used: ' + f.ip + __t('\nרמז: אף שרת לא נתן כתובת. בדקו שהכבל מחובר ושבנתב מוגדר pool לרשת של המחשב:\n  ip dhcp pool LAN\n   network 192.168.1.0 255.255.255.0\n   default-router 192.168.1.254', 2340)
 }
 /* DHCP mode and still no real address: ask again (a cable or a pool may have been added since) */
 function dhcpRetry(d) {
@@ -19281,12 +19654,12 @@ function ipModeUI(d) {
   const ipIn = $('#side input[data-k="ip"]'), dh = $('#dh');
   if (dh) dh.hidden = true;
   if (!ipIn) return;
-  ipIn.closest('label').insertAdjacentHTML('beforebegin', __T(2268)`<div id="ipmode" role="radiogroup" aria-label="הגדרת כתובת IP"><span>הגדרת IP</span>
+  ipIn.closest('label').insertAdjacentHTML('beforebegin', __T(2342)`<div id="ipmode" role="radiogroup" aria-label="הגדרת כתובת IP"><span>הגדרת IP</span>
     <label><input type="radio" name="ipm" value="static" ${d.dhcpOn ? '' : 'checked'}> ידני (Static)</label>
-    <label><input type="radio" name="ipm" value="dhcp" ${d.dhcpOn ? 'checked' : ''}> DHCP</label>${d.dhcpOn ? __t('<button id="renew" title="לבקש כתובת מחדש מהשרת">חידוש</button>', 2267) : ''}</div>`);
+    <label><input type="radio" name="ipm" value="dhcp" ${d.dhcpOn ? 'checked' : ''}> DHCP</label>${d.dhcpOn ? __t('<button id="renew" title="לבקש כתובת מחדש מהשרת">חידוש</button>', 2341) : ''}</div>`);
   if (d.dhcpOn) ['ip', 'mask', 'gw', 'dns'].forEach(k => {
     const i = $('#side input[data-k="' + k + '"]');
-    if (i) { i.readOnly = true; i.classList.add('auto'); i.title = __t('הכתובת מגיעה מ-DHCP', 2269) }
+    if (i) { i.readOnly = true; i.classList.add('auto'); i.title = __t('הכתובת מגיעה מ-DHCP', 2343) }
   })
 }
 $('#side').addEventListener('change', e => {
@@ -19375,7 +19748,7 @@ function portSummary(d) {
     if (d.t == 'sw' && !up) continue;
     const c = !up ? 'var(--muted)' : off ? 'var(--bad)' : 'var(--t-ok)';
     const ip = d.t == 'rt' ? d.if[p]?.ip : d.sw?.[p]?.mode == 'trunk' ? 'trunk' : 'vlan ' + (d.sw?.[p]?.vlan || 1);
-    rows.push(`<div class="r"><span>${pname(d, p)}</span><span><i style="background:${c}"></i>${esc(off ? __t('כבוי', 1027) : !up ? __t('לא מחובר', 2270) : ip || __t('ללא IP', 2271))}</span></div>`)
+    rows.push(`<div class="r"><span>${pname(d, p)}</span><span><i style="background:${c}"></i>${esc(off ? __t('כבוי', 1027) : !up ? __t('לא מחובר', 2344) : ip || __t('ללא IP', 2345))}</span></div>`)
   }
   return rows.length ? `<div id="ports">${rows.join('')}</div>` : ''
 }
@@ -19442,8 +19815,8 @@ tabs = function() {
     const pen = document.createElement('button');
     pen.className = 'tabpen';
     pen.textContent = '✎';
-    pen.title = __t('שינוי שם המעבדה', 2272);
-    pen.setAttribute('aria-label', __t('שינוי שם המעבדה', 2272));
+    pen.title = __t('שינוי שם המעבדה', 2346);
+    pen.setAttribute('aria-label', __t('שינוי שם המעבדה', 2346));
     pen.onclick = renameTab;
     on.after(pen)
   }
@@ -19600,16 +19973,16 @@ portSummary = function(d) {
   for (let p = 0; p < ports(d); p++) {
     const up = linked(d, p), off = portOff(d, p);
     if (d.t == 'sw' && !up) continue;
-    const info = d.t == 'rt' ? d.if[p]?.ip || __t('ללא IP', 2271) : d.sw?.[p]?.mode == 'trunk' ? 'trunk' : 'vlan ' + (d.sw?.[p]?.vlan || 1);
+    const info = d.t == 'rt' ? d.if[p]?.ip || __t('ללא IP', 2345) : d.sw?.[p]?.mode == 'trunk' ? 'trunk' : 'vlan ' + (d.sw?.[p]?.vlan || 1);
     let c, s, x = '';
-    if (!up) c = 'var(--muted)', s = __t('לא מחובר', 2270), x = info;
+    if (!up) c = 'var(--muted)', s = __t('לא מחובר', 2344), x = info;
     else if (off) c = 'var(--bad)', s = __t('כבוי', 1027);
     else {
       const L = portLight(d, p) || {};
-      if (L.fill == LIGHT.on) c = 'var(--t-ok)', s = __t('דלוק', 2273), x = info;
-      else if (L.fill == LIGHT.stp) c = LIGHT.stp, s = __t('חסום (STP)', 2274), x = info;
-      else if (L.peerOff) c = 'var(--bad)', s = __t('למטה (הצד השני כבוי)', 2275);
-      else c = 'var(--bad)', s = __t('מתחבר...', 2276);
+      if (L.fill == LIGHT.on) c = 'var(--t-ok)', s = __t('דלוק', 2347), x = info;
+      else if (L.fill == LIGHT.stp) c = LIGHT.stp, s = __t('חסום (STP)', 2348), x = info;
+      else if (L.peerOff) c = 'var(--bad)', s = __t('למטה (הצד השני כבוי)', 2349);
+      else c = 'var(--bad)', s = __t('מתחבר...', 2350);
     }
     rows.push(`<div class="r"><span>${pname(d, p)}</span><span><i style="background:${c}"></i>${esc(s)}${x ? ` · <bdi dir="ltr">${esc(x)}</bdi>` : ''}</span></div>`)
   }

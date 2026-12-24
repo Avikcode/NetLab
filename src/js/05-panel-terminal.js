@@ -47,12 +47,12 @@ function runCore(d, line) {
     '>': '>',
     '#': '#',
     'c': '(config)#',
-    'i': '(config-if)#',
+    'i': echoed(d) ? ECHO.i : ifPr(d),
     d: '(dhcp-config)#',
     r: (echoed(d) ? ECHO.o3 : m.proto == 'ospf3') ? '(config-rtr)#' : '(config-router)#',
     l: '(config-line)#',
     v: '(config-vlan)#',
-    a: '(config-nacl)#'
+    a: echoed(d) ? ECHO.a : aclPr(d)
   })[echoed(d) ? ECHO.mode : m.m] : 'C:\\>') + ' ' + (m.ask ? '****' : echoed(d) ? ECHO.line : c));
   if (!c) return;
   if (extraTry(d, c, m, say)) return;

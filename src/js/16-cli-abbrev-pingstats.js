@@ -86,7 +86,9 @@ function runEcho(d, line, next) {
     line: line.trim(),
     mode: m.m,
     pr: m.m == 'x' ? promptText(d) : null,
-    o3: m.proto == 'ospf3'
+    o3: m.proto == 'ospf3',
+    i: ifPr(d),
+    a: aclPr(d)
   };
   try {
     return next(d, line)

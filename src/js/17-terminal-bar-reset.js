@@ -1,6 +1,9 @@
 /* terminal bar: language, live prompt, fast forward */
 let lang = 'EN';
 
+/* the prompt of an interface, as in IOS: subinterface and range have their own */
+const ifPr = d => { const m = modes[d.id] || {}; return m.range ? '(config-if-range)#' : m.s && d.t == 'rt' ? '(config-subif)#' : '(config-if)#' };
+const aclPr = d => { const id = (modes[d.id] || {}).aid; return '(config-' + (id != null && isExt(id) ? 'ext' : 'std') + '-nacl)#' };
 function promptCore(d) {
   const m = modes[d.id] || {
     m: '>',
@@ -17,7 +20,7 @@ function promptCore(d) {
     d: '(dhcp-config)#',
     r: m.proto == 'ospf3' ? '(config-rtr)#' : '(config-router)#',
     l: '(config-line)#',
-    a: '(config-nacl)#',
+    a: aclPr(d),
     v: '(config-vlan)#'
   })[m.m]
 }

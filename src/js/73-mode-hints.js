@@ -28,6 +28,7 @@ function cmdHint(d, line) {
   if (ex) {
     if (/^show\s+(current|pending)\b/i.test(c) && m?.x?.k == 'mst') return '';
     const here = !cfg || dw, run = cfg ? '#' : md;
+    if (md == '>' && !dw && !cWhere(d, c).includes('>') && cWhere(d, c).includes('#')) return 'קודם כותבים enable, ואז: ' + c;
     if (here && hintValid(d, c, run)) return '';
     const good = hintValid(d, c, '#') ? c : hintSpell(d, c, '#');
     if (!good) return '';
@@ -36,14 +37,16 @@ function cmdHint(d, line) {
     if (md == '>' && !hintValid(d, good, '>')) return 'קודם כותבים enable, ואז: ' + good;
     return typo ? 'טעות באות אחת. כותבים: ' + pre + good : ''
   }
-  const t = check(c, d, md).t || check(c, d, 'c').t, hm = t && helpModes(t) || [];
-  /* other commands of > and # that helpModes does not know */
-  if (/^(ssh|telnet|more|verify|disconnect|resume|test|release|renew|license|login|logout|terminal|where|who|lock|send|setup|connect|mkdir|rmdir|rename|cd|pwd|archive|calendar|squeeze|format|help|enable|disable)\b/.test(t || '')) return '';
-  if (!hm.length || hm.includes(md) || md == 'x' || cfg && md != 'c') return '';
-  if (hm.includes('#')) return md == '>' ? 'קודם כותבים enable, ואז: ' + c : '';
-  if (md == 'c') return hm.includes('i') && /^(no )?(shutdown|ip address|duplex|speed|switchport|encapsulation|description|channel-group|standby)/.test(t) ? 'זו פקודה של ממשק. קודם נכנסים לממשק, למשל: interface g0/0' : '';
-  if (!hm.includes('c')) return '';
-  return (md == '>' ? 'זו פקודת הגדרה. קודם כותבים enable ואז conf t, ואז: ' : 'זו פקודת הגדרה. קודם כותבים conf t, ואז: ') + c
+  /* a configuration command: does it belong to another mode? (76-cli-modes.js) */
+  if (dw) return '';
+  if (md == '>' && !cWhere(d, c).includes('>') && cWhere(d, c).includes('#')) return 'קודם כותבים enable, ואז: ' + c;
+  if (md == 'a') {
+    const ext = isExt(m.aid);
+    if (!ext && /^(\d+\s+)?(permit|deny)\s+(ip|tcp|udp|icmp|ospf|eigrp|gre|esp)\s/i.test(c)) return 'ACL רגיל (standard) בודק רק את כתובת המקור. לפרוטוקול, יעד ופורט צריך: ip access-list extended NAME';
+    if (ext && /^(\d+\s+)?(permit|deny)\s+(any|host\s+\S+|\d+\.\S+(\s+\d+\.\S+)?)$/i.test(c)) return 'ב-ACL מורחב (extended) כותבים פרוטוקול, מקור ויעד, למשל: permit ip any any'
+  }
+  const W = modeWrong(d, c);
+  return W ? modeHint(d, c, W) : ''
 }
 /* layer of run() - priority order: 90-layers.js */
 function runHints(d, line, next) {
@@ -58,11 +61,23 @@ function runHints(d, line, next) {
       return prompt_()
     }
   }
+  /* a command of another mode is refused, with the name of its mode */
+  if (m && md && md != '>' && md != '#') {
+    const W = modeWrong(d, c), h = W && modeHint(d, c, W);
+    if (h) {
+      const pr = md == 'x' ? promptText(d) : cPrompt(d, m);
+      out(d, pr + ' ' + c + '\n' + ' '.repeat(pr.length + 1) + '^\n' + CARET + '\n' + 'רמז: ' + h + '\n');
+      return prompt_()
+    }
+  }
+  const was = m && JSON.stringify(m), leave = m && !m.ask && !m.q && !m.rem && !m.rs && modeLeaves(d, c, mKey(d));
   const n = (logs[d.id] || '').length, r = next(d, line);
-  if (modes[d.id]?.m === md && /% Invalid input/.test((logs[d.id] || '').slice(n).split('\n').slice(-3).join('\n'))) {
+  if ((modes[d.id]?.m || '>') === (md || '>') && /% Invalid input/.test((logs[d.id] || '').slice(n).split('\n').slice(-3).join('\n'))) {
     const h = cmdHint(d, line);
     if (h) out(d, 'רמז: ' + h + '\n')
   }
+  /* as in IOS: a global command typed in a sub-mode also goes back to global configuration */
+  if (leave && modes[d.id] && JSON.stringify(modes[d.id]) == was && !/^% |\n% /.test((logs[d.id] || '').slice(n))) { modes[d.id] = { m: 'c', p: 0 }; prompt_() }
   return r
 }
 const explainHint0 = explain;

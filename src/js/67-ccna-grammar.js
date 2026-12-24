@@ -51,6 +51,7 @@ function cPush(p, mode, dev) {
   CMODES.get(j).push([mode, dev])
 }
 const cDevOK = (dev, d) => dev == 'A' || dev.includes(d.t == 'rt' ? 'R' : isL3m(d) ? '3' : '2') || dev == 'S' && d.t == 'sw' || dev == 'L' && (d.t == 'rt' || isL3m(d));
+const CTL = []; /* the lines as written: [mode, devices, line] (76-cli-modes.js) */
 function cTable(text) {
   let mode = 'c', dev = 'A';
   text.split('\n').forEach(line => {
@@ -58,6 +59,7 @@ function cTable(text) {
     if (!line) return;
     let r;
     if ((r = line.match(/^@(\S+) (\S+)$/))) { mode = r[1]; dev = r[2]; return }
+    CTL.push([mode, dev, line]);
     let fl = '', fn = null, sub = null;
     if (/^[~&^.]/.test(line)) { fl = line[0]; line = line.slice(1) }
     if ((r = line.match(/^(.*?) => (\w+)$/))) { line = r[1]; fn = r[2] }
@@ -173,7 +175,7 @@ function xEnter(m, kind, path, up) {
 }
 const CARET = "% Invalid input detected at '^' marker.";
 /* the prompt as the terminal shows it */
-const cPrompt = (d, m) => echoed(d) && ECHO.pr ? ECHO.pr : d.name + ({ '>': '>', '#': '#', c: '(config)#', i: '(config-if)#', d: '(dhcp-config)#', r: '(config-router)#', l: '(config-line)#', v: '(config-vlan)#', a: '(config-nacl)#' }[echoed(d) ? ECHO.mode : m.m] || '#');
+const cPrompt = (d, m) => echoed(d) && ECHO.pr ? ECHO.pr : d.name + ({ '>': '>', '#': '#', c: '(config)#', i: echoed(d) ? ECHO.i : ifPr(d), d: '(dhcp-config)#', r: '(config-router)#', l: '(config-line)#', v: '(config-vlan)#', a: echoed(d) ? ECHO.a : aclPr(d) }[echoed(d) ? ECHO.mode : m.m] || '#');
 function cCaret(d, m, say, i) {
   const line = echoed(d) ? ECHO.line : '', tk = [...line.matchAll(/\S+/g)], pr = cPrompt(d, m);
   const at = tk[i + (/^do\s/i.test(line) ? 1 : 0)]?.index ?? 0;
