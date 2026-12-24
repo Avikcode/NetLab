@@ -143,7 +143,7 @@ const mUp = k => k[0] != 'x' ? [] : CLINES.filter(([q, , l]) => q != 'c' && q !=
 function modeWrong(d, line) {
   const m = modes[d.id], cur = mKey(d);
   if (d.t != 'rt' && d.t != 'sw' || m && (m.ask || m.xp || m.q || m.rem || m.rs) || /[?|;]/.test(line) || /^(do|exit|end|\S+:$)( |$)/i.test(line)) return null;
-  if (check(line.trim(), d).err == 'amb' || tabInc(d, line.trim())) return null;
+  if (check(line.trim(), d).err == 'amb' || tabInc(d, line.trim()) || hintSpace(d, line.trim(), m?.m || '>')) return null;
   const W = cWhere(d, line);
   /* "no speed 100", "no log config": a command that is right here (or one mode up) is right with "no" too */
   const up = mUp(cur), pos = line.trim().replace(/^no\s+/i, '');

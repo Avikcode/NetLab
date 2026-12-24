@@ -96,7 +96,7 @@ function runReviewRound(d, line, next) {
     }),
     c = line.trim();
   if ((d.t != 'rt' && d.t != 'sw') || m.ask || !c) return next(d, line);
-  const pr = promptText(d),
+  const pr = echoPr(d),
     say = s => out(d, s + '\n');
   if (/\?$/.test(c)) {
     say(pr + ' ' + c);

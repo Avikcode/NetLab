@@ -2262,6 +2262,7 @@ I18N_EN = [
 "managing the device from a browser (stored and shown only in this lab, no effect)",
 "a blocked port comes back by itself after a set time",
 "\n\nHint: type nslookup and then the name, for example nslookup www.lab.com",
+"A space is missing. Type: ",
 "First type enable, and then: ",
 "Two problems: one letter is wrong, and the command does not work in configuration mode",
 "The command does not work in configuration mode",
@@ -5065,6 +5066,8 @@ function runEcho(d, line, next) {
 let lang = 'EN';
 
 /* the prompt of an interface, as in IOS: subinterface and range have their own */
+/* the prompt of a printed line: as in IOS, without the port (only the live prompt shows which port) */
+const echoPr = d => { const m = modes[d.id] || {}; return m.m == 'i' && !m.rem && !m.ask ? d.name + ifPr(d) : promptText(d) };
 const ifPr = d => { const m = modes[d.id] || {}; return m.range ? '(config-if-range)#' : m.s && d.t == 'rt' ? '(config-subif)#' : '(config-if)#' };
 const aclPr = d => { const id = (modes[d.id] || {}).aid; return '(config-' + (id != null && isExt(id) ? 'ext' : 'std') + '-nacl)#' };
 function promptCore(d) {
@@ -5306,7 +5309,8 @@ function check(c, d, md) {
     const p = check(c.trim().slice(3).trim(), d, md);
     if (p.t && !/^(no|do|show|exit|end|interface range) ?/.test(p.t)) return { t: 'no ' + p.t }
   }
-  return r.err == 'bad' ? q : r
+  /* sw access vlan20: "sw" is clear in this mode, the wrong word is vlan20 (not "Ambiguous sw", which only other modes have) */
+  return r.err != 'bad' || r.i > q.i || r.i == q.i && q.err == 'amb' ? r : q
 }
 /* The full spelling of a command: only the command words change, values stay as typed */
 function fullCmd(d, c, md) {
@@ -5381,7 +5385,7 @@ function runCiscoErrors(d, line, next) {
   if (d.t != 'rt' && d.t != 'sw' || m.ask || !c) return next(d, line);
   const dw = /^do\s+/i.test(c) && m.m != '>' && m.m != '#', v = tabInc(d, c) ? { err: 'inc' } : check(c.replace(/^do\s+/i, ''), d, dw ? '#' : m.m),
     say = s => out(d, s + '\n'),
-    pr = promptText(d);
+    pr = echoPr(d);
   if (v.err) {
     say(pr + ' ' + (echoed(d) ? ECHO.line : c));
     const tk = [...c.matchAll(/\S+/g)],
@@ -5984,7 +5988,7 @@ function runReviewRound(d, line, next) {
     }),
     c = line.trim();
   if ((d.t != 'rt' && d.t != 'sw') || m.ask || !c) return next(d, line);
-  const pr = promptText(d),
+  const pr = echoPr(d),
     say = s => out(d, s + '\n');
   if (/\?$/.test(c)) {
     say(pr + ' ' + c);
@@ -18878,30 +18882,53 @@ function hintSpell(d, c, md) {
   }
   return null
 }
+/* a missing space: vlan20 -> vlan 20, add10.0.0.1 -> add 10.0.0.1. Only when a command word fits exactly there
+   (names the user made up, passwords, free text and interface names like vlan20 / gi0/1 are left alone). Returns {t: the fixed line, i: which word} or null */
+function hintSpace(d, c, md) {
+  if (/[|?]/.test(c)) return null;
+  const w = c.split(/\s+/), cfg = md != '>' && md != '#';
+  for (let i = 0; i < w.length; i++) {
+    if (i && /^(password|secret|key-string|remark|description|banner|name|hostname|location|contact)$/i.test(w[i - 1])) return null;
+    const r = w[i].match(/^([a-z][a-z-]+)(\d[\d.,:/-]*[a-z]?)$/i);
+    if (!r) continue;
+    const k = r[1].toLowerCase(), t = [...w.slice(0, i), r[1], r[2], ...w.slice(i + 1)];
+    for (const q of cfg && md != 'c' ? [md, 'c'] : [md]) {
+      const wk = helpWalk(d, q, w, i);
+      if (!wk) continue;
+      const L = wk.words.map(x => x.toLowerCase()), free = wk.pool.some(p => pt(p, i) == '*');
+      if (L.includes(w[i].toLowerCase()) || L.includes('loopback') || wk.more.some(x => tabPorts(d).includes(x))) break;
+      if (!(L.includes(k) || !free && L.filter(x => x.startsWith(k)).length == 1)) continue;
+      if (checkIn(t.join(' '), poolOf(d, q)).t) return { t: t.join(' '), i }
+    }
+  }
+  return null
+}
 function cmdHint(d, line) {
   const m = modes[d.id], c0 = line.trim();
   if (d.t != 'rt' && d.t != 'sw' || !c0 || /[?|]/.test(c0) || m && (m.ask || m.xp || m.q || m.rem || m.rs)) return '';
   const md = m?.m || '>', cfg = md != '>' && md != '#', dw = cfg && /^do\s+/i.test(c0), c = c0.replace(/^do\s+/i, ''), pre = dw ? 'do ' : '';
   const first = check(c.split(/\s+/)[0], d, '#'), ex = HINT_EXEC.test((first.t || check(c, d, '#').t || c).toLowerCase()) || /^sh(o|ow)?\s/i.test(c);
+  const sp = hintSpace(d, c, dw ? '#' : md);
+  if (sp) return __t('חסר רווח. כותבים: ', 2211) + pre + sp.t;
   if (ex) {
     if (/^show\s+(current|pending)\b/i.test(c) && m?.x?.k == 'mst') return '';
     const here = !cfg || dw, run = cfg ? '#' : md;
-    if (md == '>' && !dw && !cWhere(d, c).includes('>') && cWhere(d, c).includes('#')) return __t('קודם כותבים enable, ואז: ', 2211) + c;
+    if (md == '>' && !dw && !cWhere(d, c).includes('>') && cWhere(d, c).includes('#')) return __t('קודם כותבים enable, ואז: ', 2212) + c;
     if (here && hintValid(d, c, run)) return '';
     const good = hintValid(d, c, '#') ? c : hintSpell(d, c, '#');
     if (!good) return '';
     const typo = good != c;
-    if (cfg && !dw) return (typo ? __t('שתי בעיות: יש טעות באות אחת, והפקודה לא עובדת במצב הגדרות', 2212) : __t('הפקודה לא עובדת במצב הגדרות', 2213)) + __t('. צאו עם end, או כתבו: do ', 2214) + good;
-    if (md == '>' && !hintValid(d, good, '>')) return __t('קודם כותבים enable, ואז: ', 2211) + good;
-    return typo ? __t('טעות באות אחת. כותבים: ', 2215) + pre + good : ''
+    if (cfg && !dw) return (typo ? __t('שתי בעיות: יש טעות באות אחת, והפקודה לא עובדת במצב הגדרות', 2213) : __t('הפקודה לא עובדת במצב הגדרות', 2214)) + __t('. צאו עם end, או כתבו: do ', 2215) + good;
+    if (md == '>' && !hintValid(d, good, '>')) return __t('קודם כותבים enable, ואז: ', 2212) + good;
+    return typo ? __t('טעות באות אחת. כותבים: ', 2216) + pre + good : ''
   }
   /* a configuration command: does it belong to another mode? (76-cli-modes.js) */
   if (dw) return '';
-  if (md == '>' && !cWhere(d, c).includes('>') && cWhere(d, c).includes('#')) return __t('קודם כותבים enable, ואז: ', 2211) + c;
+  if (md == '>' && !cWhere(d, c).includes('>') && cWhere(d, c).includes('#')) return __t('קודם כותבים enable, ואז: ', 2212) + c;
   if (md == 'a') {
     const ext = isExt(m.aid);
-    if (!ext && /^(\d+\s+)?(permit|deny)\s+(ip|tcp|udp|icmp|ospf|eigrp|gre|esp)\s/i.test(c)) return __t('ACL רגיל (standard) בודק רק את כתובת המקור. לפרוטוקול, יעד ופורט צריך: ip access-list extended NAME', 2216);
-    if (ext && /^(\d+\s+)?(permit|deny)\s+(any|host\s+\S+|\d+\.\S+(\s+\d+\.\S+)?)$/i.test(c)) return __t('ב-ACL מורחב (extended) כותבים פרוטוקול, מקור ויעד, למשל: permit ip any any', 2217)
+    if (!ext && /^(\d+\s+)?(permit|deny)\s+(ip|tcp|udp|icmp|ospf|eigrp|gre|esp)\s/i.test(c)) return __t('ACL רגיל (standard) בודק רק את כתובת המקור. לפרוטוקול, יעד ופורט צריך: ip access-list extended NAME', 2217);
+    if (ext && /^(\d+\s+)?(permit|deny)\s+(any|host\s+\S+|\d+\.\S+(\s+\d+\.\S+)?)$/i.test(c)) return __t('ב-ACL מורחב (extended) כותבים פרוטוקול, מקור ויעד, למשל: permit ip any any', 2218)
   }
   const W = modeWrong(d, c);
   return W ? modeHint(d, c, W) : ''
@@ -18916,6 +18943,15 @@ function runHints(d, line, next) {
     if (h) {
       const pr = md == 'x' ? promptText(d) : cPrompt(d, m);
       out(d, pr + ' ' + c + '\n' + ' '.repeat(pr.length + 1) + '^\n' + CARET + '\n' + __t('רמז: ', 59) + h + '\n');
+      return prompt_()
+    }
+  }
+  /* switchport trunk native vlan99: refused also where the command takes free words, so it is never accepted without doing anything */
+  if (m && !m.ask && !m.xp && !m.q && !m.rem && !m.rs) {
+    const dw = md != '>' && md != '#' && /^do\s/i.test(c), sp = hintSpace(d, c.replace(/^do\s+/i, ''), dw ? '#' : md || '>');
+    if (sp) {
+      const pr = echoPr(d), at = [...c.matchAll(/\S+/g)][sp.i + dw].index;
+      out(d, pr + ' ' + c + '\n' + ' '.repeat(pr.length + 1 + at) + '^\n' + CARET + '\n' + __t('רמז: ', 59) + cmdHint(d, line) + '\n');
       return prompt_()
     }
   }
@@ -18949,7 +18985,7 @@ function cmdHardware(d, c, m, say, next) {
     const bad = (m.range || [m.p]).filter(p => typeof p == 'number' && !/ (dot1q|isl)$/.test(xcHas(d, 'interface ' + pname(d, p), 'switchport trunk encapsulation') || ''));
     if (bad.length) {
       bad.forEach(() => say('Command rejected: An interface whose trunk encapsulation is "Auto" can not be configured to "trunk" mode.'));
-      say(__t('רמז: בסוויץ\' 3560 כותבים קודם: switchport trunk encapsulation dot1q', 2218));
+      say(__t('רמז: בסוויץ\' 3560 כותבים קודם: switchport trunk encapsulation dot1q', 2219));
       return true
     }
   }
@@ -18977,10 +19013,10 @@ function ipKind(ip, mask) {
 function hostIpErr(ip, mask) {
   const k = ipKind(ip, mask);
   if (!k) return '';
-  const head = __t('לא ניתן לתת את הכתובת ', 2219) + ip + __t(' לציוד קצה: ', 2220);
-  if (k == 'class') return head + __t('היא שמורה לשימוש מיוחד.', 2221);
+  const head = __t('לא ניתן לתת את הכתובת ', 2220) + ip + __t(' לציוד קצה: ', 2221);
+  if (k == 'class') return head + __t('היא שמורה לשימוש מיוחד.', 2222);
   const net = (num(ip) & num(mask)) >>> 0, bc = (net | ~num(mask)) >>> 0;
-  return head + (k == 'net' ? __t('זו כתובת הרשת עצמה.', 2222) : __t('זו כתובת ה-broadcast של הרשת.', 2223)) + __t(' במסכה ', 2224) + mask + __t(' אפשר מ-', 2225) + ipText(net + 1) + __t(' עד ', 2226) + ipText(bc - 1) + '.'
+  return head + (k == 'net' ? __t('זו כתובת הרשת עצמה.', 2223) : __t('זו כתובת ה-broadcast של הרשת.', 2224)) + __t(' במסכה ', 2225) + mask + __t(' אפשר מ-', 2226) + ipText(net + 1) + __t(' עד ', 2227) + ipText(bc - 1) + '.'
 }
 /* runs before the handler that saves the field (06-actions.js) */
 $('#side').addEventListener('change', e => {
@@ -19006,7 +19042,7 @@ function cmdBadAddress(d, c, m, say, next) {
   if (r && ipKind(r[1], r[2])) {
     const k = ipKind(r[1], r[2]);
     say(k == 'class' ? 'Not a valid host address - ' + r[1] : 'Bad mask /' + maskLen(r[2]) + ' for address ' + r[1]);
-    if (k != 'class') say(k == 'net' ? __t('רמז: זו כתובת הרשת עצמה, אי אפשר לתת אותה לממשק', 2227) : __t('רמז: זו כתובת ה-broadcast של הרשת, אי אפשר לתת אותה לממשק', 2228));
+    if (k != 'class') say(k == 'net' ? __t('רמז: זו כתובת הרשת עצמה, אי אפשר לתת אותה לממשק', 2228) : __t('רמז: זו כתובת ה-broadcast של הרשת, אי אפשר לתת אותה לממשק', 2229));
     return true
   }
   return next(d, c, m, say)
@@ -19018,17 +19054,17 @@ document.head.insertAdjacentHTML('beforeend', "<style>#modeb { font-size: 11px; 
    mPath(d, key) = the commands that lead to a mode.        MNAME = the name of each mode.
    Used by: ? (helpPool), the hints (cmdHint in 73), refusing a command of another mode (cmdModeBad), the "commands here" window. */
 const MNAME = {
-  '>': __t('מצב משתמש', 2229), '#': __t('מצב מנהל (privileged)', 2230), c: __t('הגדרות כלליות', 2231), i: __t('הגדרת ממשק', 2232), l: __t('הגדרת קו (console / vty)', 2233), v: __t('הגדרת VLAN', 2234), d: __t('מאגר כתובות DHCP', 2235), a: __t('רשימת גישה (ACL)', 2236),
-  'r:ospf': __t('ניתוב OSPF', 2237), 'r:rip': __t('ניתוב RIP', 2238), 'r:eigrp': __t('ניתוב EIGRP', 2239), 'r:ospf3': __t('ניתוב OSPFv3 (IPv6)', 2240), 'x:bgp': __t('ניתוב BGP', 2241), 'x:bgpaf': __t('BGP: משפחת כתובות', 2242), 'x:isis': __t('ניתוב IS-IS / OSPFv3', 2243),
-  'x:eign': __t('EIGRP עם שם', 2244), 'x:eigaf': __t('EIGRP: משפחת כתובות', 2245), 'x:rip6': __t('ניתוב RIPng (IPv6)', 2246), 'x:eig6': __t('ניתוב EIGRP ל-IPv6', 2247), 'x:vif': __t('ממשק לוגי (Tunnel / Port-channel)', 2248),
-  'x:acl6': __t('רשימת גישה IPv6', 2249), 'x:macacl': __t('רשימת גישה לפי MAC', 2250), 'x:arpacl': __t('רשימת גישה ARP', 2251), 'x:vmap': 'VLAN access-map', 'x:dhcp6': __t('מאגר DHCPv6', 2252), 'x:mst': __t('הגדרת MST', 2253), 'x:rmap': 'route-map',
-  'x:cmap': 'QoS: class-map', 'x:pmap': 'QoS: policy-map', 'x:pmapc': __t('QoS: class בתוך policy-map', 2254), 'x:pmt': 'parameter-map', 'x:trange': __t('טווח זמן', 2255), 'x:track': __t('מעקב (track)', 2256), 'x:sla': 'IP SLA', 'x:slae': __t('IP SLA: הבדיקה עצמה', 2257),
-  'x:keych': 'key chain', 'x:key': __t('key chain: מפתח', 2258), 'x:vrf': 'VRF', 'x:vrfaf': __t('VRF: משפחת כתובות', 2259), 'x:radius': __t('שרת RADIUS', 2260), 'x:tacacs': __t('שרת TACACS+', 2261), 'x:aaag': __t('קבוצת שרתי AAA', 2262), 'x:view': __t('תצוגת CLI (parser view)', 2263),
-  'x:archive': __t('ארכיון הגדרות', 2264), 'x:archlog': __t('ארכיון: רישום שינויים', 2265), 'x:eem': 'EEM applet', 'x:kronp': __t('kron: רשימת פקודות', 2266), 'x:krono': __t('kron: תזמון', 2267), 'x:flowe': 'NetFlow: exporter', 'x:flowr': 'NetFlow: record', 'x:flowm': 'NetFlow: monitor',
-  'x:isakmp': __t('VPN: מדיניות ISAKMP', 2268), 'x:isag': __t('VPN: קבוצת לקוחות', 2269), 'x:isapr': __t('VPN: פרופיל ISAKMP', 2270), 'x:ckr': 'VPN: keyring', 'x:tset': 'VPN: transform-set', 'x:cmapx': 'VPN: crypto map', 'x:cdyn': 'VPN: dynamic-map', 'x:ipsecp': __t('VPN: פרופיל IPsec', 2271),
-  'x:ik2p': 'IKEv2: proposal', 'x:ik2pol': 'IKEv2: policy', 'x:ik2key': 'IKEv2: keyring', 'x:ik2prof': 'IKEv2: profile', 'x:ptp': __t('תעודות (trustpoint)', 2272), 'x:zone': __t('חומת אש: zone', 2273), 'x:zpair': __t('חומת אש: zone-pair', 2274),
-  'x:ognet': __t('קבוצת כתובות (object-group)', 2275), 'x:ogsvc': __t('קבוצת שירותים (object-group)', 2276), 'x:rag': 'RA Guard', 'x:dtrk': 'device-tracking', 'x:vconf': __t('הגדרות VLAN (vlan configuration)', 2277), 'x:npol': 'network-policy',
-  'x:tsvc': __t('טלפוניה (CME)', 2278), 'x:edn': __t('טלפוניה: מספר', 2279), 'x:eph': __t('טלפוניה: מכשיר', 2280), 'x:dpeer': __t('טלפוניה: dial-peer', 2281), 'x:vport': __t('טלפוניה: יציאת קול', 2282), 'x:sip': __t('טלפוניה: SIP', 2283), 'x:gw': __t('טלפוניה: gateway', 2284),
+  '>': __t('מצב משתמש', 2230), '#': __t('מצב מנהל (privileged)', 2231), c: __t('הגדרות כלליות', 2232), i: __t('הגדרת ממשק', 2233), l: __t('הגדרת קו (console / vty)', 2234), v: __t('הגדרת VLAN', 2235), d: __t('מאגר כתובות DHCP', 2236), a: __t('רשימת גישה (ACL)', 2237),
+  'r:ospf': __t('ניתוב OSPF', 2238), 'r:rip': __t('ניתוב RIP', 2239), 'r:eigrp': __t('ניתוב EIGRP', 2240), 'r:ospf3': __t('ניתוב OSPFv3 (IPv6)', 2241), 'x:bgp': __t('ניתוב BGP', 2242), 'x:bgpaf': __t('BGP: משפחת כתובות', 2243), 'x:isis': __t('ניתוב IS-IS / OSPFv3', 2244),
+  'x:eign': __t('EIGRP עם שם', 2245), 'x:eigaf': __t('EIGRP: משפחת כתובות', 2246), 'x:rip6': __t('ניתוב RIPng (IPv6)', 2247), 'x:eig6': __t('ניתוב EIGRP ל-IPv6', 2248), 'x:vif': __t('ממשק לוגי (Tunnel / Port-channel)', 2249),
+  'x:acl6': __t('רשימת גישה IPv6', 2250), 'x:macacl': __t('רשימת גישה לפי MAC', 2251), 'x:arpacl': __t('רשימת גישה ARP', 2252), 'x:vmap': 'VLAN access-map', 'x:dhcp6': __t('מאגר DHCPv6', 2253), 'x:mst': __t('הגדרת MST', 2254), 'x:rmap': 'route-map',
+  'x:cmap': 'QoS: class-map', 'x:pmap': 'QoS: policy-map', 'x:pmapc': __t('QoS: class בתוך policy-map', 2255), 'x:pmt': 'parameter-map', 'x:trange': __t('טווח זמן', 2256), 'x:track': __t('מעקב (track)', 2257), 'x:sla': 'IP SLA', 'x:slae': __t('IP SLA: הבדיקה עצמה', 2258),
+  'x:keych': 'key chain', 'x:key': __t('key chain: מפתח', 2259), 'x:vrf': 'VRF', 'x:vrfaf': __t('VRF: משפחת כתובות', 2260), 'x:radius': __t('שרת RADIUS', 2261), 'x:tacacs': __t('שרת TACACS+', 2262), 'x:aaag': __t('קבוצת שרתי AAA', 2263), 'x:view': __t('תצוגת CLI (parser view)', 2264),
+  'x:archive': __t('ארכיון הגדרות', 2265), 'x:archlog': __t('ארכיון: רישום שינויים', 2266), 'x:eem': 'EEM applet', 'x:kronp': __t('kron: רשימת פקודות', 2267), 'x:krono': __t('kron: תזמון', 2268), 'x:flowe': 'NetFlow: exporter', 'x:flowr': 'NetFlow: record', 'x:flowm': 'NetFlow: monitor',
+  'x:isakmp': __t('VPN: מדיניות ISAKMP', 2269), 'x:isag': __t('VPN: קבוצת לקוחות', 2270), 'x:isapr': __t('VPN: פרופיל ISAKMP', 2271), 'x:ckr': 'VPN: keyring', 'x:tset': 'VPN: transform-set', 'x:cmapx': 'VPN: crypto map', 'x:cdyn': 'VPN: dynamic-map', 'x:ipsecp': __t('VPN: פרופיל IPsec', 2272),
+  'x:ik2p': 'IKEv2: proposal', 'x:ik2pol': 'IKEv2: policy', 'x:ik2key': 'IKEv2: keyring', 'x:ik2prof': 'IKEv2: profile', 'x:ptp': __t('תעודות (trustpoint)', 2273), 'x:zone': __t('חומת אש: zone', 2274), 'x:zpair': __t('חומת אש: zone-pair', 2275),
+  'x:ognet': __t('קבוצת כתובות (object-group)', 2276), 'x:ogsvc': __t('קבוצת שירותים (object-group)', 2277), 'x:rag': 'RA Guard', 'x:dtrk': 'device-tracking', 'x:vconf': __t('הגדרות VLAN (vlan configuration)', 2278), 'x:npol': 'network-policy',
+  'x:tsvc': __t('טלפוניה (CME)', 2279), 'x:edn': __t('טלפוניה: מספר', 2280), 'x:eph': __t('טלפוניה: מכשיר', 2281), 'x:dpeer': __t('טלפוניה: dial-peer', 2282), 'x:vport': __t('טלפוניה: יציאת קול', 2283), 'x:sip': __t('טלפוניה: SIP', 2284), 'x:gw': __t('טלפוניה: gateway', 2285),
   'x:ctl': 'controller', 'x:srvi': 'service instance', 'x:ccfg': 'call-home', 'x:red': 'redundancy', 'x:bfdt': 'BFD template'
 };
 /* the prompt between ( ) */
@@ -19097,7 +19133,7 @@ function cWhere(d, line) {
 }
 /* the kinds of device (other than this one) that have the command */
 function cOther(d, line) {
-  return [['rt', '2911', __t('נתב', 862)], ['sw', '3650', __t("סוויץ' L3 (3650)", 2285)], ['sw', '2960', __t("סוויץ' 2960", 2286)]].filter(([t, md]) => {
+  return [['rt', '2911', __t('נתב', 862)], ['sw', '3650', __t("סוויץ' L3 (3650)", 2286)], ['sw', '2960', __t("סוויץ' 2960", 2287)]].filter(([t, md]) => {
     const f = { id: -1, t, model: md, name: 'X', if: [], sw: {}, routes: [], vlans: {} };
     return mDev(f) != mDev(d) && mHave(f).some(k => { try { return mValid(f, k, line) } catch (e) { return false } })
   }).map(x => x[2])
@@ -19139,17 +19175,17 @@ function modeHint(d, line, W) {
   const cur = mKey(d), md = cur[0];
   if (!W.length) {
     const o = cOther(d, line);
-    return o.length ? __t('הפקודה הזו לא קיימת בציוד הזה. היא קיימת ב: ', 2287) + o.join(', ') : ''
+    return o.length ? __t('הפקודה הזו לא קיימת בציוד הזה. היא קיימת ב: ', 2288) + o.join(', ') : ''
   }
   let L = W.filter(k => k != '>' && k != '#').sort((a, b) => MORDER(a) - MORDER(b));
   if (!L.length) return '';
-  if (L.includes('c')) return (md == '>' ? __t('זו פקודת הגדרה. קודם כותבים enable ואז conf t, ואז: ', 2288) : __t('זו פקודת הגדרה. קודם כותבים conf t, ואז: ', 2289)) + line.trim();
+  if (L.includes('c')) return (md == '>' ? __t('זו פקודת הגדרה. קודם כותבים enable ואז conf t, ואז: ', 2289) : __t('זו פקודת הגדרה. קודם כותבים conf t, ואז: ', 2290)) + line.trim();
   if (L.includes('i')) L = ['i'];
   /* the usual modes first; the rare ones only when nothing else has the command */
   if (L.some(k => MORDER(k) <= MORDER('x:cmap'))) L = L.filter(k => MORDER(k) <= MORDER('x:cmap'));
   const one = k => MNAME[k] + ' \u200e' + mPrompt(k) + '\u200e', go = k => mSteps(d, k, md).join(' → ');
-  if (L.length == 1) return __t('הפקודה שייכת למצב: ', 2290) + one(L[0]) + __t('. נכנסים עם: ', 2291) + go(L[0]);
-  return __t('הפקודה שייכת לכמה מצבים: ', 2292) + L.slice(0, 3).map(k => MNAME[k] + ' (' + go(k) + ')').join(', ') + (L.length > 3 ? '…' : '')
+  if (L.length == 1) return __t('הפקודה שייכת למצב: ', 2291) + one(L[0]) + __t('. נכנסים עם: ', 2292) + go(L[0]);
+  return __t('הפקודה שייכת לכמה מצבים: ', 2293) + L.slice(0, 3).map(k => MNAME[k] + ' (' + go(k) + ')').join(', ') + (L.length > 3 ? '…' : '')
 }
 /* the modes that open this one: IOS takes their commands here too ("class B" inside class A) */
 const mUp = k => k[0] != 'x' ? [] : CLINES.filter(([q, , l]) => q != 'c' && q != 'i' && l.endsWith('> ' + k.slice(2))).map(x => x[0]);
@@ -19157,7 +19193,7 @@ const mUp = k => k[0] != 'x' ? [] : CLINES.filter(([q, , l]) => q != 'c' && q !=
 function modeWrong(d, line) {
   const m = modes[d.id], cur = mKey(d);
   if (d.t != 'rt' && d.t != 'sw' || m && (m.ask || m.xp || m.q || m.rem || m.rs) || /[?|;]/.test(line) || /^(do|exit|end|\S+:$)( |$)/i.test(line)) return null;
-  if (check(line.trim(), d).err == 'amb' || tabInc(d, line.trim())) return null;
+  if (check(line.trim(), d).err == 'amb' || tabInc(d, line.trim()) || hintSpace(d, line.trim(), m?.m || '>')) return null;
   const W = cWhere(d, line);
   /* "no speed 100", "no log config": a command that is right here (or one mode up) is right with "no" too */
   const up = mUp(cur), pos = line.trim().replace(/^no\s+/i, '');
@@ -19219,7 +19255,7 @@ function modesOpen(d, key0) {
   document.getElementById('modebox')?.remove();
   const box = document.createElement('div'), here = mKey(d);
   box.id = 'modebox';
-  box.innerHTML = __T(2293)`<div class="lbox" role="dialog" aria-label="מצבים ופקודות"><div class="lhead"><b>מצבים ופקודות</b><input id="mq" type="search" placeholder="חיפוש פקודה בכל המצבים" spellcheck="false" autocapitalize="off"><button id="mclose" title="סגירה" aria-label="סגירה">✕</button></div>
+  box.innerHTML = __T(2294)`<div class="lbox" role="dialog" aria-label="מצבים ופקודות"><div class="lhead"><b>מצבים ופקודות</b><input id="mq" type="search" placeholder="חיפוש פקודה בכל המצבים" spellcheck="false" autocapitalize="off"><button id="mclose" title="סגירה" aria-label="סגירה">✕</button></div>
 <div class="mcols"><nav></nav><div class="mbody"></div></div></div>`;
   document.body.append(box);
   const nav = box.querySelector('nav'), body = box.querySelector('.mbody'), q = box.querySelector('#mq'), keys = mHave(d);
@@ -19229,10 +19265,10 @@ function modesOpen(d, key0) {
     key = k;
     const path = mPath(d, k), R = mRows(d, k), top = (MTOP[k] || []).filter(t => mValid(d, k, mSample(d, t.replace('LINE', 'text'))));
     nav.innerHTML = keys.map(x => `<button data-m="${x}" class="${x == k ? 'on' : ''}"><span>${x == here ? '📍 ' : ''}${esc(MNAME[x])}</span><code dir="ltr">${esc(mPrompt(x))}</code></button>`).join('');
-    body.innerHTML = `<h3>${esc(MNAME[k])} ${k == here ? __t('<i>אתם כאן</i>', 2294) : ''}</h3><p><code dir="ltr">${esc(k == here ? promptText(d).trim() : d.name + mPrompt(k))}</code></p>` +
-      (path.length ? __T(2295)`<p>איך נכנסים: <code dir="ltr">${path.map(esc).join(' → ')}</code></p>` : '') +
-      `<p>${k == '>' ? __t('יוצאים עם exit.', 2296) : k == '#' ? __t('חוזרים למצב משתמש עם disable.', 2297) : __t('exit חוזר צעד אחד אחורה, ו-end (או Ctrl+Z) חוזר למצב מנהל.', 2298)}</p>` +
-      (top.length ? __t('<h4>הנפוצות</h4>', 2299) + top.map(r => row(r, k)).join('') : '') + __T(2300)`<h4>כל הפקודות במצב הזה <small>${R.length}</small></h4>` + R.map(r => row(r, k)).join('');
+    body.innerHTML = `<h3>${esc(MNAME[k])} ${k == here ? __t('<i>אתם כאן</i>', 2295) : ''}</h3><p><code dir="ltr">${esc(k == here ? promptText(d).trim() : d.name + mPrompt(k))}</code></p>` +
+      (path.length ? __T(2296)`<p>איך נכנסים: <code dir="ltr">${path.map(esc).join(' → ')}</code></p>` : '') +
+      `<p>${k == '>' ? __t('יוצאים עם exit.', 2297) : k == '#' ? __t('חוזרים למצב משתמש עם disable.', 2298) : __t('exit חוזר צעד אחד אחורה, ו-end (או Ctrl+Z) חוזר למצב מנהל.', 2299)}</p>` +
+      (top.length ? __t('<h4>הנפוצות</h4>', 2300) + top.map(r => row(r, k)).join('') : '') + __T(2301)`<h4>כל הפקודות במצב הזה <small>${R.length}</small></h4>` + R.map(r => row(r, k)).join('');
     body.scrollTop = 0;
     nav.querySelector('.on')?.scrollIntoView({ block: 'nearest' })
   };
@@ -19246,7 +19282,7 @@ function modesOpen(d, key0) {
     const rank = x => (x[1].toLowerCase().replace(/^no /, '').startsWith(t[0]) ? 0 : 2) + (x[0] == here ? 0 : 1);
     L.sort((a, b) => rank(a) - rank(b) || MORDER(a[0]) - MORDER(b[0]));
     let last = '';
-    body.innerHTML = (L.length ? '' : __t('<p>לא נמצאה פקודה כזו בציוד הזה.</p>', 2301)) + L.slice(0, 150).map(([k, r]) => (k != last ? `<h4>${esc(MNAME[last = k])} <code dir="ltr">${esc(mPrompt(k))}</code></h4>` : '') + row(r, k)).join('') + (L.length > 150 ? __t('<p>יש עוד תוצאות. כתבו עוד אותיות.</p>', 2302) : '')
+    body.innerHTML = (L.length ? '' : __t('<p>לא נמצאה פקודה כזו בציוד הזה.</p>', 2302)) + L.slice(0, 150).map(([k, r]) => (k != last ? `<h4>${esc(MNAME[last = k])} <code dir="ltr">${esc(mPrompt(k))}</code></h4>` : '') + row(r, k)).join('') + (L.length > 150 ? __t('<p>יש עוד תוצאות. כתבו עוד אותיות.</p>', 2303) : '')
   };
   const close = () => { box.remove(); $('#cmd')?.focus() };
   q.oninput = find;
@@ -19280,7 +19316,7 @@ prompt_ = function() {
   if (!b) {
     b = document.createElement('button');
     b.id = 'modeb';
-    b.title = __t('באיזה מצב אתם, ומה אפשר לכתוב כאן', 2303);
+    b.title = __t('באיזה מצב אתם, ומה אפשר לכתוב כאן', 2304);
     b.onclick = () => { const x = cur(); if (x) modesOpen(x) };
     e.after(b)
   }
@@ -19469,8 +19505,8 @@ const ICONS = {
   theme: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',
   settings: 'M10.3 4.3c.4-1.8 2.9-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.6c1.8.4 1.8 2.9 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.8 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-2.9 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.8-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-2.9 0-3.4a1.7 1.7 0 0 0 1-2.6c-.9-1.5.8-3.3 2.4-2.4c1 .6 2.3.1 2.6-1.1M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0'
 };
-const TIPS = { feedback: __t('דיווח על באג או הצעת רעיון', 2304), share: __t('שיתוף מעבדה בקישור / פתיחה מקישור', 2305), learn: __t('למידה: תרגילים, מצא את התקלה, Subnetting', 2306), undo: __t('ביטול (Ctrl+Z)', 2307), del: __t('מחיקה', 2308), cable: __t('כבלים', 2309), pdub: __t('פינג מהיר', 2310), simb: __t('סימולציה', 2311), audit: __t('בדיקת מעבדה', 74), write: __t('כתיבה (N)', 2312), demo: __t('רשת לדוגמה', 2313), open: __t('פתיחת קובץ pkt', 2314), imp: __t('ייבוא', 2315), exp: __t('ייצוא', 2316), reset: __t('איפוס מעבדה', 41), arr: __t('התאמת סרגל: סידור והסתרה של כפתורים', 2317), theme: __t('מצב כהה / בהיר', 2318), settings: __t('הגדרות', 2319) };
-const LABELS = { feedback: __t('משוב', 2320), share: __t('שיתוף', 2321), learn: __t('למידה', 2322), undo: LANG == 'en' ? 'Undo' : __t('ביטול', 31), del: __t('מחיקה', 2308), cable: __t('כבלים', 2309), pdub: __t('פינג', 2323), simb: __t('סימולציה', 2311), audit: __t('בדיקה', 2324), write: __t('כתיבה', 90), demo: __t('רשת לדוגמה', 2313), open: __t('פתיחה', 2325), imp: __t('ייבוא', 2315), exp: __t('ייצוא', 2316), reset: __t('איפוס', 112), arr: __t('התאמת סרגל', 2326), theme: __t('כהה / בהיר', 2327), settings: __t('הגדרות', 2319) };
+const TIPS = { feedback: __t('דיווח על באג או הצעת רעיון', 2305), share: __t('שיתוף מעבדה בקישור / פתיחה מקישור', 2306), learn: __t('למידה: תרגילים, מצא את התקלה, Subnetting', 2307), undo: __t('ביטול (Ctrl+Z)', 2308), del: __t('מחיקה', 2309), cable: __t('כבלים', 2310), pdub: __t('פינג מהיר', 2311), simb: __t('סימולציה', 2312), audit: __t('בדיקת מעבדה', 74), write: __t('כתיבה (N)', 2313), demo: __t('רשת לדוגמה', 2314), open: __t('פתיחת קובץ pkt', 2315), imp: __t('ייבוא', 2316), exp: __t('ייצוא', 2317), reset: __t('איפוס מעבדה', 41), arr: __t('התאמת סרגל: סידור והסתרה של כפתורים', 2318), theme: __t('מצב כהה / בהיר', 2319), settings: __t('הגדרות', 2320) };
+const LABELS = { feedback: __t('משוב', 2321), share: __t('שיתוף', 2322), learn: __t('למידה', 2323), undo: LANG == 'en' ? 'Undo' : __t('ביטול', 31), del: __t('מחיקה', 2309), cable: __t('כבלים', 2310), pdub: __t('פינג', 2324), simb: __t('סימולציה', 2312), audit: __t('בדיקה', 2325), write: __t('כתיבה', 90), demo: __t('רשת לדוגמה', 2314), open: __t('פתיחה', 2326), imp: __t('ייבוא', 2316), exp: __t('ייצוא', 2317), reset: __t('איפוס', 112), arr: __t('התאמת סרגל', 2327), theme: __t('כהה / בהיר', 2328), settings: __t('הגדרות', 2320) };
 const iconUrl = d => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='${d}'/></svg>`)}")`;
 
 function designTopBar() {
@@ -19511,13 +19547,13 @@ function designTopBar() {
 }
 
 /* --- equipment bar: big colored device buttons, click or drag onto the canvas --- */
-const PAL = { pc: [__t('מחשב', 2328), 'PC'], sv: [__t('שרת', 2329), 'Server'], sw: [__t("סוויץ'", 863), ''], rt: [__t('נתב', 862), ''] };
+const PAL = { pc: [__t('מחשב', 2329), 'PC'], sv: [__t('שרת', 2330), 'Server'], sw: [__t("סוויץ'", 863), ''], rt: [__t('נתב', 862), ''] };
 
 /* the bar holds the kinds the user works with (a click adds the device at once);
    "עוד" opens the list of all kinds beside it (left in Hebrew, right in English); ✎ chooses which kinds are in the bar */
-const PALINFO = { pclap: [__t('מחשב נייד', 2330), 'Laptop'], pcprn: [__t('מדפסת', 2331), 'Printer'], pc: [__t('מחשב', 2328), 'PC'], sw2960: ['2960', 'L2'], sw3560: ['3560', 'L3 + ISL'], sw3650: ['3650', 'L3'],
-  rt1941: ['1941', '2 × g0/N'], rt2901: ['2901', '2 × g0/N'], rt2911: ['2911', '3 × g0/N'], rt4321: ['4321', '2 × g0/0/N'], rt4331: ['4331', '3 × g0/0/N'], sv: [__t('שרת', 2329), 'Server'] };
-const PALHEAD = { pc: __t('ציוד קצה', 2332), sw: __t("סוויצ'ים", 414), rt: __t('נתבים', 415) };
+const PALINFO = { pclap: [__t('מחשב נייד', 2331), 'Laptop'], pcprn: [__t('מדפסת', 2332), 'Printer'], pc: [__t('מחשב', 2329), 'PC'], sw2960: ['2960', 'L2'], sw3560: ['3560', 'L3 + ISL'], sw3650: ['3650', 'L3'],
+  rt1941: ['1941', '2 × g0/N'], rt2901: ['2901', '2 × g0/N'], rt2911: ['2911', '3 × g0/N'], rt4321: ['4321', '2 × g0/0/N'], rt4331: ['4331', '3 × g0/0/N'], sv: [__t('שרת', 2330), 'Server'] };
+const PALHEAD = { pc: __t('ציוד קצה', 2333), sw: __t("סוויצ'ים", 414), rt: __t('נתבים', 415) };
 const palPic = (t, k) => `<svg viewBox="-44 -26 88 52"><g fill="var(--${t}-f)" stroke="var(--${t}-s)" stroke-width="2.5">${ICON[k] || ICON[t]}</g></svg>`;
 
 function designPalette() {
@@ -19526,10 +19562,10 @@ function designPalette() {
   pal.id = 'palette';
   fly.id = 'palfly';
   fly.hidden = true;
-  pal.innerHTML = __t('<div class="pt"><span>ציוד</span><button id="paledit" title="הוספה או הסרה של ציוד בסרגל" aria-label="עריכת סרגל הציוד">✎</button><button id="palsize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 6l6 6-6 6M5 6l6 6-6 6"/></svg></button></div>', 2333);
+  pal.innerHTML = __t('<div class="pt"><span>ציוד</span><button id="paledit" title="הוספה או הסרה של ציוד בסרגל" aria-label="עריכת סרגל הציוד">✎</button><button id="palsize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 6l6 6-6 6M5 6l6 6-6 6"/></svg></button></div>', 2334);
   svg.before(stage);
   stage.append(pal, svg, fly);
-  stage.insertAdjacentHTML('beforeend', __t('<div id="mini" hidden title="מפה: לחצו או גררו כדי לזוז"><svg></svg></div>', 2334));
+  stage.insertAdjacentHTML('beforeend', __t('<div id="mini" hidden title="מפה: לחצו או גררו כדי לזוז"><svg></svg></div>', 2335));
   /* cables: the first button of the bar */
   const cb = $('#cable');
   cb.classList.remove('off');
@@ -19554,9 +19590,9 @@ function designPalette() {
   let moved = false;
   const more = document.createElement('button');
   more.id = 'palmore';
-  more.innerHTML = __t('<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg><span>עוד ציוד</span>', 2335);
-  more.title = __t('כל סוגי הציוד', 2336);
-  more.setAttribute('aria-label', __t('כל סוגי הציוד', 2336));
+  more.innerHTML = __t('<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg><span>עוד ציוד</span>', 2336);
+  more.title = __t('כל סוגי הציוד', 2337);
+  more.setAttribute('aria-label', __t('כל סוגי הציוד', 2337));
   more.setAttribute('aria-haspopup', 'true');
   more.setAttribute('aria-expanded', 'false');
   pal.append(more);
@@ -19567,13 +19603,13 @@ function designPalette() {
       const m = master(k), t = m.dataset.add, i = PALINFO[k], g = document.createElement('button'), model = t == 'sw' || t == 'rt';
       g.dataset.p = k;
       g.dataset.g = t;
-      g.title = editing() ? __t('גררו כדי להזיז, לחצו כדי להסיר', 2337) : __t('לחצו או גררו אל המסך', 2338);
+      g.title = editing() ? __t('גררו כדי להזיז, לחצו כדי להסיר', 2338) : __t('לחצו או גררו אל המסך', 2339);
       g.innerHTML = palPic(t, m.dataset.kind) + `<span>${model ? PAL[t][0] : i[0]}</span><small${model ? ' class="mdl"' : ''}>${model ? i[0] : i[1]}</small>`;
       g.setAttribute('aria-label', model ? PAL[t][0] + ' ' + i[0] : i[0]);
       g.onclick = () => moved ? 0 : editing() ? pin(k) : (close(), m.click());
       more.before(g)
     });
-    all.forEach(b => { b.classList.toggle('pinned', pins.includes(pkey(b))); b.title = !editing() ? __t('לחצו או גררו אל המסך', 2338) : pins.includes(pkey(b)) ? __t('הסרה מהסרגל', 2339) : __t('הוספה לסרגל', 2340) })
+    all.forEach(b => { b.classList.toggle('pinned', pins.includes(pkey(b))); b.title = !editing() ? __t('לחצו או גררו אל המסך', 2339) : pins.includes(pkey(b)) ? __t('הסרה מהסרגל', 2340) : __t('הוספה לסרגל', 2341) })
   };
   const pin = k => {
     if (pins.includes(k)) pins = pins.filter(x => x != k);
@@ -19606,7 +19642,7 @@ function designPalette() {
     b.innerHTML = palPic(t, b.dataset.kind) + `<span>${PALINFO[k][0]}</span><small dir="ltr">${PALINFO[k][1]}</small>`;
     fly.append(b)
   });
-  fly.insertAdjacentHTML('afterbegin', __t('<div class="pfe">לחצו על סוג כדי להוסיף אותו לסרגל או להסיר אותו. כדי לשנות את הסדר, גררו את הציוד בסרגל למעלה או למטה. בסיום לוחצים "סיום".</div>', 2341));
+  fly.insertAdjacentHTML('afterbegin', __t('<div class="pfe">לחצו על סוג כדי להוסיף אותו לסרגל או להסיר אותו. כדי לשנות את הסדר, גררו את הציוד בסרגל למעלה או למטה. בסיום לוחצים "סיום".</div>', 2342));
   fly.addEventListener('click', e => {
     const b = e.target.closest('[data-add]');
     if (!b || !editing()) return;
@@ -19622,7 +19658,7 @@ function designPalette() {
   /* small bar: icons only */
   const small = on => {
     pal.classList.toggle('small', on);
-    const b = $('#palsize'), s = on ? __t('הגדלת סרגל הציוד', 2342) : __t('הקטנת סרגל הציוד', 2343);
+    const b = $('#palsize'), s = on ? __t('הגדלת סרגל הציוד', 2343) : __t('הקטנת סרגל הציוד', 2344);
     b.title = s;
     b.setAttribute('aria-label', s);
     editLabel();
@@ -19808,7 +19844,7 @@ function dhcpAsk(d) {
   d.gw = '';
   d.dns = '';
   save();
-  return 'DHCP failed. APIPA is being used: ' + f.ip + __t('\nרמז: אף שרת לא נתן כתובת. בדקו שהכבל מחובר ושבנתב מוגדר pool לרשת של המחשב:\n  ip dhcp pool LAN\n   network 192.168.1.0 255.255.255.0\n   default-router 192.168.1.254', 2344)
+  return 'DHCP failed. APIPA is being used: ' + f.ip + __t('\nרמז: אף שרת לא נתן כתובת. בדקו שהכבל מחובר ושבנתב מוגדר pool לרשת של המחשב:\n  ip dhcp pool LAN\n   network 192.168.1.0 255.255.255.0\n   default-router 192.168.1.254', 2345)
 }
 /* DHCP mode and still no real address: ask again (a cable or a pool may have been added since) */
 function dhcpRetry(d) {
@@ -19821,12 +19857,12 @@ function ipModeUI(d) {
   const ipIn = $('#side input[data-k="ip"]'), dh = $('#dh');
   if (dh) dh.hidden = true;
   if (!ipIn) return;
-  ipIn.closest('label').insertAdjacentHTML('beforebegin', __T(2346)`<div id="ipmode" role="radiogroup" aria-label="הגדרת כתובת IP"><span>הגדרת IP</span>
+  ipIn.closest('label').insertAdjacentHTML('beforebegin', __T(2347)`<div id="ipmode" role="radiogroup" aria-label="הגדרת כתובת IP"><span>הגדרת IP</span>
     <label><input type="radio" name="ipm" value="static" ${d.dhcpOn ? '' : 'checked'}> ידני (Static)</label>
-    <label><input type="radio" name="ipm" value="dhcp" ${d.dhcpOn ? 'checked' : ''}> DHCP</label>${d.dhcpOn ? __t('<button id="renew" title="לבקש כתובת מחדש מהשרת">חידוש</button>', 2345) : ''}</div>`);
+    <label><input type="radio" name="ipm" value="dhcp" ${d.dhcpOn ? 'checked' : ''}> DHCP</label>${d.dhcpOn ? __t('<button id="renew" title="לבקש כתובת מחדש מהשרת">חידוש</button>', 2346) : ''}</div>`);
   if (d.dhcpOn) ['ip', 'mask', 'gw', 'dns'].forEach(k => {
     const i = $('#side input[data-k="' + k + '"]');
-    if (i) { i.readOnly = true; i.classList.add('auto'); i.title = __t('הכתובת מגיעה מ-DHCP', 2347) }
+    if (i) { i.readOnly = true; i.classList.add('auto'); i.title = __t('הכתובת מגיעה מ-DHCP', 2348) }
   })
 }
 $('#side').addEventListener('change', e => {
@@ -19915,7 +19951,7 @@ function portSummary(d) {
     if (d.t == 'sw' && !up) continue;
     const c = !up ? 'var(--muted)' : off ? 'var(--bad)' : 'var(--t-ok)';
     const ip = d.t == 'rt' ? d.if[p]?.ip : d.sw?.[p]?.mode == 'trunk' ? 'trunk' : 'vlan ' + (d.sw?.[p]?.vlan || 1);
-    rows.push(`<div class="r"><span>${pname(d, p)}</span><span><i style="background:${c}"></i>${esc(off ? __t('כבוי', 1031) : !up ? __t('לא מחובר', 2348) : ip || __t('ללא IP', 2349))}</span></div>`)
+    rows.push(`<div class="r"><span>${pname(d, p)}</span><span><i style="background:${c}"></i>${esc(off ? __t('כבוי', 1031) : !up ? __t('לא מחובר', 2349) : ip || __t('ללא IP', 2350))}</span></div>`)
   }
   return rows.length ? `<div id="ports">${rows.join('')}</div>` : ''
 }
@@ -19982,8 +20018,8 @@ tabs = function() {
     const pen = document.createElement('button');
     pen.className = 'tabpen';
     pen.textContent = '✎';
-    pen.title = __t('שינוי שם המעבדה', 2350);
-    pen.setAttribute('aria-label', __t('שינוי שם המעבדה', 2350));
+    pen.title = __t('שינוי שם המעבדה', 2351);
+    pen.setAttribute('aria-label', __t('שינוי שם המעבדה', 2351));
     pen.onclick = renameTab;
     on.after(pen)
   }
@@ -20140,16 +20176,16 @@ portSummary = function(d) {
   for (let p = 0; p < ports(d); p++) {
     const up = linked(d, p), off = portOff(d, p);
     if (d.t == 'sw' && !up) continue;
-    const info = d.t == 'rt' ? d.if[p]?.ip || __t('ללא IP', 2349) : d.sw?.[p]?.mode == 'trunk' ? 'trunk' : 'vlan ' + (d.sw?.[p]?.vlan || 1);
+    const info = d.t == 'rt' ? d.if[p]?.ip || __t('ללא IP', 2350) : d.sw?.[p]?.mode == 'trunk' ? 'trunk' : 'vlan ' + (d.sw?.[p]?.vlan || 1);
     let c, s, x = '';
-    if (!up) c = 'var(--muted)', s = __t('לא מחובר', 2348), x = info;
+    if (!up) c = 'var(--muted)', s = __t('לא מחובר', 2349), x = info;
     else if (off) c = 'var(--bad)', s = __t('כבוי', 1031);
     else {
       const L = portLight(d, p) || {};
-      if (L.fill == LIGHT.on) c = 'var(--t-ok)', s = __t('דלוק', 2351), x = info;
-      else if (L.fill == LIGHT.stp) c = LIGHT.stp, s = __t('חסום (STP)', 2352), x = info;
-      else if (L.peerOff) c = 'var(--bad)', s = __t('למטה (הצד השני כבוי)', 2353);
-      else c = 'var(--bad)', s = __t('מתחבר...', 2354);
+      if (L.fill == LIGHT.on) c = 'var(--t-ok)', s = __t('דלוק', 2352), x = info;
+      else if (L.fill == LIGHT.stp) c = LIGHT.stp, s = __t('חסום (STP)', 2353), x = info;
+      else if (L.peerOff) c = 'var(--bad)', s = __t('למטה (הצד השני כבוי)', 2354);
+      else c = 'var(--bad)', s = __t('מתחבר...', 2355);
     }
     rows.push(`<div class="r"><span>${pname(d, p)}</span><span><i style="background:${c}"></i>${esc(s)}${x ? ` · <bdi dir="ltr">${esc(x)}</bdi>` : ''}</span></div>`)
   }

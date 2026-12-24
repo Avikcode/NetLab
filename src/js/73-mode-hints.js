@@ -20,11 +20,34 @@ function hintSpell(d, c, md) {
   }
   return null
 }
+/* a missing space: vlan20 -> vlan 20, add10.0.0.1 -> add 10.0.0.1. Only when a command word fits exactly there
+   (names the user made up, passwords, free text and interface names like vlan20 / gi0/1 are left alone). Returns {t: the fixed line, i: which word} or null */
+function hintSpace(d, c, md) {
+  if (/[|?]/.test(c)) return null;
+  const w = c.split(/\s+/), cfg = md != '>' && md != '#';
+  for (let i = 0; i < w.length; i++) {
+    if (i && /^(password|secret|key-string|remark|description|banner|name|hostname|location|contact)$/i.test(w[i - 1])) return null;
+    const r = w[i].match(/^([a-z][a-z-]+)(\d[\d.,:/-]*[a-z]?)$/i);
+    if (!r) continue;
+    const k = r[1].toLowerCase(), t = [...w.slice(0, i), r[1], r[2], ...w.slice(i + 1)];
+    for (const q of cfg && md != 'c' ? [md, 'c'] : [md]) {
+      const wk = helpWalk(d, q, w, i);
+      if (!wk) continue;
+      const L = wk.words.map(x => x.toLowerCase()), free = wk.pool.some(p => pt(p, i) == '*');
+      if (L.includes(w[i].toLowerCase()) || L.includes('loopback') || wk.more.some(x => tabPorts(d).includes(x))) break;
+      if (!(L.includes(k) || !free && L.filter(x => x.startsWith(k)).length == 1)) continue;
+      if (checkIn(t.join(' '), poolOf(d, q)).t) return { t: t.join(' '), i }
+    }
+  }
+  return null
+}
 function cmdHint(d, line) {
   const m = modes[d.id], c0 = line.trim();
   if (d.t != 'rt' && d.t != 'sw' || !c0 || /[?|]/.test(c0) || m && (m.ask || m.xp || m.q || m.rem || m.rs)) return '';
   const md = m?.m || '>', cfg = md != '>' && md != '#', dw = cfg && /^do\s+/i.test(c0), c = c0.replace(/^do\s+/i, ''), pre = dw ? 'do ' : '';
   const first = check(c.split(/\s+/)[0], d, '#'), ex = HINT_EXEC.test((first.t || check(c, d, '#').t || c).toLowerCase()) || /^sh(o|ow)?\s/i.test(c);
+  const sp = hintSpace(d, c, dw ? '#' : md);
+  if (sp) return 'חסר רווח. כותבים: ' + pre + sp.t;
   if (ex) {
     if (/^show\s+(current|pending)\b/i.test(c) && m?.x?.k == 'mst') return '';
     const here = !cfg || dw, run = cfg ? '#' : md;
@@ -58,6 +81,15 @@ function runHints(d, line, next) {
     if (h) {
       const pr = md == 'x' ? promptText(d) : cPrompt(d, m);
       out(d, pr + ' ' + c + '\n' + ' '.repeat(pr.length + 1) + '^\n' + CARET + '\n' + 'רמז: ' + h + '\n');
+      return prompt_()
+    }
+  }
+  /* switchport trunk native vlan99: refused also where the command takes free words, so it is never accepted without doing anything */
+  if (m && !m.ask && !m.xp && !m.q && !m.rem && !m.rs) {
+    const dw = md != '>' && md != '#' && /^do\s/i.test(c), sp = hintSpace(d, c.replace(/^do\s+/i, ''), dw ? '#' : md || '>');
+    if (sp) {
+      const pr = echoPr(d), at = [...c.matchAll(/\S+/g)][sp.i + dw].index;
+      out(d, pr + ' ' + c + '\n' + ' '.repeat(pr.length + 1 + at) + '^\n' + CARET + '\n' + 'רמז: ' + cmdHint(d, line) + '\n');
       return prompt_()
     }
   }

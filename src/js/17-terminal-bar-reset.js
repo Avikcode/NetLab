@@ -2,6 +2,8 @@
 let lang = 'EN';
 
 /* the prompt of an interface, as in IOS: subinterface and range have their own */
+/* the prompt of a printed line: as in IOS, without the port (only the live prompt shows which port) */
+const echoPr = d => { const m = modes[d.id] || {}; return m.m == 'i' && !m.rem && !m.ask ? d.name + ifPr(d) : promptText(d) };
 const ifPr = d => { const m = modes[d.id] || {}; return m.range ? '(config-if-range)#' : m.s && d.t == 'rt' ? '(config-subif)#' : '(config-if)#' };
 const aclPr = d => { const id = (modes[d.id] || {}).aid; return '(config-' + (id != null && isExt(id) ? 'ext' : 'std') + '-nacl)#' };
 function promptCore(d) {

@@ -43,7 +43,8 @@ function check(c, d, md) {
     const p = check(c.trim().slice(3).trim(), d, md);
     if (p.t && !/^(no|do|show|exit|end|interface range) ?/.test(p.t)) return { t: 'no ' + p.t }
   }
-  return r.err == 'bad' ? q : r
+  /* sw access vlan20: "sw" is clear in this mode, the wrong word is vlan20 (not "Ambiguous sw", which only other modes have) */
+  return r.err != 'bad' || r.i > q.i || r.i == q.i && q.err == 'amb' ? r : q
 }
 /* The full spelling of a command: only the command words change, values stay as typed */
 function fullCmd(d, c, md) {
@@ -118,7 +119,7 @@ function runCiscoErrors(d, line, next) {
   if (d.t != 'rt' && d.t != 'sw' || m.ask || !c) return next(d, line);
   const dw = /^do\s+/i.test(c) && m.m != '>' && m.m != '#', v = tabInc(d, c) ? { err: 'inc' } : check(c.replace(/^do\s+/i, ''), d, dw ? '#' : m.m),
     say = s => out(d, s + '\n'),
-    pr = promptText(d);
+    pr = echoPr(d);
   if (v.err) {
     say(pr + ' ' + (echoed(d) ? ECHO.line : c));
     const tk = [...c.matchAll(/\S+/g)],
