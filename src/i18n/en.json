@@ -2380,5 +2380,8 @@
  "<h4>כל הפקודות במצב הזה <small>{}</small></h4>": "<h4>All commands in this mode <small>{}</small></h4>",
  "<p>לא נמצאה פקודה כזו בציוד הזה.</p>": "<p>No such command on this device.</p>",
  "<p>יש עוד תוצאות. כתבו עוד אותיות.</p>": "<p>There are more results. Type more letters.</p>",
- "באיזה מצב אתם, ומה אפשר לכתוב כאן": "Which mode you are in, and what you can type here"
+ "באיזה מצב אתם, ומה אפשר לכתוב כאן": "Which mode you are in, and what you can type here",
+ ", בתת-הממשק ": ", on sub-interface ",
+ ", חסרה המילה native. הסוויץ' שולח את VLAN ": ", the word native is missing. The switch sends VLAN ",
+ " בלי תג, ולכן כותבים: encapsulation dot1q ": " without a tag, so type: encapsulation dot1q "
 }

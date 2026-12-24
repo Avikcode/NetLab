@@ -98,11 +98,15 @@ function peers(d, p, tag = 1) {
     }))
   } else {
     const nat = d.sub?.some(q => q.p == p && q.v == tag && q.nat);
-    go(d.id, p, nat || tag === 1 ? 0 : tag)
+    go(d.id, p, nat || tag === 1 && !tagged1(d, p) ? 0 : tag)
   }
   return out
 }
-const ifc = (x, p, t) => typeof p == 'string' ? (x.svi?.[p.slice(1)]?.off ? undefined : x.svi?.[p.slice(1)]) : x.down?.[p] || x.t == 'sw' && x.sw?.[p]?.off ? undefined : t == 1 ? x.if[p] : x.sub?.find(s => s.p == p && s.v == t && !s.off);
+/* tagged1: VLAN 1 comes with a tag (the native VLAN of the trunk is another one) and the sub-interface takes it
+   untagged frames (t = 1): the sub-interface "encapsulation dot1q 1 native" if there is one, else the port itself */
+const tagged1 = (x, p) => !!x.sub?.some(s => s.p == p && s.v == 1 && !s.nat) && S.l.some(l => { const q = l.a == x.id && l.ap == p ? [l.b, l.bp] : l.b == x.id && l.bp == p ? [l.a, l.ap] : 0, c = q && dev(q[0])?.sw?.[q[1]]; return !!c && c.mode == 'trunk' && (c.native || 1) != 1 });
+const sub1 = (x, p) => { const s = x.sub?.find(s => s.p == p && s.v == 1 && (s.nat || tagged1(x, p))); return s ? s.off ? undefined : s : x.if[p] };
+const ifc = (x, p, t) => typeof p == 'string' ? (x.svi?.[p.slice(1)]?.off ? undefined : x.svi?.[p.slice(1)]) : x.down?.[p] || x.t == 'sw' && x.sw?.[p]?.off ? undefined : t == 1 ? sub1(x, p) : x.sub?.find(s => s.p == p && s.v == t && !s.off);
 /* the interface owns address a (primary or secondary) */
 const ifHas = (x, p, t, a) => { const f = ifc(x, p, t); return !!f && (f.ip == a || !!f.sec?.some(s => s.ip == a)) };
 /* key of an interface: 0, '0.10' (sub-interface), 'v10' (SVI) */

@@ -1,6 +1,13 @@
 /* ping hints and lab check */
 const hasIp = (x, ip) => [...x.if, ...(x.sub || []), ...Object.values(x.svi || {})].some(f => f && f.ip == ip);
 
+/* a router sub-interface of the native VLAN without "native": the switch sends that VLAN untagged, and the router drops it */
+const noNative = () => S.l.flatMap(l => [[l.a, l.ap, l.b, l.bp], [l.b, l.bp, l.a, l.ap]]).flatMap(([a, p, b, q]) => {
+  const r = dev(a), c = dev(b)?.sw?.[q];
+  if (r?.t != 'rt' || c?.mode != 'trunk') return [];
+  return (r.sub || []).filter(s => s.p == p && s.ip && !s.nat && s.v == (c.native || 1)).map(s => 'בנתב ' + r.name + ', בתת-הממשק ' + pname(r, p) + '.' + (s.n ?? s.v) + ', חסרה המילה native. הסוויץ\' שולח את VLAN ' + s.v + ' בלי תג, ולכן כותבים: encapsulation dot1q ' + s.v + ' native')
+});
+
 function hint(d, dst) {
   const my = ips(d);
   if (!my.length) return 'למכשיר אין כתובת IP פעילה: בדקו שהכבל מחובר ושהפורט לא כבוי';
@@ -14,6 +21,8 @@ function hint(d, dst) {
     if (!S.d.some(x => hasIp(x, d.gw))) return 'אין התקן עם כתובת ה-gateway ' + d.gw
   }
   if (dd.t != 'rt' && !dd.gw && !ips(dd).some(f => same(f.ip, my[0].ip, f.mask))) return 'ליעד (' + dd.name + ') אין Default Gateway, ולכן התשובה לא חוזרת';
+  const nn = noNative()[0];
+  if (nn) return nn;
   return 'בדקו מסכות ו-VLAN, נתיבים בנתבים (show ip route), ו-ACL/NAT'
 }
 /* layer of run() - priority order: 90-layers.js */
@@ -26,7 +35,7 @@ function runPingHints(d, line, next) {
 }
 
 function audit() {
-  const o = [];
+  const o = noNative();
   S.d.forEach(d => {
     const lk = [...Array(ports(d)).keys()].filter(p => linked(d, p));
     if (!lk.length) return o.push(d.name + ': לא מחובר לשום דבר');

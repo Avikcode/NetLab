@@ -253,14 +253,10 @@ function cmdVlan(d, c, m, say, next) {
   if (d.t == 'rt' && !m.ask && m.m == 'i' && m.s) {
     let r;
     if ((r = c.match(/^enc\w*\s+dot1q\s+(\d+)\s+native$/i))) {
+      /* adding "native" to a sub-interface that is already set keeps its address and its number */
+      const old = (d.sub || []).find(s => s.p == m.p && s.v == +r[1]);
       d.sub = (d.sub || []).filter(s => s.p != m.p || s.v != +r[1]);
-      d.sub.push({
-        p: m.p,
-        v: +r[1],
-        ip: '',
-        mask: '',
-        nat: true
-      });
+      d.sub.push({ p: m.p, v: +r[1], ...(m.s != +r[1] && { n: m.s }), ip: '', mask: '', ...old, nat: true });
       m.v = +r[1];
       save();
       draw();
