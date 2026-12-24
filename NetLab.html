@@ -2939,7 +2939,6 @@ function cmdCore(d, c, m, say) {
   }
   if (m.m == 'r' && /^net/i.test(c)) return true
 }
-const WORDS = 'enable configure terminal interface gigabitethernet fastethernet address route shutdown show brief switchport mode access trunk vlan dhcp pool network default-router dns-server router ospf encapsulation dot1q exit end ping ipconfig nslookup'.split(' ');
 /* drawing */
 const ICON = {
   pc: '<rect x="-20" y="-18" width="40" height="27" rx="3"/><path d="M-8 18H8M0 9V18"/>',
@@ -3924,7 +3923,6 @@ head.addEventListener('click', e => {
 }, true);
 logs = S.logs || {};
 modes = S.modes || {}; /* more IOS commands */
-WORDS.push('hostname', 'access-list', 'access-group', 'range', 'permit', 'deny', 'copy', 'startup-config');
 
 /* named ACLs are kept under a number (d.an: name -> number); the config shows them by name, as IOS does */
 const aclNm = d => Object.fromEntries(Object.entries(d.an || {}).map(([k, v]) => [v, k]));
@@ -4113,7 +4111,6 @@ function secure(c, id) {
   save();
   return false
 }
-WORDS.push('secret', 'password', 'username', 'login', 'line', 'console', 'transport', 'input', 'crypto', 'key', 'generate', 'rsa', 'ip', 'domain-name', 'port-security', 'maximum', 'violation', 'mac-address', 'sticky', 'helper-address');
 /* how IOS shows passwords in the config: secret = "5 $1$salt$hash", service password-encryption = "7 <hex>" */
 function type7(pw) {
   const K = 'dsfd;kfoA,.iyewrkldJKDHSUBsgvca69834ncxv9873254k;fg87', seed = [...pw].reduce((a, c) => a + c.charCodeAt(0), 0) % 16;
@@ -4365,7 +4362,6 @@ ping = function(d, dst, proto = 'icmp', port) {
   })
   } finally { BACK = CNT = false }
 };
-WORDS.push('nat', 'inside', 'outside', 'source', 'static', 'list', 'overload', 'translations', 'icmp', 'tcp', 'udp', 'host', 'any');
 /* layer of config() - priority order: 90-layers.js */
 function cfgAclNat(d, next) {
   const o = [next(d)];
@@ -4463,7 +4459,6 @@ function cmdAclNat(d, c, m, say, next) {
   return next(d, c, m, say)
 }
 /* step 3: L3 switch, STP, EtherChannel */
-WORDS.push('routing', 'spanning-tree', 'priority', 'channel-group', 'etherchannel', 'summary', 'active', 'passive', 'desirable', 'auto');
 const ends = l => [
   [dev(l.a), l.ap],
   [dev(l.b), l.bp]
@@ -4622,7 +4617,6 @@ function cmdL3StpEtherchannel(d, c, m, say, next) {
   return next(d, c, m, say)
 }
 /* HSRP (OSPF is in 49-ospf.js) */
-WORDS.push('standby', 'priority', 'preempt', 'area', 'router-id', 'passive-interface', 'neighbor');
 
 
 /* d.hsrp = {key: group}: key = interface key (0, '0.10', 'v10'), and 'key:N' for more groups on the same interface.
@@ -4702,7 +4696,6 @@ function cfgHsrp(d, next) {
   return o.join('\n')
 }
 /* step 5: IPv6 and OSPFv3 */
-WORDS.push('ipv6', 'unicast-routing', 'ospf', 'ntp', 'server', 'master', 'logging', 'clock');
 
 function n6(s) {
   s = String(s || '').split('/')[0].toLowerCase();
@@ -5386,7 +5379,7 @@ function runCiscoErrors(d, line, next) {
     }),
     c = line.trim();
   if (d.t != 'rt' && d.t != 'sw' || m.ask || !c) return next(d, line);
-  const dw = /^do\s+/i.test(c) && m.m != '>' && m.m != '#', v = check(c.replace(/^do\s+/i, ''), d, dw ? '#' : m.m),
+  const dw = /^do\s+/i.test(c) && m.m != '>' && m.m != '#', v = tabInc(d, c) ? { err: 'inc' } : check(c.replace(/^do\s+/i, ''), d, dw ? '#' : m.m),
     say = s => out(d, s + '\n'),
     pr = promptText(d);
   if (v.err) {
@@ -5932,29 +5925,35 @@ const cfgSnap = d => {
   return JSON.stringify(o)
 };
 
+/* walk over the first n words of t in the commands of mode md. Returns {pool, pre (the full words), words (what fits next)} or null */
+function helpWalk(d, md, t, n) {
+  let pool = helpPool(d, md);
+  const pre = [], at = i => [...new Set(pool.map(p => pt(p, i)).filter(x => x && x != '*'))];
+  for (let i = 0; i < n; i++) {
+    const w = t[i].toLowerCase(), own = at(i), more = tabMore(d, md, pre, own).map(x => x.toLowerCase()), all = [...new Set(own.concat(more))], s = all.filter(x => x.startsWith(w));
+    const k = all.includes(w) ? w : s.length == 1 ? s[0] : i == 0 && own.includes(ALIAS[w]) ? ALIAS[w] : null;
+    const free = pool.filter(p => pt(p, i) == '*');
+    if (k && own.includes(k)) pool = pool.filter(p => pt(p, i) == k);
+    else if (free.length || k || t[i] == '|' && pre[0] == 'show') pool = free;
+    else return null;
+    pre.push(k || w)
+  }
+  const own = at(n), more = tabMore(d, md, pre, own);
+  return { pool, pre, more, words: [...new Set(own.concat(more))] }
+}
+
 function qhelp(d, c) {
   const dm = helpDo(d, c),
     body = dm.c.replace(/\?$/, ''),
     ends = body === '' || /\s$/.test(body),
     t = body.trim() ? body.trim().split(/\s+/) : [],
-    n = t.length - (ends ? 0 : 1);
-  let pool = helpPool(d, dm.m);
-  for (let i = 0; i < n; i++) {
-    const w = t[i].toLowerCase();
-    let k = pool.filter(p => pt(p, i) == w);
-    if (!k.length) {
-      const s = [...new Set(pool.map(p => pt(p, i)).filter(x => x && x != '*' && x.startsWith(w)))];
-      if (s.length == 1) k = pool.filter(p => pt(p, i) == s[0]);
-      else if (i == 0 && ALIAS[w]) k = pool.filter(p => pt(p, i) == ALIAS[w]);
-      else k = pool.filter(p => pt(p, i) == '*')
-    }
-    if (!k.length) return null;
-    pool = k
-  }
+    n = t.length - (ends ? 0 : 1),
+    wk = helpWalk(d, dm.m, t, n);
+  if (!wk) return null;
   const part = ends ? '' : t.at(-1).toLowerCase(),
-    o = new Set();
+    o = new Set(wk.more.filter(x => x.toLowerCase().startsWith(part)));
   let cr = false;
-  pool.forEach(p => {
+  wk.pool.forEach(p => {
     if (p.length == n) cr = true;
     const w = pt(p, n);
     if (!w) return;
@@ -5966,35 +5965,16 @@ function qhelp(d, c) {
   return o.size ? [...o].sort().map(x => '  ' + x).join('\n') : null
 }
 /* Tab, like IOS: complete the last word only when exactly one command word fits here (this mode, this device,
-   the words before it). Otherwise nothing happens: no list (that is what ? is for). Returns the new line or null. */
+   the words before it). Otherwise nothing happens: no list (that is what ? is for). Returns the new line or null.
+   Words that are not in CMDS: tabMore (77-tab-words.js), which also handles a PC and a telnet/ssh session. */
 function tabDone(d, line) {
-  if (!/\S$/.test(line)) return null;
-  const words = line.split(' '), last = words.at(-1).toLowerCase();
-  if (d.t != 'rt' && d.t != 'sw') {
-    const h = WORDS.filter(x => x.startsWith(last));
-    if (h.length != 1) return null;
-    words[words.length - 1] = h[0];
-    return words.join(' ') + ' '
-  }
-  const dm = helpDo(d, line), t = dm.c.trim().split(/\s+/), n = t.length - 1;
-  let pool = helpPool(d, dm.m);
-  for (let i = 0; i < n; i++) {
-    const w = t[i].toLowerCase();
-    let k = pool.filter(p => pt(p, i) == w);
-    if (!k.length) {
-      const s = [...new Set(pool.map(p => pt(p, i)).filter(x => x && x != '*' && x.startsWith(w)))];
-      if (s.length == 1) k = pool.filter(p => pt(p, i) == s[0]);
-      else if (i == 0 && ALIAS[w]) k = pool.filter(p => pt(p, i) == ALIAS[w]);
-      else k = pool.filter(p => pt(p, i) == '*')
-    }
-    if (!k.length) return null;
-    pool = k
-  }
-  const opts = [...new Set(pool.map(p => pt(p, n)).filter(x => x && x != '*' && x.startsWith(last)))];
-  const hit = opts.length == 1 ? opts[0] : opts.includes(last) ? last : null;
-  if (!hit) return null;
-  words[words.length - 1] = hit;
-  return words.join(' ') + ' '
+  const dm = helpDo(d, line), t = dm.c.trim().split(/\s+/), n = t.length - 1, last = t[n].toLowerCase(), wk = helpWalk(d, dm.m, t, n);
+  if (!wk) return null;
+  const low = new Map(wk.words.map(x => [x.toLowerCase(), x])), o = [...low.keys()].filter(x => x.startsWith(last)),
+    k = o.length == 1 ? o[0] : low.has(last) ? last : null;
+  if (!k) return null;
+  const isIf = low.has('loopback') && low.has('tunnel') || low.has('loopback') && low.has('port-channel');
+  return line.slice(0, line.length - last.length) + (isIf && TABCASE[k] || low.get(k)) + ' '
 }
 /* layer of run() - priority order: 90-layers.js */
 function runReviewRound(d, line, next) {
@@ -11965,7 +11945,6 @@ showStp = function(d, v) {
             d.oredist {kind:{sub,metric,type,tag,as}}, d.defOrig/defAlways/defMet/defType, d.osum, d.onbr, d.oshut, d.omax,
             d.oar {area:{kind,nosum,cost,dio,ranges,vl}}, d.oareaAuth, d.oraw (accepted, shown, no effect here).
    Interface fields are dictionaries by interface key (ifKeys): 0 = g0/0, '0.10' = g0/0.10, 'v10' = Vlan10, 'lo0' = Loopback0. */
-WORDS.push('area', 'router-id', 'passive-interface', 'neighbor', 'authentication', 'authentication-key', 'message-digest', 'message-digest-key', 'md5', 'detail');
 
 /* devices that route: routers, and L3 switches after "ip routing" */
 function isRtr(d) { return d.t == 'rt' || d.t == 'sw' && !!d.l3 }
@@ -13472,7 +13451,6 @@ EXS.push({
 });
 
 /* ---------- IOS basics the exercises need ---------- */
-WORDS.push('banner', 'motd', 'service', 'password-encryption');
 CMDS.push(['service', 'password-encryption'], ['no', 'service', 'password-encryption'], ['no', 'banner', 'motd']);
 for (let k = 1; k <= 12; k++) CMDS.push(['banner', 'motd', ...Array(k).fill('*')]);
 /* layer of extra() - priority order: 90-layers.js */
@@ -14467,7 +14445,6 @@ CMDS.push(['ipv6', 'route', '*', '*', '*'], ['ipv6', 'route', '*', '*', '*', '*'
   ['show', 'ipv6', 'route'], ['show', 'ipv6', 'route', 'static'], ['show', 'ipv6', 'route', 'ospf'], ['show', 'ipv6', 'interface', 'brief'],
   ['show', 'ipv6', 'ospf', 'neighbor'], ['show', 'ipv6', 'ospf'], ['show', 'ipv6', 'protocols'], ['clear', 'ipv6', 'ospf', 'process'], ['no', 'ipv6', 'unicast-routing'],
   ['no', 'ipv6', 'ospf', '*', 'area', '*'], ['ipv6', 'router', 'ospf', '*'], ['no', 'ipv6', 'router', 'ospf', '*']);
-WORDS.push('eui-64', 'link-local', 'unicast-routing');
 
 /* BigInt -> IOS text: uppercase, longest run of zero groups as :: */
 function big6(n) {
@@ -19081,7 +19058,7 @@ function mPool(d, key) {
   const L = key[0], exec = L == '>' || L == '#', out = [], seen = new Set(), dx = isL3m(d) && !d.l3 ? { ...d, l3: 1 } : d;
   for (const p of CMDS) {
     const j = p.join(' '), h = CMODES.get(j);
-    if (seen.has(j)) continue;
+    if (seen.has(j) || L == 'c' && /^no (ip address|ip access-group|ipv6 address|ipv6 ospf|switchport|bandwidth|description|duplex|speed)\b/.test(j)) continue; /* interface commands */
     const same = h ? h.filter(([q]) => exec ? q == 'e' || q == L : q[0] == L && (L != 'x' || q == key)) : [];
     const ok = same.some(([q, dv]) => (exec || q == key) && cDevOK(dv, d)) ||
       L != 'x' && (!h || cOld.has(j)) && mOldModes(j).includes(L) && helpOK(j, dx) && (L != 'r' || !same.some(([q]) => q == key) && rOld(j, key.slice(2)));
@@ -19180,7 +19157,7 @@ const mUp = k => k[0] != 'x' ? [] : CLINES.filter(([q, , l]) => q != 'c' && q !=
 function modeWrong(d, line) {
   const m = modes[d.id], cur = mKey(d);
   if (d.t != 'rt' && d.t != 'sw' || m && (m.ask || m.xp || m.q || m.rem || m.rs) || /[?|;]/.test(line) || /^(do|exit|end|\S+:$)( |$)/i.test(line)) return null;
-  if (check(line.trim(), d).err == 'amb') return null;
+  if (check(line.trim(), d).err == 'amb' || tabInc(d, line.trim())) return null;
   const W = cWhere(d, line);
   /* "no speed 100", "no log config": a command that is right here (or one mode up) is right with "no" too */
   const up = mUp(cur), pos = line.trim().replace(/^no\s+/i, '');
@@ -19310,6 +19287,163 @@ prompt_ = function() {
   const m = modes[d.id];
   b.hidden = !!(m && (m.ask || m.q || m.xp || m.rem || m.rs));
   b.innerHTML = '<bdi>' + esc(MNAME[mKey(d)] || '') + '</bdi> · ' + __t('פקודות', 2021)
+};
+/* Tab and ? : words that the command list keeps only as a free value (interface types, ACL lines, debug, | include ...).
+   helpWalk (24-review-round.js) asks tabMore() at every word, so abbreviations in the middle of the line work too.
+   Like IOS, names that the user made up (ACL names, host names) are never completed. */
+const TABDBG = ['all', 'arp', 'ip icmp', 'ip packet', 'ip nat', 'ip nat detailed', 'ip rip', 'ip rip events', 'ip routing', 'ip ospf adj', 'ip ospf events', 'ip ospf hello', 'ip ospf packet',
+  'ip dhcp server events', 'ip dhcp server packet', 'ip eigrp', 'ip ssh', 'ipv6 icmp', 'ipv6 nd', 'ipv6 packet', 'ipv6 ospf adj', 'eigrp packets', 'eigrp fsm', 'cdp packets', 'cdp adjacency', 'cdp events', 'lldp packets',
+  'aaa authentication', 'aaa authorization', 'aaa accounting', 'radius', 'tacacs', 'ntp events', 'ntp packets', 'ppp negotiation', 'ppp authentication', 'standby', 'standby events', 'standby packets',
+  'spanning-tree events', 'spanning-tree bpdu', 'sw-vlan vtp events', 'sw-vlan vtp packets', 'etherchannel', 'dot1x', 'snmp packets', 'ip bgp', 'ip bgp updates', 'crypto isakmp', 'crypto ipsec'].map(x => x.split(' '));
+const DSCPW = ['default', 'ef', ...[1, 2, 3, 4].flatMap(a => [1, 2, 3].map(b => 'af' + a + b)), ...[1, 2, 3, 4, 5, 6, 7].map(a => 'cs' + a)],
+  MONW = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], DAYW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  SHAW = ['md5', 'sha'], AAAS = ['group', 'local', 'local-case', 'enable', 'line', 'none'];
+/* [modes (as cMode: # e c i x:cmap ..., * = every configuration mode), the words before (full, without "no"), what may come next, device: A R S 2 3 L] */
+const TABX = [
+  ['e', /^$/, 'ssh telnet'], ['#', /^$/, 'enable'],
+  ['e', /^ssh( -v [12])?$/, '-l'], ['e', /^ssh$/, '-v'],
+  ['#', /^clock set \S+( \d+)?$/, MONW],
+  ['#', /^copy$/, 'running-config startup-config tftp: flash:'],
+  ['#', /^copy (startup-config|tftp:?|flash:?)$/, 'running-config'], ['#', /^copy (running-config|tftp:?|flash:?)$/, 'startup-config'], ['#', /^copy (running-config|startup-config|tftp:?)$/, 'flash:'], ['#', /^copy (running-config|startup-config|flash:?)$/, 'tftp:'],
+  ['e', /^show$/, 'startup-config', 'S'], ['e', /^show interfaces$/, 'accounting stats summary trunk', 'R'],
+  ['e', /^show interfaces$/, 'accounting capabilities etherchannel stats summary', 'S'],
+  ['e', /^show mac address-table$/, 'dynamic static count aging-time interface address vlan', 'S'],
+  ['e', /^show spanning-tree vlan \S+$/, 'detail', 'S'], ['e', /^show spanning-tree interface \S+$/, 'detail portfast', 'S'],
+  ['e', /^show errdisable$/, 'detect', 'S'], ['e', /^show ip$/, 'route', 'S'],
+  ['#', /^test aaa group$/, 'radius tacacs+'],
+  ['c', /^clock summer-time \S+ recurring$/, 'first last'], ['c', /^clock summer-time \S+ recurring( \S+ \S+ \S+ \S+)?$/, 'first last'],
+  ['c', /^clock summer-time \S+ recurring( \S+ \S+ \S+ \S+)? (first|last|\d)$/, DAYW], ['c', /^clock summer-time \S+ recurring( \S+ \S+ \S+ \S+)? (first|last|\d) \S+$/, MONW],
+  ['c', /^line$/, 'console aux vty', 'R'], ['c', /^line$/, 'console vty', 'S'],
+  ['c', /^ntp (server|peer) \S+/, 'prefer key source version'],
+  ['c', /^snmp-server enable traps$/, 'config snmp syslog cpu envmon hsrp ospf eigrp bgp entity'], ['c', /^snmp-server enable traps snmp\b/, 'authentication linkdown linkup coldstart warmstart'],
+  ['c', /^snmp-server host \S+$/, 'traps informs version'], ['c', /^snmp-server host \S+ (traps|informs)$/, 'version'], ['c', /^snmp-server host \S+ ((traps|informs) )?version$/, '1 2c 3'], ['c', /^snmp-server host \S+ ((traps|informs) )?version 3$/, 'auth noauth priv'],
+  ['c', /^snmp-server group \S+ v3 \S+$/, 'read write notify access'], ['c', /^snmp-server user \S+ \S+$/, 'v1 v2c v3'], ['c', /^snmp-server user \S+ \S+ v3$/, 'auth'], ['c', /^snmp-server user \S+ \S+ v3 auth$/, SHAW],
+  ['c', /^snmp-server user \S+ \S+ v3 auth \S+ \S+$/, 'priv'], ['c', /^snmp-server user \S+ \S+ v3 auth \S+ \S+ priv$/, 'aes des 3des'], ['c', /^snmp-server user \S+ \S+ v3 auth \S+ \S+ priv aes$/, '128 192 256'],
+  ['c', /^aaa authentication (login|enable|ppp|dot1x) \S+( .*)?$/, AAAS], ['c', /^aaa authorization (exec|network|commands \d+) \S+( .*)?$/, 'group local none if-authenticated'],
+  ['c', /^aaa accounting (exec|network|connection|system|dot1x|commands \d+) \S+$/, 'start-stop stop-only none'], ['c', /^aaa accounting (exec|network|connection|system|dot1x|commands \d+) \S+ (start-stop|stop-only)( group \S+)?$/, 'group'],
+  ['c', /^aaa .* group$/, 'radius tacacs+'],
+  ['c', /^radius-server host \S+( (auth-port|acct-port) \d+)*$/, 'auth-port acct-port key timeout retransmit'], ['c', /^tacacs-server host \S+$/, 'key port timeout single-connection'],
+  ['c', /^boot system$/, 'flash: tftp:'],
+  ['c', /^privilege (exec|configure|interface|line) (all )?level \d+$/, 'show ping configure debug clear reload interface'], ['c', /^privilege exec (all )?level \d+ show$/, 'running-config startup-config ip interfaces version'],
+  ['c', /^ip route [\d.]+ [\d.]+ \S+( \d+)?$/, 'name permanent track tag', 'L'],
+  ['c', /^ip sla schedule \d+( life \S+| start-time \S+| recurring| ageout \S+)*$/, 'life start-time recurring ageout', 'L'], ['c', /^ip sla schedule \d+.* life$/, 'forever', 'L'], ['c', /^ip sla schedule \d+.* start-time$/, 'now pending after', 'L'],
+  ['c', /^ip prefix-list \S+ (seq \d+ )?(permit|deny) \S+( ge \d+)?$/, 'ge le', 'L'],
+  ['c', /^crypto ipsec transform-set \S+$/, 'esp-aes esp-3des esp-des esp-gcm ah-sha-hmac ah-md5-hmac', 'R'], ['c', /^crypto ipsec transform-set \S+ (esp-(aes|3des|des))( \d+)?$/, 'esp-sha-hmac esp-md5-hmac esp-sha256-hmac', 'R'],
+  ['c', /^license boot module \S+$/, 'technology-package', 'R'], ['c', /^license boot module \S+ technology-package$/, 'securityk9 uck9 datak9', 'R'],
+  ['c', /^ip inspect name \S+$/, 'tcp udp icmp http ftp dns', 'R'],
+  ['c', /^errdisable detect cause$/, 'all', 'S'], ['c', /^spanning-tree vlan \S+$/, 'priority', 'S'],
+  ['c', /^sdm prefer$/, 'default lanbase-routing dual-ipv4-and-ipv6 qos', '2'], ['c', /^sdm prefer$/, 'advanced access default routing vlan', '3'], ['c', /^sdm prefer dual-ipv4-and-ipv6$/, 'default', '2'],
+  ['i', /^logging event$/, 'link-status'], ['i', /^logging event$/, 'trunk-status', 'S'], ['i', /^speed$/, 'auto'], ['i', /^duplex$/, 'auto full half'],
+  ['i', /^vrrp \d+ timers$/, 'advertise learn', 'L'], ['i', /^(vrrp|glbp) \d+ authentication$/, 'text md5', 'L'], ['i', /^glbp \d+ load-balancing$/, 'round-robin host-dependent weighted', 'L'],
+  ['i', /^switchport trunk allowed vlan$/, 'all none add remove except', 'S'], ['i', /^switchport port-security violation$/, 'shutdown restrict protect', 'S'],
+  ['i', /^spanning-tree$/, 'bpduguard bpdufilter cost port-priority', 'S'], ['i', /^spanning-tree (bpduguard|bpdufilter)$/, 'enable disable', 'S'], ['i', /^storm-control action$/, 'shutdown trap', 'S'],
+  ['i', /^(authentication|access-session) host-mode$/, 'multi-auth multi-domain multi-host single-host', 'S'], ['i', /^(authentication|access-session) (order|priority)( .*)?$/, 'dot1x mab webauth', 'S'], ['i', /^(authentication|access-session) violation$/, 'shutdown restrict protect replace', 'S'],
+  ['r:rip r:eigrp', /^$/, 'network'], ['r:rip r:eigrp', /^redistribute (static|connected|rip|\w+ \d+)$/, 'metric route-map'], ['r:eigrp', /^eigrp stub\b/, 'connected summary static redistributed receive-only'],
+  ['x:cmap', /^match (not )?protocol$/, 'http https ftp dns icmp ssh telnet smtp rtp sip ntp tftp snmp'], ['x:cmap', /^match (not )?(ip )?dscp( .*)?$/, DSCPW], ['x:pmapc', /^set (ip )?dscp$/, DSCPW],
+  ['x:pmapc', /^police$/, 'cir rate'], ['x:pmapc', /^police cir \d+$/, 'bc conform-action'], ['x:isakmp', /^(encryption|encr)$/, 'aes 3des des'], ['x:isakmp', /^hash$/, 'md5 sha sha256 sha384 sha512'], ['x:isakmp', /^authentication$/, 'pre-share rsa-sig']
+].map(([m, re, w, dv]) => [m.split(' '), re, typeof w == 'string' ? w.split(' ') : w, dv || 'A']);
+const TABPING = ['repeat', 'size', 'source', 'timeout', 'df-bit', 'data', 'validate', 'verbose'];
+/* the words that may follow an ACL rule: a = the words after permit/deny */
+function tabAce(a, ext, v6) {
+  let i = 0;
+  const n = a.length, OP = ['eq', 'gt', 'lt', 'neq', 'range'], ports = Object.keys(PNUM);
+  /* one address: [words that fit here] when the line ends inside it, null when it is complete */
+  const adr = () => {
+    if (i >= n) return ['any', 'host'];
+    if (a[i] == 'any') { i++; return null }
+    if (a[i] == 'host') { i += 2; return i > n ? [] : null }
+    i += v6 || !ext && !/^[\d.]+$/.test(a[i + 1] || '') ? 1 : 2;
+    return i > n ? [] : null
+  };
+  if (!ext) { const s = adr(); return s || ['log'] }
+  if (!n) return v6 ? ['ipv6', ...APROTO.slice(1)] : APROTO;
+  const p = a[i++], l4 = p == 'tcp' || p == 'udp' || p == '6' || p == '17';
+  const port = () => {
+    if (!l4 || !OP.includes(a[i])) return null;
+    const need = a[i++] == 'range' ? 2 : 1;
+    if (n - i < need) return ports;
+    i += need;
+    while (need == 1 && (/^\d+$/.test(a[i] || '') || ports.includes(a[i]))) i++;
+    return null
+  };
+  let r = adr(), o = [];
+  if (r) return r;
+  if (i == n && l4) o = OP;
+  if ((r = port())) return r;
+  if (i == n) return o.concat(['any', 'host']);
+  if ((r = adr())) return r;
+  if (i == n && l4) o = OP; else o = [];
+  if ((r = port())) return r;
+  if (i == n && p == 'icmp') o = ICMPT.filter(x => v6 || !/^(nd-|router-|echo-request)/.test(x));
+  const last = a[n - 1];
+  if (i < n && last == 'dscp') return DSCPW;
+  if (i < n && /^(precedence|tos|time-range|reflect|ttl|option)$/.test(last)) return [];
+  return o.concat(AOPT.filter(x => p == 'tcp' || p == '6' || !/^(established|syn|ack|fin|rst|psh|urg)$/.test(x)))
+}
+/* the interface types of this device, spelled as IOS does */
+const tabPorts = d => [...new Set(Array.from({ length: ports(d) }, (_, p) => ifLong(d, p).replace(/\d.*$/, '')))];
+function tabMore(d, md, pre, have) {
+  if (d.t != 'rt' && d.t != 'sw') return [];
+  const exec = md == '#' || md == '>', key = exec ? md : cMode(d, { ...modes[d.id], m: md });
+  let w = pre.slice(), o = [];
+  /* show ... | include */
+  const bar = w.indexOf('|');
+  if (bar >= 0) return exec && w[0] == 'show' && bar == w.length - 1 ? ['begin', 'count', 'exclude', 'include', 'section'] : [];
+  if (w[0] == 'no') { if (md == '>' || md == '#' && w.length < 2) return []; w = w.slice(1) }
+  if (md == '#' && (w[0] == 'debug' || w[0] == 'undebug' && pre[0] != 'no')) {
+    const q = w.slice(1);
+    return [...new Set(TABDBG.filter(x => x.length > q.length && q.every((y, i) => x[i] == y)).map(x => x[q.length]))]
+  }
+  /* alias exec NAME <a command>, autocommand <a command> */
+  const al = w[0] == 'alias' && w[1] == 'exec' && w.length > 2 ? 3 : w[0] == 'autocommand' && md == 'l' ? 1 : 0;
+  if (al) { const r = helpWalk(d, '#', w.slice(al), w.length - al); return r ? r.words : [] }
+  /* an address place that takes an interface */
+  const s = w.join(' ');
+  if (['loopback', 'port-channel', 'tunnel'].filter(x => have.includes(x)).length > 1 || /(^|\s)(interfaces?|passive-interface|update-source)$/.test(s) && !/^ip dhcp snooping|^spanning-tree/.test(s) || /^(interface|default interface) range$/.test(s) || /^(ping|traceroute) .*\bsource$/.test(s)) {
+    o.push(...tabPorts(d));
+    if (d.t == 'sw' && /^interface range$/.test(s)) o.push('Vlan')
+  }
+  if (exec && /^ping (ip |ipv6 )?(?!ip$|ipv6$)\S+( (repeat|size|timeout|source|data) \S+| df-bit| validate| verbose)*$/.test(s) && w.length > 1) o.push(...TABPING.filter(x => !w.includes(x)));
+  /* ACL lines */
+  let a = null, ext, v6 = false;
+  if (md == 'c' && w[0] == 'access-list' && /^\d+$/.test(w[1] || '')) { a = w.slice(2); ext = isExt(w[1]) }
+  else if (md == 'a') { a = /^\d+$/.test(w[0] || '') ? w.slice(1) : w; ext = tabAclExt(d) }
+  else if (key == 'x:acl6') { a = w[0] == 'sequence' ? w.slice(2) : w; ext = v6 = true; if (w[0] == 'sequence' && w.length < 2) a = null }
+  if (a) {
+    if (!a.length) o.push('permit', 'deny', 'remark');
+    else if (a[0] == 'permit' || a[0] == 'deny') o.push(...tabAce(a.slice(1), ext, v6))
+  }
+  TABX.forEach(([m, re, x, dv]) => { if ((m.includes(key) || m[0] == 'e' && exec) && cDevOK(dv, d) && re.test(s)) o.push(...x) });
+  return [...new Set(o)].filter(x => x != 'enable' || pre.length || modes[d.id]?.m == '#')
+}
+/* a line that stops right after a word that needs more (interface GigabitEthernet, permit): Incomplete, not Invalid */
+function tabInc(d, c) {
+  const k = helpDo(d, c), t = k.c.trim().toLowerCase().split(/\s+/), n = t.length - 1, last = t[n];
+  const ty = last.length > 1 && tabPorts(d).some(x => x.toLowerCase().startsWith(last)), one = /^(permit|deny|remark)$/.test(last) || n == 1 && /^ssh -[lv]$/.test(t.join(' ')) || /^(no )?network$/.test(t.join(' ')) || /range vlan$|^spanning-tree vlan \S+ priority$|allowed vlan (add|except|remove)$/.test(t.join(' '));
+  if (!ty && !one) return false;
+  const w = helpWalk(d, k.m, t, n), o = w ? w.more.filter(x => x.toLowerCase().startsWith(last)) : [];
+  return o.length > 0 && (one || o.every(x => tabPorts(d).includes(x)))
+}
+/* is the ACL that is being edited an extended one? */
+const tabAclExt = d => /ext/.test(aclPr(d));
+/* the same words as cTable, in the spelling of IOS */
+const TABCASE = { loopback: 'Loopback', 'port-channel': 'Port-channel', tunnel: 'Tunnel', null: 'Null', dialer: 'Dialer', vlan: 'Vlan' };
+
+/* the command prompt of a PC / server: only what it really knows */
+const TABPC = [[/^$/, 'arp cls help ipconfig nslookup ping ssh telnet tracert'], [/^ipconfig$/, '/all /release /renew /renew6'], [/^arp$/, '-a -d'], [/^ssh$/, '-l'], [/^ping$/, '-t']].map(([re, w]) => [re, w.split(' ')]);
+function tabPc(d, line) {
+  const w = line.trimStart().split(/\s+/), last = w.at(-1).toLowerCase(), pre = w.slice(0, -1).join(' ').toLowerCase();
+  const o = (TABPC.find(x => x[0].test(pre))?.[1] || []).filter(x => x.startsWith(last) && !(x == 'cls' && d.t == 'sv')), h = o.length == 1 ? o[0] : last == '/ren' || last == '/rene' ? '/renew' : o.includes(last) ? last : null;
+  return h && line.slice(0, line.length - last.length) + h + ' '
+}
+/* inside telnet / ssh the words are of the other device; at a password or a question Tab does nothing */
+const tabDone0 = tabDone;
+tabDone = function(d, line) {
+  const m = modes[d.id] || {};
+  if (m.ask || m.rs || m.xp || m.q || !/\S$/.test(line)) return null;
+  const t = m.rem && dev(m.rem.t);
+  if (t) { const sv = modes[t.id]; modes[t.id] = m.rem.mode; try { return tabDone(t, line) } finally { modes[t.id] = sv } }
+  return d.t == 'rt' || d.t == 'sw' ? tabDone0(d, line) : tabPc(d, line)
 };
 document.head.insertAdjacentHTML('beforeend', "<style>/* ===== New design: colors, top bar, equipment bar, minimap, color terminal ===== */\n\n/* theme colors (dark is the default, set on <html> in index.html) */\n:root[data-theme=dark] {\n  --bg: #0f1720; --panel: #141f2b; --ink: #d7e3ec; --line: #26384a; --acc: #3cc4a0;\n  --cab: #3d5468; --bad: #f07a7a; --muted: #8aa0b2; --term: #0a1118; --side: #121c27;\n  --pc-f: #0c447c; --pc-s: #4a9be6; --sw-f: #27500a; --sw-s: #74b02e;\n  --rt-f: #633806; --rt-s: #ef9f27; --cb-s: #f4dc3c; --sv-f: #3c3489; --sv-s: #8f88e6;\n  --t-prompt: #5dcaa5; --t-ok: #97c459; --t-err: #f09595; --t-dim: #8aa0b2;\n}\n:root[data-theme=light], :root:not([data-theme]) {\n  --bg: #eef2f5; --panel: #fff; --ink: #16242e; --line: #cfd9e0; --acc: #0f7c68;\n  --cab: #8ea3b3; --bad: #c73a3a; --muted: #5d7180; --term: #f7f9fb; --side: #f6f8fa;\n  --pc-f: #e6f1fb; --pc-s: #185fa5; --sw-f: #eaf3de; --sw-s: #3b6d11;\n  --rt-f: #faeeda; --rt-s: #a8650d; --cb-s: #8a7400; --sv-f: #eeedfe; --sv-s: #534ab7;\n  --t-prompt: #0f6e56; --t-ok: #3b6d11; --t-err: #b32d2d; --t-dim: #5d7180;\n}\n\n/* top bar: brand, lab tabs, tool buttons */\n#top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none }\n/* a drawing layer of its own: Safari could leave an old dark patch over the buttons when the bar grew to two rows */\n#top { will-change: transform }\n#brand { font-weight: 600; font-size: 16px; color: var(--acc); padding-inline-end: 4px }\n#top #tabs { flex: 1 1 auto; padding: 0 !important; min-width: 120px; overflow-x: auto; scrollbar-width: thin }\n#tabs > * { flex: 0 0 auto }\n#tabs button { border: 0; background: transparent; color: var(--muted); padding: 4px 10px }\n#tabs button.on { background: var(--line); color: var(--ink) }\n#top header { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; padding: 0; background: none; border: 0; gap: 2px; align-items: center }\n#top #pv, #top #sim { flex: 0 0 100% }\nheader button[id] { font-size: 0; min-width: 46px; height: 46px; padding: 3px 4px 2px; border: 0; background: transparent; color: var(--ink); border-radius: 8px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px }\nheader button[id]:hover { background: var(--line) }\nheader button[id].on { background: var(--acc); color: var(--panel) }\n/* icon on top, a small word under it */\nheader button[id]::after { content: ''; order: -1; width: 20px; height: 20px; flex: none; background: currentColor; -webkit-mask: var(--ic) center/contain no-repeat; mask: var(--ic) center/contain no-repeat }\nheader button[id]::before { content: attr(data-lb); font-size: 11px; line-height: 1.1; white-space: nowrap; color: var(--muted) }\nheader button[id].on::before { color: inherit }\n/* show the full words while arranging buttons, or while a button asks to confirm */\nheader button[id][data-ok], #arr.on { font-size: 13px; flex-direction: row; height: 34px; padding: 4px 10px }\nheader button[id][data-ok]::after, #arr.on::after, header button[id][data-ok]::before, #arr.on::before { display: none }\n#undo, #demo, #arr { margin-inline-start: 12px }\n#settings { font-size: 0 !important; position: relative !important; inset: auto !important; bottom: auto !important; right: auto !important; width: auto !important; height: 46px !important; border-radius: 7px !important; box-shadow: none !important; z-index: auto !important }\n\n/* equipment bar on the side of the canvas */\n#stage { flex: 1; display: flex; min-width: 0; min-height: 0; position: relative }\n#palette { flex: none; scrollbar-width: thin; width: 92px; background: var(--side); border-inline-start: 1px solid var(--line); padding: 8px 6px; display: flex; flex-direction: column; gap: 6px; overflow: auto }\n#ipmode { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; margin: 2px 0 }\n#ipmode > span { color: var(--muted); min-width: 70px }\n#ipmode label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; margin: 0 }\n#ipmode input { accent-color: var(--acc); width: 15px; height: 15px; margin: 0 }\n#ipmode button { padding: 2px 10px; font-size: 12px }\n#side input.auto { opacity: .65; cursor: default }\n#palette .pt { font-size: 11px; color: var(--muted); text-align: center; display: flex; align-items: center; justify-content: center; gap: 4px }\n#palette .pt button { all: unset; cursor: pointer; font-size: 12px; padding: 1px 5px; border-radius: 5px; color: var(--muted) }\n#palette .pt button:hover { color: var(--acc) }\n#palette.edit .pt button { background: var(--acc); color: var(--panel); font-size: 11px }\n/* choosing what is in the bar: red − takes a kind out, green + puts it in */\n#palette.edit [data-p], #palfly.edit [data-add] { cursor: pointer; outline: 1px dashed var(--line); outline-offset: -1px; position: relative }\n#palette.edit [data-p]::before, #palfly.edit [data-add]::before { content: '−'; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; line-height: 15px; border-radius: 50%; background: #d12f2f; color: #fff; font-weight: 700; font-size: 13px }\n#palette.edit [data-p] { cursor: grab }\n#palette [data-p].mv { cursor: grabbing; z-index: 2; background-color: var(--side); box-shadow: 0 4px 14px rgba(0, 0, 0, .45); outline: 2px solid var(--acc) }\n#palfly.edit [data-add]:not(.pinned)::before { content: '+'; background: #23834f }\n#palfly.edit [data-add]:not(.pinned) { opacity: .7 }\n#palfly .pfe { display: none; grid-column: 1 / -1; font-size: 12px; max-width: 430px }\n#palfly.edit .pfe { display: block }\n#palette > button, #palfly button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 9px; font-size: 12px; line-height: 1.2; touch-action: none; cursor: grab }\n#palette > button svg, #palfly button svg { width: 46px; height: 26px; flex: none; background: none; pointer-events: none }\n#palette > button small, #palfly button small { color: var(--muted); font-size: 10px }\n#palette button[data-g=pc], #palfly button[data-add=pc] { border-color: var(--pc-s); background: color-mix(in srgb, var(--pc-s) 14%, transparent) }\n#palette button[data-g=sw], #palfly button[data-add=sw] { border-color: var(--sw-s); background: color-mix(in srgb, var(--sw-s) 14%, transparent) }\n#palette button[data-g=rt], #palfly button[data-add=rt] { border-color: var(--rt-s); background: color-mix(in srgb, var(--rt-s) 14%, transparent) }\n#palette button[data-g=sv], #palfly button[data-add=sv] { border-color: var(--sv-s); background: color-mix(in srgb, var(--sv-s) 14%, transparent) }\n/* cables: yellow, like a real patch cable. The cables on the map stay grey: their lights carry the colors */\n#palette > #cable { cursor: pointer; border-color: var(--cb-s); background: color-mix(in srgb, var(--cb-s) 16%, transparent); margin-bottom: 4px }\n#palette > #cable svg { width: 24px; height: 24px } \n#palette > #cable svg { color: var(--cb-s) }\n#palette > #palmore { cursor: pointer; position: sticky; bottom: -8px; flex: none; background: var(--side); z-index: 1; border-style: dashed; color: var(--muted) }\n#palette > #palmore svg { width: 22px; height: 14px }\n#palette > #palmore:hover { color: var(--acc); border-color: var(--acc) }\n#palette > #cable.on { background: #f4dc3c; border-color: var(--cb-s); color: #2b2600 }\n#palette > #cable.on svg { color: #2b2600 }\n#palette button[aria-expanded=true] { outline: 2px solid var(--acc); outline-offset: -1px }\n#palfly { position: absolute; z-index: 20; display: grid; grid-template-columns: repeat(5, 84px); width: max-content; max-width: calc(100% - 100px); overflow: auto; box-sizing: border-box; gap: 6px; padding: 8px; background: var(--side); border: 1px solid var(--line); border-radius: 11px; box-shadow: 0 6px 24px rgba(0, 0, 0, .35) }\n#palfly[hidden], #palfly button[hidden] { display: none }\nhtml[lang=en] #hint { left: 104px }\n#palfly.gone { opacity: 0; pointer-events: none }\n#palfly .pfh { grid-column: 1 / -1; font-size: 11px; color: var(--muted) }\n#palette .pt button#palsize { display: grid; place-items: center; padding: 2px }\n#palsize svg { width: 13px; height: 13px; display: block; background: none; transform: scaleX(-1) }\n[dir=rtl] #palsize svg { transform: none }\n#palette.small #palsize svg { transform: none }\n[dir=rtl] #palette.small #palsize svg { transform: scaleX(-1) }\n#palette.edit .pt button#palsize { display: none }\n#palfly .pfh::first-letter { text-transform: uppercase }\n#palette > button { flex: none }\n#palette.small { width: 50px; padding: 6px 4px }\n#palette.small .pt { flex-direction: column-reverse; gap: 2px }\n#palette.small .pt span, #palette.small > button span, #palette.small > button small:not(.mdl) { display: none }\n#palette.small > button small.mdl { font-size: 9px; line-height: 1 }\n#palette.small > button { padding: 5px 0 }\n#palette.small > button svg { width: 32px; height: 20px }\n#palette.small > #cable svg { width: 20px; height: 20px }\n#ghost { position: fixed; z-index: 50; pointer-events: none; opacity: .8; transform: translate(-50%, -50%) }\n@media (max-width: 700px) { #palette { width: 70px } #palette > button small:not(.mdl), #palfly button small { display: none } #palfly { grid-template-columns: repeat(3, 84px) } }\n\n/* canvas */\nsvg#net { background: radial-gradient(color-mix(in srgb, var(--ink) 13%, transparent) 1px, transparent 1px) 0 0/22px 22px }\n.vz text { font-size: 11px; text-anchor: start; stroke: none !important }\n\n/* minimap (top-left corner of the canvas) */\n#mini { position: absolute; bottom: 10px; left: 10px; width: 130px; height: 84px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; z-index: 4; cursor: pointer; opacity: .92; direction: ltr }\n#mini[hidden] { display: none }\n#mini svg { width: 100%; height: 100%; display: block; background: none }\n\n/* side panel and terminal */\naside { background: var(--side) }\n#term { background: var(--term) !important; border: 1px solid var(--line); line-height: 1.55 }\n#term .tp { color: var(--t-prompt) }\n#term .tok { color: var(--t-ok) }\n#term .terr { color: var(--t-err) }\n#term .tdim { color: var(--t-dim) }\n#ports { display: flex; flex-direction: column; gap: 2px; font-size: 12px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel) }\n#ports .r { display: flex; justify-content: space-between; gap: 8px; direction: ltr }\n#ports .r span:first-child { color: var(--muted) }\n#ports i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 6px }\n@media (max-width: 700px) { #top { gap: 4px; padding: 4px 6px } #top header { flex: 1 1 100%; justify-content: center } #undo, #demo, #arr { margin-inline-start: 4px } header button[id] { min-width: 34px; height: 34px } header button[id]::before { display: none } }\n@media (max-width: 700px) { #mini { width: 96px; height: 62px } }\n#tabs .tabpen { padding: 4px 6px; color: var(--muted); font-size: 13px }\n#tabs .tabpen:hover { color: var(--acc) }\n#tabs input { width: 130px; padding: 3px 8px; direction: rtl }\n/* customize toolbar: buttons keep their icon and word; a red − (hide) or green + (show) badge in the corner */\nheader button[id].off:not(#arr) { display: none }\nheader.arr button[id]:not(#arr) { outline: 1px dashed var(--line); outline-offset: -1px; cursor: move;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, radial-gradient(circle at 9px 9px, #d12f2f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id].off:not(#arr) { display: inline-flex; opacity: .5;\n  background: linear-gradient(#fff, #fff) 5px 8px / 8px 2px no-repeat, linear-gradient(#fff, #fff) 8px 5px / 2px 8px no-repeat, radial-gradient(circle at 9px 9px, #23834f 7px, transparent 7.5px) no-repeat }\nheader.arr button[id]:not(#arr)::before { content: attr(data-lb); display: block; width: auto; height: auto; line-height: 1.1; margin: 0; border-radius: 0; background: none; color: var(--muted); font-weight: 400; font-size: 11px }\n\n/* drop-down lists: the same look in Safari as in Chrome (Safari draws small grey ones by default) */\nselect { -webkit-appearance: none; appearance: none; background: var(--bg) url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' fill='none' stroke='%237f93a3' stroke-width='1.6'/></svg>\") no-repeat right 9px center !important; color: var(--ink); border: 1px solid var(--line); border-radius: 7px; font: inherit; padding: 5px 9px; padding-right: 26px !important; min-height: 28px }\n[dir=rtl] select:not([dir=ltr]) { background-position: left 9px center !important; padding-right: 9px !important; padding-left: 26px !important }\nhtml[lang=en] select { background-position: right 9px center !important; padding-left: 9px !important; padding-right: 26px !important }</style>");
 /* ===== New design: top bar with icons, equipment bar, device colors, VLAN zones, minimap, color terminal ===== */

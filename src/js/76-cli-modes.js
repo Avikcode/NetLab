@@ -44,7 +44,7 @@ function mPool(d, key) {
   const L = key[0], exec = L == '>' || L == '#', out = [], seen = new Set(), dx = isL3m(d) && !d.l3 ? { ...d, l3: 1 } : d;
   for (const p of CMDS) {
     const j = p.join(' '), h = CMODES.get(j);
-    if (seen.has(j)) continue;
+    if (seen.has(j) || L == 'c' && /^no (ip address|ip access-group|ipv6 address|ipv6 ospf|switchport|bandwidth|description|duplex|speed)\b/.test(j)) continue; /* interface commands */
     const same = h ? h.filter(([q]) => exec ? q == 'e' || q == L : q[0] == L && (L != 'x' || q == key)) : [];
     const ok = same.some(([q, dv]) => (exec || q == key) && cDevOK(dv, d)) ||
       L != 'x' && (!h || cOld.has(j)) && mOldModes(j).includes(L) && helpOK(j, dx) && (L != 'r' || !same.some(([q]) => q == key) && rOld(j, key.slice(2)));
@@ -143,7 +143,7 @@ const mUp = k => k[0] != 'x' ? [] : CLINES.filter(([q, , l]) => q != 'c' && q !=
 function modeWrong(d, line) {
   const m = modes[d.id], cur = mKey(d);
   if (d.t != 'rt' && d.t != 'sw' || m && (m.ask || m.xp || m.q || m.rem || m.rs) || /[?|;]/.test(line) || /^(do|exit|end|\S+:$)( |$)/i.test(line)) return null;
-  if (check(line.trim(), d).err == 'amb') return null;
+  if (check(line.trim(), d).err == 'amb' || tabInc(d, line.trim())) return null;
   const W = cWhere(d, line);
   /* "no speed 100", "no log config": a command that is right here (or one mode up) is right with "no" too */
   const up = mUp(cur), pos = line.trim().replace(/^no\s+/i, '');

@@ -104,4 +104,3 @@ function cmdCore(d, c, m, say) {
   }
   if (m.m == 'r' && /^net/i.test(c)) return true
 }
-const WORDS = 'enable configure terminal interface gigabitethernet fastethernet address route shutdown show brief switchport mode access trunk vlan dhcp pool network default-router dns-server router ospf encapsulation dot1q exit end ping ipconfig nslookup'.split(' ');

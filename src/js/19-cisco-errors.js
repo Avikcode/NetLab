@@ -116,7 +116,7 @@ function runCiscoErrors(d, line, next) {
     }),
     c = line.trim();
   if (d.t != 'rt' && d.t != 'sw' || m.ask || !c) return next(d, line);
-  const dw = /^do\s+/i.test(c) && m.m != '>' && m.m != '#', v = check(c.replace(/^do\s+/i, ''), d, dw ? '#' : m.m),
+  const dw = /^do\s+/i.test(c) && m.m != '>' && m.m != '#', v = tabInc(d, c) ? { err: 'inc' } : check(c.replace(/^do\s+/i, ''), d, dw ? '#' : m.m),
     say = s => out(d, s + '\n'),
     pr = promptText(d);
   if (v.err) {

@@ -1,6 +1,5 @@
 logs = S.logs || {};
 modes = S.modes || {}; /* more IOS commands */
-WORDS.push('hostname', 'access-list', 'access-group', 'range', 'permit', 'deny', 'copy', 'startup-config');
 
 /* named ACLs are kept under a number (d.an: name -> number); the config shows them by name, as IOS does */
 const aclNm = d => Object.fromEntries(Object.entries(d.an || {}).map(([k, v]) => [v, k]));

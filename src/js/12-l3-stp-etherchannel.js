@@ -1,5 +1,4 @@
 /* step 3: L3 switch, STP, EtherChannel */
-WORDS.push('routing', 'spanning-tree', 'priority', 'channel-group', 'etherchannel', 'summary', 'active', 'passive', 'desirable', 'auto');
 const ends = l => [
   [dev(l.a), l.ap],
   [dev(l.b), l.bp]

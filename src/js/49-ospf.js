@@ -6,7 +6,6 @@
             d.oredist {kind:{sub,metric,type,tag,as}}, d.defOrig/defAlways/defMet/defType, d.osum, d.onbr, d.oshut, d.omax,
             d.oar {area:{kind,nosum,cost,dio,ranges,vl}}, d.oareaAuth, d.oraw (accepted, shown, no effect here).
    Interface fields are dictionaries by interface key (ifKeys): 0 = g0/0, '0.10' = g0/0.10, 'v10' = Vlan10, 'lo0' = Loopback0. */
-WORDS.push('area', 'router-id', 'passive-interface', 'neighbor', 'authentication', 'authentication-key', 'message-digest', 'message-digest-key', 'md5', 'detail');
 
 /* devices that route: routers, and L3 switches after "ip routing" */
 function isRtr(d) { return d.t == 'rt' || d.t == 'sw' && !!d.l3 }

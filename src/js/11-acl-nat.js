@@ -85,7 +85,6 @@ ping = function(d, dst, proto = 'icmp', port) {
   })
   } finally { BACK = CNT = false }
 };
-WORDS.push('nat', 'inside', 'outside', 'source', 'static', 'list', 'overload', 'translations', 'icmp', 'tcp', 'udp', 'host', 'any');
 /* layer of config() - priority order: 90-layers.js */
 function cfgAclNat(d, next) {
   const o = [next(d)];

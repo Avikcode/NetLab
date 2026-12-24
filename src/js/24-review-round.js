@@ -37,29 +37,35 @@ const cfgSnap = d => {
   return JSON.stringify(o)
 };
 
+/* walk over the first n words of t in the commands of mode md. Returns {pool, pre (the full words), words (what fits next)} or null */
+function helpWalk(d, md, t, n) {
+  let pool = helpPool(d, md);
+  const pre = [], at = i => [...new Set(pool.map(p => pt(p, i)).filter(x => x && x != '*'))];
+  for (let i = 0; i < n; i++) {
+    const w = t[i].toLowerCase(), own = at(i), more = tabMore(d, md, pre, own).map(x => x.toLowerCase()), all = [...new Set(own.concat(more))], s = all.filter(x => x.startsWith(w));
+    const k = all.includes(w) ? w : s.length == 1 ? s[0] : i == 0 && own.includes(ALIAS[w]) ? ALIAS[w] : null;
+    const free = pool.filter(p => pt(p, i) == '*');
+    if (k && own.includes(k)) pool = pool.filter(p => pt(p, i) == k);
+    else if (free.length || k || t[i] == '|' && pre[0] == 'show') pool = free;
+    else return null;
+    pre.push(k || w)
+  }
+  const own = at(n), more = tabMore(d, md, pre, own);
+  return { pool, pre, more, words: [...new Set(own.concat(more))] }
+}
+
 function qhelp(d, c) {
   const dm = helpDo(d, c),
     body = dm.c.replace(/\?$/, ''),
     ends = body === '' || /\s$/.test(body),
     t = body.trim() ? body.trim().split(/\s+/) : [],
-    n = t.length - (ends ? 0 : 1);
-  let pool = helpPool(d, dm.m);
-  for (let i = 0; i < n; i++) {
-    const w = t[i].toLowerCase();
-    let k = pool.filter(p => pt(p, i) == w);
-    if (!k.length) {
-      const s = [...new Set(pool.map(p => pt(p, i)).filter(x => x && x != '*' && x.startsWith(w)))];
-      if (s.length == 1) k = pool.filter(p => pt(p, i) == s[0]);
-      else if (i == 0 && ALIAS[w]) k = pool.filter(p => pt(p, i) == ALIAS[w]);
-      else k = pool.filter(p => pt(p, i) == '*')
-    }
-    if (!k.length) return null;
-    pool = k
-  }
+    n = t.length - (ends ? 0 : 1),
+    wk = helpWalk(d, dm.m, t, n);
+  if (!wk) return null;
   const part = ends ? '' : t.at(-1).toLowerCase(),
-    o = new Set();
+    o = new Set(wk.more.filter(x => x.toLowerCase().startsWith(part)));
   let cr = false;
-  pool.forEach(p => {
+  wk.pool.forEach(p => {
     if (p.length == n) cr = true;
     const w = pt(p, n);
     if (!w) return;
@@ -71,35 +77,16 @@ function qhelp(d, c) {
   return o.size ? [...o].sort().map(x => '  ' + x).join('\n') : null
 }
 /* Tab, like IOS: complete the last word only when exactly one command word fits here (this mode, this device,
-   the words before it). Otherwise nothing happens: no list (that is what ? is for). Returns the new line or null. */
+   the words before it). Otherwise nothing happens: no list (that is what ? is for). Returns the new line or null.
+   Words that are not in CMDS: tabMore (77-tab-words.js), which also handles a PC and a telnet/ssh session. */
 function tabDone(d, line) {
-  if (!/\S$/.test(line)) return null;
-  const words = line.split(' '), last = words.at(-1).toLowerCase();
-  if (d.t != 'rt' && d.t != 'sw') {
-    const h = WORDS.filter(x => x.startsWith(last));
-    if (h.length != 1) return null;
-    words[words.length - 1] = h[0];
-    return words.join(' ') + ' '
-  }
-  const dm = helpDo(d, line), t = dm.c.trim().split(/\s+/), n = t.length - 1;
-  let pool = helpPool(d, dm.m);
-  for (let i = 0; i < n; i++) {
-    const w = t[i].toLowerCase();
-    let k = pool.filter(p => pt(p, i) == w);
-    if (!k.length) {
-      const s = [...new Set(pool.map(p => pt(p, i)).filter(x => x && x != '*' && x.startsWith(w)))];
-      if (s.length == 1) k = pool.filter(p => pt(p, i) == s[0]);
-      else if (i == 0 && ALIAS[w]) k = pool.filter(p => pt(p, i) == ALIAS[w]);
-      else k = pool.filter(p => pt(p, i) == '*')
-    }
-    if (!k.length) return null;
-    pool = k
-  }
-  const opts = [...new Set(pool.map(p => pt(p, n)).filter(x => x && x != '*' && x.startsWith(last)))];
-  const hit = opts.length == 1 ? opts[0] : opts.includes(last) ? last : null;
-  if (!hit) return null;
-  words[words.length - 1] = hit;
-  return words.join(' ') + ' '
+  const dm = helpDo(d, line), t = dm.c.trim().split(/\s+/), n = t.length - 1, last = t[n].toLowerCase(), wk = helpWalk(d, dm.m, t, n);
+  if (!wk) return null;
+  const low = new Map(wk.words.map(x => [x.toLowerCase(), x])), o = [...low.keys()].filter(x => x.startsWith(last)),
+    k = o.length == 1 ? o[0] : low.has(last) ? last : null;
+  if (!k) return null;
+  const isIf = low.has('loopback') && low.has('tunnel') || low.has('loopback') && low.has('port-channel');
+  return line.slice(0, line.length - last.length) + (isIf && TABCASE[k] || low.get(k)) + ' '
 }
 /* layer of run() - priority order: 90-layers.js */
 function runReviewRound(d, line, next) {

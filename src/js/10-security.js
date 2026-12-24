@@ -16,7 +16,6 @@ function secure(c, id) {
   save();
   return false
 }
-WORDS.push('secret', 'password', 'username', 'login', 'line', 'console', 'transport', 'input', 'crypto', 'key', 'generate', 'rsa', 'ip', 'domain-name', 'port-security', 'maximum', 'violation', 'mac-address', 'sticky', 'helper-address');
 /* how IOS shows passwords in the config: secret = "5 $1$salt$hash", service password-encryption = "7 <hex>" */
 function type7(pw) {
   const K = 'dsfd;kfoA,.iyewrkldJKDHSUBsgvca69834ncxv9873254k;fg87', seed = [...pw].reduce((a, c) => a + c.charCodeAt(0), 0) % 16;

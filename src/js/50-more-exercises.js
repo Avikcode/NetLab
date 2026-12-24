@@ -409,7 +409,6 @@ EXS.push({
 });
 
 /* ---------- IOS basics the exercises need ---------- */
-WORDS.push('banner', 'motd', 'service', 'password-encryption');
 CMDS.push(['service', 'password-encryption'], ['no', 'service', 'password-encryption'], ['no', 'banner', 'motd']);
 for (let k = 1; k <= 12; k++) CMDS.push(['banner', 'motd', ...Array(k).fill('*')]);
 /* layer of extra() - priority order: 90-layers.js */

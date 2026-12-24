@@ -9,7 +9,6 @@ CMDS.push(['ipv6', 'route', '*', '*', '*'], ['ipv6', 'route', '*', '*', '*', '*'
   ['show', 'ipv6', 'route'], ['show', 'ipv6', 'route', 'static'], ['show', 'ipv6', 'route', 'ospf'], ['show', 'ipv6', 'interface', 'brief'],
   ['show', 'ipv6', 'ospf', 'neighbor'], ['show', 'ipv6', 'ospf'], ['show', 'ipv6', 'protocols'], ['clear', 'ipv6', 'ospf', 'process'], ['no', 'ipv6', 'unicast-routing'],
   ['no', 'ipv6', 'ospf', '*', 'area', '*'], ['ipv6', 'router', 'ospf', '*'], ['no', 'ipv6', 'router', 'ospf', '*']);
-WORDS.push('eui-64', 'link-local', 'unicast-routing');
 
 /* BigInt -> IOS text: uppercase, longest run of zero groups as :: */
 function big6(n) {

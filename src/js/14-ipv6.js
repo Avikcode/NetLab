@@ -1,5 +1,4 @@
 /* step 5: IPv6 and OSPFv3 */
-WORDS.push('ipv6', 'unicast-routing', 'ospf', 'ntp', 'server', 'master', 'logging', 'clock');
 
 function n6(s) {
   s = String(s || '').split('/')[0].toLowerCase();

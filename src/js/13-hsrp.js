@@ -1,5 +1,4 @@
 /* HSRP (OSPF is in 49-ospf.js) */
-WORDS.push('standby', 'priority', 'preempt', 'area', 'router-id', 'passive-interface', 'neighbor');
 
 
 /* d.hsrp = {key: group}: key = interface key (0, '0.10', 'v10'), and 'key:N' for more groups on the same interface.
