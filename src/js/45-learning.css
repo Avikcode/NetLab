@@ -36,7 +36,10 @@
 #task li.bad::marker{content:'✗ '}
 #task .th{color:var(--muted);font-size:12px;margin-top:2px}
 #task .th.rev{color:var(--acc);font-weight:600}
-#task .sol pre{margin:2px 0 8px;padding:6px 8px;background:var(--bg);border-radius:6px;font-size:12px;white-space:pre-wrap}
+#task.wide{width:min(440px,46vw)}
+#task .cmds{margin:3px 0 10px;padding:3px 0;background:var(--bg);border:1px solid var(--line);border-radius:6px;font:12px/1.45 ui-monospace,Consolas,monospace;text-align:left}
+#task .cmds div{padding:3px 8px 3px 26px;text-indent:-18px;white-space:pre-wrap;overflow-wrap:anywhere}
+#task .cmds u{text-decoration:none;color:var(--acc);user-select:none;-webkit-user-select:none}
 #task .win{margin:6px 0;font-weight:700;color:#2fbf71}
 #task .tbtn{display:flex;gap:5px;flex-wrap:wrap}
 #task #tchk{background:var(--acc);color:#fff;border-color:var(--acc)}

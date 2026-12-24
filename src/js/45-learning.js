@@ -188,6 +188,32 @@ function taskSteps() {
   if (t.kind == 'ex') return EXS.find(x => x.id == t.id).steps;
   return [['PC1 מצליח לעשות ping ל-PC2', () => pingOk('PC1', 'PC2'), '']]
 }
+/* the prompt before every command of a solution, as the terminal shows it: [[prompt, command], ...].
+   at = the mode each device was left in (one solution may return to a device). tests/learn3.py compares it with the simulator */
+function solPrompts(n, cmds, at) {
+  const first = n.split(' ')[0], d = byName(first), host = d ? d.t == 'pc' || d.t == 'sv' : /^(PC|SRV|Server)/.test(first), o = at[first] || (at[first] = { name: first, m: '>' });
+  if (cmds[0] == 'enable') o.m = '>';
+  return cmds.map(c => {
+    const was = o.ask || (host ? 'C:\\>' : o.name + o.m);
+    o.ask = '';
+    if (/^IP \S+ ·/.test(c)) return ['', c];
+    let r;
+    if (/^(ssh|telnet) /.test(c)) o.ask = 'Password:';
+    else if (/^crypto key generate rsa$/.test(c)) o.ask = 'How many bits in the modulus [512]:';
+    else if (c == 'enable' || c == 'end') o.m = '#';
+    else if (c == 'configure terminal') o.m = '(config)#';
+    else if (c == 'exit') o.m = /config-|-config/.test(o.m) ? '(config)#' : o.m == '(config)#' ? '#' : o.m;
+    else if ((r = c.match(/^hostname (\S+)/))) o.name = r[1];
+    else if (/config/.test(o.m)) {
+      const k = [[/^interface range /, 'if-range'], [/^interface \S+\.\d+$/, 'subif'], [/^interface /, 'if'], [/^vlan \d/, 'vlan'], [/^line /, 'line'], [/^router /, 'router'], [/^ipv6 router /, 'rtr'], [/^ip dhcp pool /, 'dhcp'], [/^ip access-list extended /, 'ext-nacl'], [/^ip access-list standard /, 'std-nacl']].find(x => x[0].test(c));
+      if (k) o.m = k[1] == 'dhcp' ? '(dhcp-config)#' : '(config-' + k[1] + ')#'
+    }
+    return [was, c]
+  })
+}
+/* one row per command, with its prompt: a long command that wraps goes on further in, so it is not read as a new command.
+   The prompts are not part of the copied text, so the commands can be pasted into the terminal */
+const cmdRows = (n, c, at) => `<div class="cmds" dir="ltr">${solPrompts(n, c, at).map(([p, x]) => `<div>${p ? `<u>${esc(p)}</u> ` : ''}${esc(x)}</div>`).join('')}</div>`;
 function taskUI() {
   let box = document.getElementById('task');
   const t = S.task;
@@ -199,9 +225,10 @@ function taskUI() {
   const items = st.map(([txt], i) => `<li class="${t.res[i] === true ? 'ok' : t.res[i] === false ? 'bad' : ''}">${fmt(txt, 1)}${t.res[i] === false && st[i][2] ? `<div class="th">${fmt(st[i][2])}</div>` : ''}</li>`).join('');
   let extra = '';
   if (t.kind == 'tr' && t.hint) { const f = FAULTS.find(x => x.k == t.id); extra = f.h.slice(0, t.hint).map((h, i) => `<div class="th">רמז ${i + 1}: ${fmt(h)}</div>`).join('') + (t.hint > f.h.length ? `<div class="th rev">${fmt(f.fix)}</div>` : '') }
-  if (t.kind == 'ex' && t.sol) extra = '<div class="sol">' + Object.entries(ex.sol).map(([n, c]) => `<div><b>${esc(n)}</b><pre dir="ltr">${esc(c.join('\n'))}</pre></div>`).join('') + '</div>';
+  const at = {};
+  if (t.kind == 'ex' && t.sol) extra = '<div class="sol">' + Object.entries(ex.sol).map(([n, c]) => `<div><b>${esc(n)}</b>${cmdRows(n, c, at)}</div>`).join('') + '</div>';
   const all = st.length && t.res.length == st.length && t.res.every(x => x === true);
-  box.className = t.min ? 'min' : '';
+  box.className = (t.min ? 'min ' : '') + (t.kind == 'ex' && t.sol ? 'wide' : '');
   box.innerHTML = `<div class="tb">${head}</div><ol>${items}</ol>${extra}${all ? '<div class="win">כל הכבוד! הכל עובד ✓</div>' : ''}
 <div class="tbtn"><button id="tchk">בדוק</button>${t.kind == 'tr' ? `<button id="thint">${t.hint > FAULTS.find(x => x.k == t.id).h.length ? 'הסתר' : t.hint == FAULTS.find(x => x.k == t.id).h.length ? 'גלה את התקלה' : 'רמז'}</button>` : `<button id="tsol">${t.sol ? 'הסתר פתרון' : 'פתרון'}</button>`}<button id="tmin" title="מזער">${t.min ? '▢' : '–'}</button><button id="tx" title="סגירת התרגיל">×</button></div>`;
   taskPlace();

@@ -24,4 +24,10 @@ with sync_playwright() as p:
         if not ok: bad+=1
         print(('OK ' if ok else 'BAD'),i,'before',before,'after',after)
         if not ok: print('   log:',json.dumps(pg.evaluate("Object.fromEntries(S.d.map(d=>[d.name,String(logs[d.id]||'').split('\\n').filter(l=>/%|Invalid|Incomplete/.test(l)).slice(-6)]))"),ensure_ascii=False))
+    # the prompts written in the solutions are the real ones of the simulator
+    if not only:
+        w=pg.evaluate("""()=>{const o=[];EXS.forEach(e=>{taskOpen('ex',e.id);const at={};for(const [n,cs] of Object.entries(e.sol)){const d=byName(n.split(' ')[0])||S.d.find(x=>x.name.startsWith(n.split(' ')[0])),P=solPrompts(n,cs,at);
+          cs.forEach((c,i)=>{if(/^IP /.test(c)){if(P[i][0])o.push([e.id,c]);return}const real=echoPr(d);if(c!='1024'&&P[i][0]!=real||P[i][1]!=c)o.push([e.id,n,c,P[i][0],real]);run(d,c.split('   ')[0])})}
+          S.task.sol=true;taskUI();const u=document.querySelectorAll('#task .cmds>div').length;if(u!=Object.values(e.sol).flat().length)o.push([e.id,'rows',u])});return o}""")
+        for x in w: bad+=1; print('BAD prompt',x)
     print('bad',bad,'of',len(ids),'errors',errs);b.close()
