@@ -294,6 +294,11 @@ function hostVlans() {
   return by
 }
 
+/* the color of a VLAN's zone, '' when the map shows no zones */
+function vlanColor(v) {
+  const ids = Object.keys(hostVlans()).map(Number).sort((a, b) => a - b), i = ids.indexOf(+v);
+  return ids.length > 1 && i >= 0 ? VZC[i % VZC.length] : ''
+}
 function vlanZones(g) {
   const by = hostVlans(), ids = Object.keys(by).map(Number).sort((a, b) => a - b);
   if (ids.length < 2) return;

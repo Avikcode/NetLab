@@ -22,7 +22,13 @@ def body(pg,errs):
     print(near)
     m={(a,b):c for a,b,c,_ in near}
     ok('each port has its own address',m.get(('R1','g0/0'))=='10.0.0.1' and m.get(('R1','g0/1'))=='10.0.0.5' and m.get(('R1','g0/2'))=='192.168.1.254' and m.get(('R2','g0/1'))=='10.0.0.9',m)
-    ok('sub-interfaces',m.get(('R3','g0/2'))=='.10 192.168.10.254|.20 192.168.20.254',m)
+    ok('sub-interfaces',m.get(('R3','g0/2'))=='g0/2.10192.168.10.254|g0/2.20192.168.20.254',m)
+    r=pg.evaluate("""()=>{const keep=JSON.stringify(S),lab=()=>{S={d:[],l:[],n:1,t:[],v2:1};S.odr={};logs={};modes={};const p=make('pc',150,420),q=make('pc',420,420),z=make('sw',280,290),r=make('rt',280,120);z.model='2960';r.model='2911';connect(p,z);connect(q,z);connect(r,z);
+       R(z,'en;conf t;vlan 10;vlan 20;exit;int f0/1;switchport mode access;switchport access vlan 10;int f0/2;switchport mode access;switchport access vlan 20;end');R(r,'en;conf t;int g0/0;no shutdown;int g0/0.20;encapsulation dot1q 20;int g0/0.5;encapsulation dot1q 10;ip address 10.0.0.254 255.255.255.0;shutdown;end');pick([r.id]);draw();return r};
+       const r=lab(),t=[...document.querySelectorAll('[data-pip] > g')].map(x=>x.textContent+(x.style.opacity||'')),c=[...document.querySelectorAll('[data-pip] rect')].map(x=>x.style.stroke),z=[...document.querySelectorAll('.vz rect')].map(x=>x.getAttribute('fill')),o=[t,c,z,document.querySelector('#ports').innerText];S=JSON.parse(keep);modes={};logs={};sel=new Set();D=Object.fromEntries(S.d.map(d=>[d.name,d]));pick([]);draw();return o}""")
+    ok('number that is not the VLAN, shutdown, no address',r[0][0]=='g0/0.5 (VLAN 10)10.0.0.2540.5' and r[0][1].startswith('g0/0.20') and len(r[0][1])>8,r)
+    ok('the color of the VLAN zone',len(r[1])==2 and len(set(r[1]))==2 and len(r[2])==2,r)
+    ok('sub-interfaces in the port list','g0/0.5' in r[3] and 'VLAN 10' in r[3] and '10.0.0.254' in r[3],r[3])
     ok('routed port of a 3650',m.get(('SW1','f0/1'))=='172.16.0.2',m)
     ok('close to the port',max(x[3] for x in near)<45,near)
     ok('nothing overlaps',pg.evaluate(CHK)==[],pg.evaluate(CHK))
