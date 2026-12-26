@@ -1,10 +1,16 @@
 /* step 1: passwords, SSH, port security, relay */
-function secure(c, id) {
-  const s = c.ps;
+/* the MACs written by hand on a port (switchport port-security mac-address X): kept as config lines */
+const psFixed = (d, p) => xcL(d, 'interface ' + pname(d, p)).filter(l => l.startsWith('switchport port-security mac-address ')).map(l => l.split(' ').pop()).filter(x => /\./.test(x));
+/* the learned ones: s.macs holds device ids, s.via the port each frame came from */
+const psLearned = (d, p) => { const s = d.sw?.[p]?.ps, fx = psFixed(d, p); return (s?.macs || []).map(id => dev(id) ? macOf(dev(id), s.via?.[id] ?? 0) : '').filter(x => x && !fx.includes(x)) };
+/* may device `from` (its port fp) send into port p of switch x? */
+function secure(x, p, from, fp) {
+  const c = x.sw[p], s = c.ps, id = from.id, fx = psFixed(x, p);
   s.macs = s.macs || [];
-  if (s.macs.includes(id)) return true;
-  if (s.macs.length < (s.max || 1)) {
+  if (s.macs.includes(id) || fx.includes(macOf(from, fp))) return true;
+  if (s.macs.length + fx.length < (s.max || 1)) {
     s.macs.push(id);
+    (s.via = s.via || {})[id] = fp;
     save();
     return true
   }

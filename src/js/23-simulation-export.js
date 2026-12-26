@@ -183,9 +183,8 @@ $('#exp').onclick = () => {
 };
 $('#imp').onclick = () => modal('ייבוא מעבדה (הדביקו טקסט שיואצ מ-NetLab)', '', 'טען כמעבדה חדשה', (ta, m) => {
   try {
-    const o = JSON.parse(decodeURIComponent(escape(atob(ta.value.trim().replace(/^NETLAB1:/, ''))))),
-      ids = new Set((o.d || []).map(x => x.id));
-    if (!Array.isArray(o.d) || !Array.isArray(o.l) || !o.d.every(x => NS[x.t] && Number.isFinite(x.x) && Number.isFinite(x.y) && Array.isArray(x.if)) || !o.l.every(l => ids.has(l.a) && ids.has(l.b))) throw 0;
+    const o = JSON.parse(decodeURIComponent(escape(atob(ta.value.trim().replace(/^NETLAB1:/, '')))));
+    if (!labValid(o)) throw 0;
     T.l.push(JSON.stringify({
       d: o.d,
       l: o.l,

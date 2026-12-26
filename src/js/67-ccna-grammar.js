@@ -282,7 +282,7 @@ function cfgTable(d, next) {
   if (!lines.some(b => /^line vty/.test(b[0]))) lines.push(['line vty 0 4', ' login']);
   L.push(...lines.sort((a, b) => ['c', 'a', 'v'].indexOf(a[0][5]) - ['c', 'a', 'v'].indexOf(b[0][5]) || (parseInt(a[0].slice(9)) || 0) - (parseInt(b[0].slice(9)) || 0)).flat());
   const conAt = () => { const i = L.indexOf('line console 0'); if (i >= 0) L[i] = 'line con 0' };
-  const x = d.xc || {}, over = (body, add) => body.filter(b => !add.some(a => a == b || a.startsWith(b + ' ')));
+  const x = d.xc || {}, keep = /^ switchport port-security( mac-address sticky)?$/, over = (body, add) => body.filter(b => !add.some(a => a == b || !keep.test(b) && a.startsWith(b + ' ')));
   /* lines inside blocks that the older layers print */
   for (const path in x) {
     if (!path || path[0] == '\u0001' || path.includes('\n') || xcL(d, '').includes(path)) continue;

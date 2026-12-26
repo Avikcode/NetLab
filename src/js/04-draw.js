@@ -27,7 +27,7 @@ function draw() {
   S.d.forEach(d => {
     h += `<g data-id="${d.id}" transform="translate(${d.x},${d.y})" style="cursor:grab"><g fill="var(--panel)" stroke="var(${sel.has(d.id)||from==d.id?'--acc':'--ink'})" stroke-width="${sel.has(d.id)||from==d.id?4:2}">${ICON[d.kind] || ICON[d.t]}</g><text y="38">${esc(d.name)}${d.model?' ('+d.model+')':''}</text>${nameIp(d)?`<text y="53">${esc(nameIp(d))}</text>`:''}${dup(d)?'<text y="-28" style="fill:var(--bad)">IP כפול!</text>':''}</g>`
   });
-  (S.t || []).forEach((n, i) => h += `<text data-t="${i}" x="${n.x}" y="${n.y}" style="font-size:16px;font-weight:600;cursor:move;unicode-bidi:plaintext">${String(n.s).split('\n').map((l,k)=>`<tspan x="${n.x}" dy="${k?'1.2em':0}">${esc(l)||'\u00a0'}</tspan>`).join('')}</text>`);
+  (S.t || []).forEach((n, i) => h += `<text data-t="${i}" x="${+n.x}" y="${+n.y}" style="font-size:16px;font-weight:600;cursor:move;unicode-bidi:plaintext">${String(n.s).split('\n').map((l,k)=>`<tspan x="${+n.x}" dy="${k?'1.2em':0}">${esc(l)||'\u00a0'}</tspan>`).join('')}</text>`);
   if (box) h += `<rect x="${Math.min(box.x,box.x+box.w)}" y="${Math.min(box.y,box.y+box.h)}" width="${Math.abs(box.w)}" height="${Math.abs(box.h)}" fill="var(--acc)" fill-opacity=".15" stroke="var(--acc)" stroke-dasharray="5 3"/>`;
   $('#net').innerHTML = `<g transform="scale(${V().z}) translate(${-V().x} ${-V().y})">${h}</g>`;
   $('#cable').classList.toggle('on', cab)

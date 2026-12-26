@@ -15,8 +15,8 @@ function panel() {
   }
   if (d.t == 'pc') h += '<button id="dh">קבל כתובת ב-DHCP</button>';
   if (d.t == 'sv') h += F('start', 'DHCP מ-', d.start) + F('rec', 'רשומות DNS', d.rec) + '<small dir="ltr">web.lab=10.0.0.2</small>';
-  if (d.t == 'rt') h += '<label><span>דגם</span><select data-k="model">' + ['1941', '2901', '2911', '4321', '4331'].map(x => `<option ${x==d.model?'selected':''}>${x}</option>`).join('') + '</select></label>';
-  if (d.t == 'sw') h += `<b>Catalyst ${d.model||2960}, 24 פורטים</b>`;
+  if (d.t == 'rt') h += '<label><span>דגם</span><select data-k="model">' + ['1941', '2901', '2911', '4321', '4331'].map(x => `<option ${x==(d.model||'2911')?'selected':''}>${x}</option>`).join('') + '</select></label>';
+  if (d.t == 'sw') h += `<b>Catalyst ${esc(d.model||2960)}, 24 פורטים</b>`;
   h += `<div id="term"></div><input id="cmd" autocomplete="off" spellcheck="false" placeholder="${d.t=='rt'||d.t=='sw'?'enable':'ping 192.168.1.2'}  (help)">`;
   $('#side').innerHTML = h;
   out(d, '')

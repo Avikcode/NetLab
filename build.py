@@ -11,9 +11,12 @@ src/js/NN-*.js  - הקוד (וגם NN-*.css: עיצוב שמוזרק במקומ�
                   באותו scope גלובלי (כמו שהיה בקובץ האחד), אז הסדר חשוב:
                   כל קובץ יכול לעטוף פונקציות מהקבצים שלפניו.
 """
+import base64
+import hashlib
 import json
 import i18n
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -26,6 +29,15 @@ def read(p):
 
 
 W = i18n.Wrapper()
+
+
+def csp(page):
+    """page with the Content-Security-Policy of its own <script> (also used by tests/lang.py)"""
+    a, z = page.index('<script>') + 8, page.rindex('</script>')
+    h = base64.b64encode(hashlib.sha256(page[a:z].encode('utf-8')).digest()).decode()
+    rule = ("default-src 'none'; script-src 'sha256-%s'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; "
+            "img-src data: blob:; media-src data: blob:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'") % h
+    return re.sub(r'(http-equiv="Content-Security-Policy" content=")[^"]*', lambda m: m[1] + rule, page, count=1)
 
 
 def part(p):
@@ -49,7 +61,9 @@ def build():
         if page.count(mark) != 1:
             sys.exit(f'build: {mark} must appear exactly once in src/index.html')
         page = page.replace(mark, body)
-    return page + '\n'
+    if page.count('@@CSP@@') != 1:
+        sys.exit('build: @@CSP@@ must appear exactly once in src/index.html')
+    return csp(page) + '\n'
 
 
 def main():

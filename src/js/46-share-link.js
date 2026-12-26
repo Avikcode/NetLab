@@ -35,8 +35,14 @@ async function linkRead(txt) {
   const raw = B64U.dec(q.slice(1)), json = q[0] == 'z' ? new TextDecoder().decode(await zip_(raw, true)) : new TextDecoder().decode(raw);
   return { o: JSON.parse(json), name: nm ? decodeURIComponent(nm) : '' }
 }
+/* A lab from a link or a file is somebody else's text: what goes into the page as it is (numbers, port keys, model, names of fields) must look like that.
+   Free text (names, notes, banners) is escaped where it is shown. A second lock: the page runs only its own script (CSP, build.py). tests/xss.py */
+const labKeys = o => !o || typeof o != 'object' || Object.entries(o).every(([k, v]) => !/[<>]/.test(k) && labKeys(v));
 function labValid(o) {
-  const ids = new Set((o?.d || []).map(x => x.id));
+  const ids = new Set((o?.d || []).map(x => x.id)), fin = Number.isFinite, word = (x, re) => x == null || /^(string|number)$/.test(typeof x) && re.test(x);
+  if (!Array.isArray(o?.d) || !Array.isArray(o.l) || !labKeys(o)) return false;
+  if (!o.d.every(x => x && Object.hasOwn(NS, x.t) && fin(x.id) && word(x.model, /^\w{0,12}$/) && word(x.kind, /^[\w-]{0,20}$/) && (x.sub == null || Array.isArray(x.sub) && x.sub.every(q => q && [q.p, q.v, q.n].every(k => word(k, /^\d{0,10}$/))))) || !o.l.every(l => l && [l.ap, l.bp].every(p => word(p, /^[\w.\/-]{1,24}$/)))) return false;
+  if (o.t != null && !(Array.isArray(o.t) && o.t.every(n => n && fin(n.x) && fin(n.y)))) return false;
   return Array.isArray(o?.d) && Array.isArray(o.l) && o.d.every(x => NS[x.t] && Number.isFinite(x.x) && Number.isFinite(x.y) && Array.isArray(x.if)) && o.l.every(l => ids.has(l.a) && ids.has(l.b))
 }
 /* put a lab into tab j (j == null: a new tab) */

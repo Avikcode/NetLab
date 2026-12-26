@@ -49,7 +49,7 @@ function peers(d, p, tag = 1) {
         continue
       }
       const c = x.sw?.[op] || {};
-      if (c.ps && !c.off && !secure(c, d.id)) continue;
+      if (c.ps && !c.off && !secure(x, op, d, port)) continue;
       if (c.off) continue;
       if (c.routed) {
         /* routed port (no switchport): the frame ends here, at layer 3 */

@@ -43,22 +43,27 @@ try {
   const t = localStorage.getItem('netlab-theme');
   if (t) document.documentElement.dataset.theme = t
 } catch (e) {}
+let onDisk = null; // the text of netlab-tabs that this window wrote or read last (92-two-windows.js)
 let T = {
   l: [''],
   i: 0
 };
 try {
   const t = JSON.parse(localStorage.getItem('netlab-tabs'));
-  if (t && t.l) T = t
+  if (t && t.l) { T = t; onDisk = localStorage.getItem('netlab-tabs') }
 } catch (e) {}
 const save = () => {
   try {
     S.logs = logs;
     S.modes = modes;
+    if (typeof mergeWindows == 'function') mergeWindows();
     T.l[T.i] = JSON.stringify(S);
     localStorage.setItem('netlab', T.l[T.i]);
-    localStorage.setItem('netlab-tabs', JSON.stringify(T))
-  } catch (e) {}
+    const all = JSON.stringify(T);
+    localStorage.setItem('netlab-tabs', all);
+    onDisk = all;
+    if (typeof saveFail == 'function') saveFail(false)
+  } catch (e) { if (typeof saveFail == 'function') saveFail(true) }
 };
 const snap = () => {
   hist.push(JSON.stringify(S));

@@ -1,6 +1,9 @@
 /* tabs */
 function go(j) {
+  const want = T.l[j];
   save();
+  if (T.l[j] !== want && T.l.includes(want)) j = T.l.indexOf(want); // the save took labs of another window
+  j = Math.min(j, T.l.length - 1);
   T.i = j;
   S = JSON.parse(T.l[j]);
   stop();

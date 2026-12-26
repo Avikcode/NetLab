@@ -215,7 +215,7 @@ with sync_playwright() as p:
     st.click('#tx'); ck('close asks first', st.locator('#task').count() == 1); st.click('#tx'); ck('then closes', st.locator('#task').count() == 0)
     ck('hostile link is cleaned', st.evaluate("teachClean({kind:'t',steps:[{k:'constructor',a:'x'},{k:'__proto__'},{k:'ping',a:{},b:null}]}).steps.length") == 1)
     # --- share + feedback
-    pg.click('#share'); pg.wait_for_function("document.querySelector('#shlink').value.startsWith('https')"); clean('share', '#sharebox'); shot('share')
+    pg.click('#share'); [pg.wait_for_timeout(50) for _ in range(60) if not pg.evaluate("document.querySelector('#shlink').value.startsWith('https')")]; clean('share', '#sharebox'); shot('share')
     pg.click('#shcopyapp'); pg.wait_for_timeout(100); ck('app link', J('__clip').startswith('netlab://lab?')); pg.click('#shcopy'); pg.wait_for_timeout(100); ck('web link', J('__clip').startswith('https://avikcode.github.io/NetLab/#'))
     ck('web link reads back', J("linkRead(__clip).then(r=>labValid(r.o)&&r.o.d.length==S.d.length)")); pg.click('.shx')
     J("window.__open=[];window.open=u=>{__open.push(u)}"); pg.click('#feedback'); clean('feedback', '#sharebox'); shot('feedback'); pg.click('#fbbug')

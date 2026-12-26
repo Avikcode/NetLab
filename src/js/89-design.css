@@ -100,7 +100,7 @@ html[lang=en] #hint { left: 104px }
 #palette.small > button svg { width: 32px; height: 20px }
 #palette.small > #cable svg { width: 20px; height: 20px }
 #ghost { position: fixed; z-index: 50; pointer-events: none; opacity: .8; transform: translate(-50%, -50%) }
-@media (max-width: 700px) { #palette { width: 70px } #palette > button small:not(.mdl), #palfly button small { display: none } #palfly { grid-template-columns: repeat(3, 84px) } }
+@media (max-width: 700px) { #palette { width: 70px } #palette > button small:not(.mdl), #palfly button small { display: none } #palfly { grid-template-columns: repeat(3, 84px) } #palette > #palmore { position: static } }
 
 /* canvas */
 svg#net { background: radial-gradient(color-mix(in srgb, var(--ink) 13%, transparent) 1px, transparent 1px) 0 0/22px 22px }

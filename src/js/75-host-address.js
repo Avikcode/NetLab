@@ -39,12 +39,27 @@ $('#side').addEventListener('change', e => {
   e.target.closest('label').insertAdjacentHTML('afterend', '<div id="iperr" role="alert">' + esc(msg).replace(/\d+(\.\d+){3}/g, '<bdi dir="ltr">$&</bdi>') + '</div>')
 }, true);
 document.head.insertAdjacentHTML('beforeend', '<style>#iperr{color:var(--bad);font-size:12.5px;line-height:1.45;margin:2px 0 6px}</style>');
+/* all the addresses that are set on the device, also on ports without a cable. k = the interface as ifName() takes it */
+const setIps = d => [...(d.if || []).flatMap((f, p) => f ? [{ ip: f.ip, mask: f.mask, p, v: 1, k: p }, ...(f.sec || []).map(s => ({ ip: s.ip, mask: s.mask, p, v: 1, k: p }))] : []),
+  ...(d.sub || []).map(s => ({ ...s, k: s.p + '.' + s.v })), ...Object.entries(d.svi || {}).map(([v, s]) => ({ ip: s.ip, mask: s.mask, p: 'v' + v, k: 'v' + v })), ...Object.entries(d.lo || {}).map(([n, s]) => ({ ip: s.ip, mask: s.mask, p: 'lo' + n, k: 'lo' + n }))].filter(f => num(f.ip) != null && num(f.mask) != null);
+/* IOS: one network cannot be on two interfaces of the same device */
+function ipClash(d, m, ip, mask) {
+  const me = cKeys(d, m).map(String);
+  return setIps(d).find(f => !me.includes(String(f.k)) && (same(f.ip, ip, f.mask) || same(f.ip, ip, mask)))
+}
 function cmdBadAddress(d, c, m, say, next) {
   const r = m.m == 'i' && c.match(/^ip\s+ad\w*\s+(\d\S*)\s+(\d\S*)(\s+s\w*)?$/i);
   if (r && ipKind(r[1], r[2])) {
     const k = ipKind(r[1], r[2]);
     say(k == 'class' ? 'Not a valid host address - ' + r[1] : 'Bad mask /' + maskLen(r[2]) + ' for address ' + r[1]);
     if (k != 'class') say(k == 'net' ? 'רמז: זו כתובת הרשת עצמה, אי אפשר לתת אותה לממשק' : 'רמז: זו כתובת ה-broadcast של הרשת, אי אפשר לתת אותה לממשק');
+    return true
+  }
+  const x = r && (d.t == 'rt' || d.t == 'sw') && num(r[1]) != null && num(r[2]) != null && !(m.range?.length > 1) && ipClash(d, m, r[1], r[2]);
+  if (x) {
+    const n = ifName(d, x);
+    say('% ' + netOf(r[1], r[2]) + ' overlaps with ' + n);
+    say('רמז: הרשת הזאת כבר מוגדרת ב-' + n + '. כל ממשק צריך רשת אחרת, או שמוחקים שם קודם את הכתובת עם no ip address');
     return true
   }
   return next(d, c, m, say)

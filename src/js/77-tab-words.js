@@ -140,7 +140,7 @@ const tabAclExt = d => /ext/.test(aclPr(d));
 const TABCASE = { loopback: 'Loopback', 'port-channel': 'Port-channel', tunnel: 'Tunnel', null: 'Null', dialer: 'Dialer', vlan: 'Vlan' };
 
 /* the command prompt of a PC / server: only what it really knows */
-const TABPC = [[/^$/, 'arp cls help ipconfig nslookup ping ssh telnet tracert'], [/^ipconfig$/, '/all /release /renew /renew6'], [/^arp$/, '-a -d'], [/^ssh$/, '-l'], [/^ping$/, '-t']].map(([re, w]) => [re, w.split(' ')]);
+const TABPC = [[/^$/, 'arp cls exit getmac help hostname ipconfig netstat nslookup pathping ping route ssh telnet tracert ver whoami'], [/^ipconfig$/, '/all /displaydns /flushdns /release /renew /renew6'], [/^arp$/, '-a -d'], [/^ssh$/, '-l'], [/^route$/, 'print'], [/^netstat$/, '-a -n -r'], [/^getmac$/, '/v'], [/^ping$/, '-t']].map(([re, w]) => [re, w.split(' ')]);
 function tabPc(d, line) {
   const w = line.trimStart().split(/\s+/), last = w.at(-1).toLowerCase(), pre = w.slice(0, -1).join(' ').toLowerCase();
   const o = (TABPC.find(x => x[0].test(pre))?.[1] || []).filter(x => x.startsWith(last) && !(x == 'cls' && d.t == 'sv')), h = o.length == 1 ? o[0] : last == '/ren' || last == '/rene' ? '/renew' : o.includes(last) ? last : null;

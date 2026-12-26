@@ -430,7 +430,6 @@ function cmdBasicsMore(d, c, m, say, next) {
 /* ---------- show port-security in the IOS format ---------- */
 CMDS.push(['show', 'port-security', 'interface', '*'], ['show', 'port-security', 'address']);
 const psAct = c => ({ shutdown: 'Shutdown', restrict: 'Restrict', protect: 'Protect' })[c.ps?.viol || 'shutdown'];
-const psMac = m => String(m || '').toLowerCase();
 const psFoot = ['Total Addresses in System (excluding one mac per port)     : 0', 'Max Addresses limit in System (excluding one mac per port) : 1024'];
 function swPortOf(name) {
   const m = String(name || '').match(/^(?:f\w*|fa\w*)\s*0\/(\d+)$/i);
@@ -443,24 +442,24 @@ function cmdPortSecShow(d, c, m, say, next) {
   const ports = Object.entries(d.sw || {}).filter(([, x]) => x.ps).map(([p, x]) => [+p, x]).sort((a, b) => a[0] - b[0]);
   if (/^sh\w*\s+port-sec\w*$/i.test(c)) {
     say(['Secure Port  MaxSecureAddr  CurrentAddr  SecurityViolation  Security Action', '                (Count)       (Count)          (Count)', '---------------------------------------------------------------------------',
-      ...ports.map(([p, x]) => ('Fa0/' + (p + 1)).padStart(11) + String(x.ps.max ?? 1).padStart(15) + String(x.ps.macs?.length || 0).padStart(13) + String(x.ps.count || 0).padStart(19) + psAct(x).padStart(17)),
+      ...ports.map(([p, x]) => ('Fa0/' + (p + 1)).padStart(11) + String(x.ps.max ?? 1).padStart(15) + String(psFixed(d, p).length + psLearned(d, p).length).padStart(13) + String(x.ps.count || 0).padStart(19) + psAct(x).padStart(17)),
       '---------------------------------------------------------------------------', ...psFoot].join('\n'));
     return true
   }
   if (/^sh\w*\s+port-sec\w*\s+add\w*$/i.test(c)) {
     const rows = [];
-    ports.forEach(([p, x]) => (x.ps.macs || []).forEach(mac => rows.push(String(x.vlan || 1).padStart(4) + '    ' + psMac(mac).padEnd(18) + (x.sticky ? 'SecureSticky' : 'SecureDynamic').padEnd(30) + ('Fa0/' + (p + 1)).padEnd(8) + '    -')));
+    ports.forEach(([p, x]) => [...psFixed(d, p).map(mac => [mac, xcHas(d, 'interface ' + pname(d, p), 'switchport port-security mac-address sticky ' + mac) ? 'SecureSticky' : 'SecureConfigured']), ...psLearned(d, p).map(mac => [mac, x.sticky ? 'SecureSticky' : 'SecureDynamic'])].forEach(([mac, ty]) => rows.push(String(x.vlan || 1).padStart(4) + '    ' + mac.padEnd(18) + ty.padEnd(30) + ('Fa0/' + (p + 1)).padEnd(8) + '    -')));
     say(['               Secure Mac Address Table', '-----------------------------------------------------------------------------', 'Vlan    Mac Address       Type                          Ports   Remaining Age', '                                                                   (mins)', '----    -----------       ----                          -----   -------------', ...rows, '-----------------------------------------------------------------------------', ...psFoot].join('\n'));
     return true
   }
   if ((r = c.match(/^sh\w*\s+port-sec\w*\s+int\w*\s+(.+)$/i))) {
     const p = swPortOf(r[1].replace(/\s+/g, ''));
     if (p == null || p >= 24) { say('% Invalid input detected at \'^\' marker.'); return true }
-    const x = d.sw?.[p] || {}, on = !!x.ps, macs = x.ps?.macs || [];
+    const x = d.sw?.[p] || {}, on = !!x.ps, fx = psFixed(d, p), stk = fx.filter(a => xcHas(d, 'interface ' + pname(d, p), 'switchport port-security mac-address sticky ' + a)).length, ln = x.ps ? psLearned(d, p) : [], macs = x.ps ? [...fx, ...ln] : [];
     say(['Port Security              : ' + (on ? 'Enabled' : 'Disabled'), 'Port Status                : ' + (!on ? 'Secure-down' : x.off && x.err ? 'Secure-shutdown' : linked(d, p) ? 'Secure-up' : 'Secure-down'),
       'Violation Mode             : ' + psAct(x), 'Aging Time                 : 0 mins', 'Aging Type                 : Absolute', 'SecureStatic Address Aging : Disabled',
-      'Maximum MAC Addresses      : ' + (x.ps?.max ?? 1), 'Total MAC Addresses        : ' + macs.length, 'Configured MAC Addresses   : 0', 'Sticky MAC Addresses       : ' + (x.sticky ? macs.length : 0),
-      'Last Source Address:Vlan   : ' + (macs.length ? psMac(macs[macs.length - 1]) + ':' + (x.vlan || 1) : '0000.0000.0000:0'), 'Security Violation Count   : ' + (x.ps?.count || 0)].join('\n'));
+      'Maximum MAC Addresses      : ' + (x.ps?.max ?? 1), 'Total MAC Addresses        : ' + macs.length, 'Configured MAC Addresses   : ' + (fx.length - stk), 'Sticky MAC Addresses       : ' + (stk + (x.sticky ? ln.length : 0)),
+      'Last Source Address:Vlan   : ' + (ln.length ? ln.at(-1) + ':' + (x.vlan || 1) : '0000.0000.0000:0'), 'Security Violation Count   : ' + (x.ps?.count || 0)].join('\n'));
     return true
   }
   return next(d, c, m, say)
